@@ -232,7 +232,7 @@ def test_summary_counts_errors_apart_and_separates_digests(world):
     lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})
     text = summarise.render(lines, run.casebook.load())
     assert '## test / fake `ffffffffffff`' in text and '## test / fake `aaaaaaaaaaaa`' in text
-    assert '| bare | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
+    assert '| bare | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 0% (0/8) | 1 |' in text
     assert '| lookup | 100% (2/2) |' in text
 
 

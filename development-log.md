@@ -38,3 +38,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — Stub provider, recorder and personal-details scan
 
 - eval/harness: stub_model.py (from topology's feature/prefix-cache-harness), record.py (real pi or Claude Code, headless, in a throwaway world under /tmp with its own HOME and config; checks the hint and expanded forms land in the messages; replaces the world, repo and real home paths with fixed placeholders; writes request + provenance; scans and deletes on findings) and scan_personal.py (home dir, username, hostname, emails, secrets, plus gitignored scan.local.toml terms). Found and fixed: pi -p waits on inherited stdin; pi names its own install path under HOME in its system prompt. Verified: pi and Claude Code recordings, identical prompts give identical body hashes, all scan clean, no installed skills leak into Claude Code's context.
+
+## 2026-11-14 — Cases, bare contexts and scorer
+
+- eval/cases.toml: 8 cases (lookup, schema-units, sample, counterfactual, two-notations, join-key, error, mention) x 4 variants (hint and instruction on/off), checks against planted values. casebook.py loads and validates it; score.py scores answers; bare.py generates the 32 bare contexts with dataset-skill's own hint and blocks (--check for CI); provenance.py holds the shared hashes. Fixed task 1's counterfactual: it changed a row no notation shows, so it moved to Elko 2019-02-02 prcp 91 -> 137, inside the sample. Merged without the user's review of cases.toml, at their request; they review later.

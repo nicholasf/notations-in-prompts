@@ -25,11 +25,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -38,7 +36,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 
+from provenance import body_sha256, database_sha256  # noqa: E402
 from scan_personal import scan_paths  # noqa: E402
 from stub_model import MODEL, StubModel  # noqa: E402
 
@@ -160,11 +160,6 @@ def anonymise(value, replacements: list[tuple[str, str]]):
     return json.loads(text)
 
 
-def content_hash(db: Path) -> str:
-    with sqlite3.connect(f'file:{db}?mode=ro', uri=True) as con:
-        return hashlib.sha256('\n'.join(con.iterdump()).encode()).hexdigest()
-
-
 def harness_version(binary: str, env: dict[str, str]) -> str:
     out = subprocess.run([binary, '--version'], env=env, stdin=subprocess.DEVNULL,
                          capture_output=True, text=True, timeout=60)
@@ -213,7 +208,7 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
 
         request = anonymise(request, [(str(root), PLACEHOLDER), (str(REPO), PLACEHOLDER + '/repo'),
                                       (os.path.expanduser('~'), HOME_PLACEHOLDER)])
-        body_hash = hashlib.sha256(json.dumps(request['body'], sort_keys=True).encode()).hexdigest()
+        body_hash = body_sha256(request['body'])
         return {
             'provenance': {
                 'harness': harness,
@@ -223,7 +218,7 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
                 'hint': hint,
                 'instruction': instruction,
                 'database': db.name,
-                'database_content_sha256': content_hash(db),
+                'database_content_sha256': database_sha256(db),
                 'world_placeholder': PLACEHOLDER,
                 'home_placeholder': HOME_PLACEHOLDER,
                 'body_sha256': body_hash,

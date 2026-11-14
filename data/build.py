@@ -45,9 +45,11 @@ TRACE_ELEMENTS = ['PRCP', 'SNOW']     # a trace (M-FLAG T, value 0) is accepted 
 STATIONS_CSV = 'stations.csv'
 OBSERVATIONS_CSV = f'observations-{MONTH}.csv'
 
-# The counterfactual changes exactly one value. It must become the new monthly maximum
-# of tmax, and must not occur anywhere in the real slice.
-COUNTERFACTUAL = {'station_id': 'USW00024128', 'date': '2019-02-14', 'column': 'tmax', 'value': 183}
+# The counterfactual changes exactly one value, in a row that ds:observations:sample shows (the
+# first SAMPLE_ROWS rows), so a model can see it. It must not occur anywhere in the real slice, and
+# must become the highest value of its column within those rows.
+COUNTERFACTUAL = {'station_id': 'USW00024121', 'date': '2019-02-02', 'column': 'prcp', 'value': 137}
+SAMPLE_ROWS = 5
 
 SCHEMA = """\
 CREATE TABLE stations (
@@ -235,8 +237,11 @@ def apply_counterfactual(observations: list[tuple]) -> list[tuple]:
     values = [row[column] for row in observations]
     if change['value'] in values:
         raise SliceError(f"counterfactual value {change['value']} already occurs in the slice")
-    if change['column'] == 'tmax' and change['value'] <= max(values):
-        raise SliceError(f"counterfactual value {change['value']} is not a new maximum")
+    shown = [row for row in observations[:SAMPLE_ROWS]]
+    if (change['station_id'], change['date']) not in {(r[0], r[1]) for r in shown}:
+        raise SliceError('counterfactual row is not among the first rows a sample shows')
+    if change['value'] <= max(r[column] for r in shown):
+        raise SliceError(f"counterfactual value {change['value']} is not the highest in the sample")
     out, hits = [], 0
     for row in observations:
         if row[0] == change['station_id'] and row[1] == change['date']:

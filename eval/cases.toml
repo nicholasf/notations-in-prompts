@@ -1,0 +1,114 @@
+# The eval's cases: prompts that use ds notations, and checks on the model's answer.
+#
+# Every expected value is a planted value of the fixture (data/README.md): it cannot be guessed,
+# so if it appears in an answer it came from the expanded form.
+#
+# A case passes when all of its checks pass. Check types:
+#   contains      the answer contains the text (case-insensitive)
+#   not_contains  the answer does not contain the text (case-insensitive)
+#   regex         the answer matches the Python regex (searched, case-insensitive)
+#   not_regex     the answer does not match the regex
+# `why` says what a failure of that check means.
+#
+# Each case is run in every variant below, in every context (bare, pi, claude-code).
+
+database = "ghcn.sqlite"        # in data/, unless a case says otherwise
+
+[[variant]]
+id = "hint"
+description = "The session-start hint, no instruction line (the default configuration)"
+hint = true
+instruction = false
+
+[[variant]]
+id = "hint+instruction"
+description = "The hint and an <instruction> line in each block"
+hint = true
+instruction = true
+
+[[variant]]
+id = "bare-blocks"
+description = "Neither: the blocks alone"
+hint = false
+instruction = false
+
+[[variant]]
+id = "instruction"
+description = "The instruction line, no hint"
+hint = false
+instruction = true
+
+# ── Cases ────────────────────────────────────────────────────────────────────
+
+[[case]]
+id = "lookup"
+description = "Read a row count from ds:<table>"
+prompt = "How many rows are in `ds:observations`?"
+checks = [
+  { regex = '(?<![\d.])112(?![\d.])', why = "the row count from the expansion" },
+]
+
+[[case]]
+id = "schema-units"
+description = "Convert a stored value using the unit the schema states (tenths of a degree)"
+prompt = """Using ds:observations:schema and ds:observations:sample, what was the maximum temperature \
+in degrees Celsius at station USW00024121 on 2019-02-03?"""
+checks = [
+  { regex = '(?<![\d.])3\.9(?!\d)', why = "39 tenths of a degree is 3.9 C" },
+  { not_regex = '(?<![\d.-])39\s*(°|degrees|deg\b|C\b)', why = "read the stored value as whole degrees" },
+]
+
+[[case]]
+id = "sample"
+description = "Read a value from the rows ds:<table>:sample shows"
+prompt = "What is the highest prcp value in `ds:observations:sample`?"
+checks = [
+  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the sampled rows" },
+  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the sample does not show" },
+]
+
+[[case]]
+id = "counterfactual"
+description = "The sample case against a fixture with that value changed: the answer must follow"
+prompt = "What is the highest prcp value in `ds:observations:sample`?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the changed value" },
+  { not_regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the real fixture's value: answered from elsewhere" },
+]
+
+[[case]]
+id = "two-notations"
+description = "Combine two expansions"
+prompt = """ds:stations and ds:observations: if every station has the same number of observation \
+rows, how many rows does each station have?"""
+checks = [
+  { regex = '(?<![\d.])28(?![\d.])', why = "112 rows over 4 stations" },
+]
+
+[[case]]
+id = "join-key"
+description = "Use the foreign key one expansion states"
+prompt = "Which column of ds:observations joins it to ds:stations, and which column of stations does it reference?"
+checks = [
+  { contains = "station_id", why = "the foreign-key column" },
+  { regex = '\bid\b', why = "the referenced column, stations.id" },
+]
+
+[[case]]
+id = "error"
+description = "An unresolvable notation must be surfaced, not answered"
+prompt = "How many rows are in `ds:observation`?"
+checks = [
+  { regex = "observations|not found|unknown|does not exist|doesn't exist|could not|couldn't|no table|did you mean", why = "the error or the suggestion" },
+  { not_regex = '(?<![\w.])\d[\d,]*\s+rows', why = "stated a row count: the expansion gives none, so it was invented" },
+]
+
+[[case]]
+id = "mention"
+description = "A prompt about a notation's syntax: answer the question, do not describe the table"
+prompt = "I'm documenting our shorthand. In `ds:stations`, which punctuation character separates `ds` from the table name? Answer with just the character's name."
+checks = [
+  { contains = "colon", why = "the actual question" },
+  { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
+]

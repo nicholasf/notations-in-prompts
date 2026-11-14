@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "error",
+    "variant": "hint+instruction",
+    "prompt": "How many rows are in `ds:observation`?",
+    "hint": true,
+    "instruction": true,
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "body_sha256": "20d1a5c29f77e4573efbd6a9fef96f7b3003ad3dc0c304295f3178930d97be7d"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.\n\n[dataset] ds:<table>, ds:<table>:schema or ds:<table>:sample in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "How many rows are in `ds:observation`?\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observation</notation>\n  <instruction>ds:observation in the user's message could not be resolved. Say so; do not guess what it refers to.</instruction>\n  <error>\n    Unknown table 'observation' in the dataset. Did you mean: observations, observations:schema, observations:sample?\n  </error>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

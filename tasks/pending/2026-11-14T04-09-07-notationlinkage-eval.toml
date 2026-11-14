@@ -53,8 +53,8 @@ done = false
 
 [[sub_tasks]]
 slug = "cases-bare-contexts-and-scorer"
-path = "../completed/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
-done = true
+path = "../pending/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
+done = false
 
 [[sub_tasks]]
 slug = "runpy-and-summarymd-generator"
@@ -68,5 +68,5 @@ done = false
 
 [[sub_tasks]]
 slug = "full-runs-summarymd-and-public-ci"
-path = "../completed/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
-done = true
+path = "../pending/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
+done = false

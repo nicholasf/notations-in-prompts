@@ -24,3 +24,9 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — dataset-skill resolver and SKILL.md
 
 - dataset-skill: Backend protocol (list_handles, expand, suggest), a read-only SQLiteBackend (table/view description, schema with CREATE TABLE comments, 5-row sample, difflib suggestions), the strict notation finder, and expanded forms in topology's format with an optional <instruction> element. SKILL.md declares name dataset, key ds. A guard test keeps the skill free of references to the fixture and the eval.
+
+## 2026-11-14 — Fix the programme's sub-task index
+- A sed edit while completing the fixture task wrongly marked the cases and full-runs tasks
+  done (and pointed them at completed/), and ticked the resolver task early; it reached main
+  in PR #4. Restored. tests/test_task_index.py now checks every index entry against the task
+  file's path and status, and fails on the broken index.

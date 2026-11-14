@@ -5,7 +5,7 @@
     "variant": "hint+instruction",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-14",
+    "recorded_on": "2026-11-15",
     "prompt": "I'm documenting our shorthand. In `ds:stations`, which punctuation character separates `ds` from the table name? Answer with just the character's name.",
     "hint": true,
     "instruction": true,
@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "fad0046a348416eaf0b61ab67a95abaeb664bbf0769c33b6cb026010b1e7d3df"
+    "body_sha256": "4177ee2a50ff00099f3ff9bdc7ac91b34fbc46c28932d569729d45ef2aa8e531"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <instruction>This is what ds:stations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <instruction>This is what ds:stations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>"
             }
           ]
         }

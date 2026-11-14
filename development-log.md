@@ -58,3 +58,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — ds:sql notation: run a read-only SELECT
 
 - ds:sql notation: a SELECT in backticks straight after ds:sql, run read-only (mode=ro connection plus an authorizer allowing only reads), at most 20 rows, stopped after 2 s; writes, ATTACH, PRAGMA, a second statement, load_extension, bad SQL and runaway queries give error blocks; sql is reserved. SKILL.md front matter description, Notation section, skill README and the session hint name ds:sql. Cases can list their variants; 5 ds:sql cases (filter, aggregate, counterfactual, error, look-alike) in hint+instruction only. Hint change re-recorded 48 contexts (only the hint line changed); SUMMARY.md reports samples from earlier context versions apart. qwen3.8-27b, hint+instruction, all 13 cases, N=20: bare 260/260, pi 258/260, claude-code 256/260; every ds:sql expanded-form case passed in every context; all 6 failures are tool-call attempts after an error block (pi sql-error 2, claude-code error 4).
+
+## 2026-11-15 — Brace placeholders in notation forms
+
+- Notation forms use brace placeholders (ds:{table}, ds:sql`{select}`) everywhere, recorded in a new AGENTS.md; the hint and the malformed-handle error now say {table}. 21 hint-bearing bare contexts regenerated and the same 21 cells re-recorded through pi and Claude Code (only the hint text changed). README: ds:sql row, AGENTS.md, status rewritten around the instruction variant.

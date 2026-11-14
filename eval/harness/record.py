@@ -45,7 +45,7 @@ from stub_model import MODEL, StubModel  # noqa: E402
 
 PLACEHOLDER = '/tmp/world'
 HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, under the real HOME
-HINT_MARKER = '[dataset] ds:<table>'
+HINT_MARKER = '[dataset] ds:{table}'
 BLOCK_MARKER = '<skill-notation skill="dataset">'
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
 STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'DATASET_SKILL_', 'GIT_')

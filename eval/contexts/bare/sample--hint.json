@@ -8,12 +8,12 @@
     "instruction": false,
     "database": "ghcn.sqlite",
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
-    "body_sha256": "4139a1664a16270e3fd2e5feab7a83881c62e39dfb76a897910b99f9b26ec22c"
+    "body_sha256": "9d3b76fdf85d423b3071e0b20b5fa8d68afa14c92edef8fd8a3d4dc822a2504e"
   },
   "request": {
     "format": "neutral",
     "body": {
-      "system": "You are a helpful assistant.\n\n[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "system": "You are a helpful assistant.\n\n[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
       "messages": [
         {
           "role": "user",

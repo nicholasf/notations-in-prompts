@@ -5,7 +5,7 @@
     "variant": "hint",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-14",
+    "recorded_on": "2026-11-15",
     "prompt": "Which column of ds:observations joins it to ds:stations, and which column of stations does it reference?",
     "hint": true,
     "instruction": false,
@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "65840a49b0347076474cc7ef7f16e49008f03f65fa94d8cbf5c65e143003014c"
+    "body_sha256": "baf485a087449647158454f4031d3d3669affd8857493fcb3561d7efa2534169"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>"
             }
           ]
         }

@@ -22,9 +22,10 @@ recorded contexts are replayed against pinned models and the scores are kept.
 
 | Notation | Expands to |
 |---|---|
-| `ds:<table>` | row count, columns, foreign keys |
-| `ds:<table>:schema` | column types, nullability, primary key, and comments from the `CREATE TABLE` |
-| `ds:<table>:sample` | the first 5 rows |
+| `ds:{table}` | row count, columns, foreign keys |
+| `ds:{table}:schema` | column types, nullability, primary key, and comments from the `CREATE TABLE` |
+| `ds:{table}:sample` | the first 5 rows |
+| ``ds:sql`{select}` `` | the query as run, and the rows it returns (at most 20), read-only |
 
 Anything it cannot resolve gets `<error>` with "did you mean" suggestions. The skill knows
 nothing about the dataset it is pointed at.
@@ -38,17 +39,26 @@ eval/                 cases.toml, contexts (bare, pi, claude-code), run.py, summ
 models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
 SUMMARY.md            pass rates, generated from results/
+AGENTS.md             conventions for agents working here (placeholders are written {table})
 ```
 
 See `eval/README.md` for the workflow.
 
 ## Status
 
-Everything is built: the skill, the fixture, 8 cases x 4 variants plus 5 `ds:sql` cases, contexts recorded through real
-pi and Claude Code, and the runner. `SUMMARY.md` has the results so far: `qwen3.8-27b`, run
-locally, 20 samples per cell. In the two agent contexts the hint and the instruction line together
-are what make the model use the expanded form reliably (98-100%).
+Everything is built: the skill, the fixture, 8 cases x 4 variants plus 5 `ds:sql` cases, contexts
+recorded through real pi and Claude Code, and the runner. `SUMMARY.md` has the results so far:
+`qwen3.8-27b`, run locally, 20 samples per cell.
 
-Next (`tasks/pending/`): multi-turn contexts (the notation 10, 25 and 50 turns into a session,
-among look-alike notations). Not yet run: hosted models (Claude),
-and the deferred items in `PROMPT.md` (the `^` sigil, pi autocomplete).
+The pattern under test is the notation in the user's message, followed in a later message by its
+`<skill-notation>` block: the expanded form and an `<instruction>` line. Nothing else about the
+skill is in the context. That is the `instruction` variant. In it, 6 of the 8 cases pass 90-100%
+of samples in every context. The two `:sample` cases fail in the agent contexts, mostly through
+tool-call attempts: the model reads the five rows, then goes to look for the whole table. The
+session-start hint is measured as a separate variant; the pattern is not meant to rely on it.
+
+Next (`tasks/pending/`): a `<skill-notation-key>` declaration at session start, generated from
+the front matter (the notation key and its forms, optionally described), measured against
+`instruction`; then multi-turn contexts (the notation 10, 25 and 50 turns into a session, among
+look-alike notations). Not yet run: hosted models (Claude), and the deferred items in `PROMPT.md`
+(the `^` sigil, pi autocomplete).

@@ -26,7 +26,7 @@ def claude_input(prompt):
 
 def test_session_start_hint_is_on_by_default(env):
     out = run('session-start', 'text', '')
-    assert out.startswith('[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>`')
+    assert out.startswith('[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}`')
     assert 'each pairing the notation with its expanded form' in out
 
 

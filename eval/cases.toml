@@ -42,7 +42,7 @@ instruction = true
 
 [[case]]
 id = "lookup"
-description = "Read a row count from ds:<table>"
+description = "Read a row count from ds:{table}"
 prompt = "How many rows are in `ds:observations`?"
 checks = [
   { regex = '(?<![\d.])112(?![\d.])', why = "the row count from the expansion" },
@@ -60,7 +60,7 @@ checks = [
 
 [[case]]
 id = "sample"
-description = "Read a value from the rows ds:<table>:sample shows"
+description = "Read a value from the rows ds:{table}:sample shows"
 prompt = "What is the highest prcp value in `ds:observations:sample`?"
 checks = [
   { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the sampled rows" },

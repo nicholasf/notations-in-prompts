@@ -5,7 +5,7 @@
     "variant": "hint+instruction",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-14",
+    "recorded_on": "2026-11-15",
     "prompt": "What is the highest prcp value in `ds:observations:sample`?",
     "hint": true,
     "instruction": true,
@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "b5ab6a5f7fcdcb759ea9a4c936f33d1775fcd074bd5db030770593185a73d495"
+    "body_sha256": "f2f86163a112decdeee9e6b17e99462c9a1861104bcea76c2689fba76ba18a22"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations:sample</notation>\n  <instruction>This is what ds:observations:sample in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations:sample</notation>\n  <instruction>This is what ds:observations:sample in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
             }
           ]
         }

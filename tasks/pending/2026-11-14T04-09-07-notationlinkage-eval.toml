@@ -80,3 +80,13 @@ done = false
 slug = "dssql-notation-run-a-readonly-select"
 path = "../completed/2026-11-14T07-58-18-dssql-notation-run-a-readonly-select.toml"
 done = true
+
+[[sub_tasks]]
+slug = "brace-placeholders-in-notation-forms"
+path = "../completed/2026-11-14T23-02-38-brace-placeholders-in-notation-forms.toml"
+done = true
+
+[[sub_tasks]]
+slug = "notationkey-declaration-at-session-start"
+path = "../pending/2026-11-14T23-02-38-notationkey-declaration-at-session-start.toml"
+done = false

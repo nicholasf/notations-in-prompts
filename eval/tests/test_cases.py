@@ -141,7 +141,7 @@ def test_bare_context_follows_the_variant():
     case = BOOK.case('lookup')
     on = bare.build(case, BOOK.variant('hint+instruction'))['request']['body']
     off = bare.build(case, BOOK.variant('bare-blocks'))['request']['body']
-    assert '[dataset] ds:<table>' in on['system'] and '[dataset]' not in off['system']
+    assert '[dataset] ds:{table}' in on['system'] and '[dataset]' not in off['system']
     assert '<instruction>' in on['messages'][0]['content']
     assert '<instruction>' not in off['messages'][0]['content']
     assert off['messages'][0]['content'].startswith(case.prompt + '\n\n<skill-notation skill="dataset">')

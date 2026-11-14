@@ -1,7 +1,7 @@
 # dataset-skill
 
-Skill notations for any SQLite database. Type `ds:<table>`, `ds:<table>:schema`,
-`ds:<table>:sample` or ``ds:sql`SELECT ...` `` in a prompt and a hook adds what it refers to, looked up from the
+Skill notations for any SQLite database. Type `ds:{table}`, `ds:{table}:schema`,
+`ds:{table}:sample` or ``ds:sql`{select}` `` in a prompt and a hook adds what it refers to, looked up from the
 database, after your prompt:
 
 ```xml

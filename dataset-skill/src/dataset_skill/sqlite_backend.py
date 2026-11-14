@@ -2,9 +2,9 @@
 
 Handles, for each table or view whose name is an identifier:
 
-    <table>           row count, columns, foreign keys
-    <table>:schema    each column's type, nullability and primary key, plus its comment
-    <table>:sample    the first SAMPLE_ROWS rows
+    {table}           row count, columns, foreign keys
+    {table}:schema    each column's type, nullability and primary key, plus its comment
+    {table}:sample    the first SAMPLE_ROWS rows
 
 and query(sql) for a ds:sql notation: one SELECT (or WITH ... SELECT), at most QUERY_ROWS rows,
 stopped after QUERY_SECONDS. Besides the read-only connection, an authorizer allows only reads
@@ -105,8 +105,8 @@ class SQLiteBackend:
     def expand(self, payload: str) -> str:
         parts = payload.split(':')
         if len(parts) > 2:
-            raise NotFound(f"Unknown handle '{payload}': a handle is <table>, <table>:schema "
-                           f"or <table>:sample.", self.suggest(':'.join(parts[:2])))
+            raise NotFound(f"Unknown handle '{payload}': a handle is {{table}}, {{table}}:schema "
+                           f"or {{table}}:sample.", self.suggest(':'.join(parts[:2])))
 
         relations = self.relations()
         by_lower = {name.lower(): name for name in relations}

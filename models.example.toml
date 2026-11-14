@@ -1,0 +1,18 @@
+# Copy to models.toml (gitignored) and list the models you want to run against.
+# Pin each model exactly: an Ollama manifest digest, or an exact Anthropic model ID.
+
+[[model]]
+name = "qwen3-coder-30b"
+provider = "ollama"                       # ollama | anthropic | openai-compatible
+endpoint = "http://localhost:11434"
+model = "qwen3-coder:30b"
+digest = ""                               # filled in from `ollama show`; recorded with every result
+num_ctx = 32768                           # set explicitly: Ollama's default silently truncates long contexts
+temperature = 0.7
+
+[[model]]
+name = "claude-sonnet"
+provider = "anthropic"
+model = "claude-sonnet-5-5"               # an exact model ID
+api_key_env = "ANTHROPIC_API_KEY"
+temperature = 0.7

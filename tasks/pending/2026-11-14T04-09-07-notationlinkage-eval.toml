@@ -1,0 +1,72 @@
+title = "Notation-linkage eval"
+goal = "Measure, per model, context, case and variant, how often a model uses a ds notation's expanded form, and keep the record."
+model = "claude-opus-5-5: orchestration and review"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 04:09:07"
+short_code = "20261114040907"
+background = ""
+changes = []
+files_to_read = ["PROMPT.md"]
+open_questions = []
+recommended_approach = ""
+done_when = []
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 144 tokens
+- Files: PROMPT.md (2,610) → 2,610 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~14,754 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[[sub_tasks]]
+slug = "build-the-noaa-ghcndaily-fixture"
+path = "../pending/2026-11-14T04-08-46-build-the-noaa-ghcndaily-fixture.toml"
+done = false
+
+[[sub_tasks]]
+slug = "datasetskill-resolver-and-skillmd"
+path = "../pending/2026-11-14T04-08-47-datasetskill-resolver-and-skillmd.toml"
+done = false
+
+[[sub_tasks]]
+slug = "hooks-for-claude-code-and-pi"
+path = "../pending/2026-11-14T04-08-49-hooks-for-claude-code-and-pi.toml"
+done = false
+
+[[sub_tasks]]
+slug = "stub-provider-recorder-and-personaldetails-scan"
+path = "../pending/2026-11-14T04-08-50-stub-provider-recorder-and-personaldetails-scan.toml"
+done = false
+
+[[sub_tasks]]
+slug = "cases-bare-contexts-and-scorer"
+path = "../pending/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
+done = false
+
+[[sub_tasks]]
+slug = "runpy-and-summarymd-generator"
+path = "../pending/2026-11-14T04-08-52-runpy-and-summarymd-generator.toml"
+done = false
+
+[[sub_tasks]]
+slug = "record-pi-and-claudecode-contexts"
+path = "../pending/2026-11-14T04-08-53-record-pi-and-claudecode-contexts.toml"
+done = false
+
+[[sub_tasks]]
+slug = "full-runs-summarymd-and-public-ci"
+path = "../pending/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
+done = false

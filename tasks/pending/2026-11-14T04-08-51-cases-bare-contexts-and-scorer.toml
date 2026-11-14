@@ -1,0 +1,33 @@
+title = "Cases, bare contexts and scorer"
+goal = "eval/cases.toml defines every case and variant, bare contexts are generated from it, and a scorer applies contains / not-contains / regex checks."
+model = "claude-opus-5-5 for case design; scorer can go to qwen3-coder:30b"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 04:08:51"
+short_code = "20261114040851"
+background = "PROMPT.md Cases section. Checks use the planted values in data/README.md."
+changes = ["eval/cases.toml: lookup, schema reading, sample reading, two notations, counterfactual, error, mention versus use; variants for the hint and the instruction line", "Bare context generator: minimal system prompt, the prompt, expanded forms produced by dataset_skill against the fixture", "eval/score.py: pure function from (case, answer) to pass/fail plus which check failed", "eval/tests/: scorer tests and a cases.toml format check"]
+files_to_read = ["PROMPT.md", "data/README.md"]
+open_questions = ["Wording of each prompt (user reviews cases.toml)"]
+recommended_approach = "Write cases.toml first and get it reviewed before the generator."
+done_when = ["uv run pytest passes", "User has reviewed cases.toml"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 342 tokens
+- Files: PROMPT.md (2,610) → 2,610 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~14,952 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

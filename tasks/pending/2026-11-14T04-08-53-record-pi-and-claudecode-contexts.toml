@@ -1,0 +1,33 @@
+title = "Record pi and claude-code contexts"
+goal = "contexts/pi and contexts/claude-code hold scanned recordings for every case and variant."
+model = "claude-opus-5-5"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 04:08:53"
+short_code = "20261114040853"
+background = "Uses the recorder and scanner from the harness task."
+changes = ["Record all cases through pi and Claude Code", "Store Claude Code's system prompt as decided below", "Commit only recordings that pass the scan"]
+files_to_read = []
+open_questions = ["Publish Claude Code's system prompt verbatim, or a hash plus the blocks we control (user decides)"]
+recommended_approach = "Settle the system-prompt question before recording."
+done_when = ["Every case has a recording per harness", "scan_personal.py passes on all of them"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 231 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,231 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

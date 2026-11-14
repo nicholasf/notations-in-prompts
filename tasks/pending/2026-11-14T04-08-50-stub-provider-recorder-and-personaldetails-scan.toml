@@ -1,0 +1,33 @@
+title = "Stub provider, recorder and personal-details scan"
+goal = "eval/harness can record a real pi or Claude Code request against a stub provider in a throwaway config dir, and scan it for personal details."
+model = "claude-opus-5-5: isolation and privacy need care"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 04:08:50"
+short_code = "20261114040850"
+background = "PROMPT.md decision 5. Recording only in a throwaway world. Base on topology-skill's feature/prefix-cache-harness branch (stub_model.py, session builders)."
+changes = ["eval/harness/stub_model.py adapted: OpenAI Chat Completions and Anthropic Messages, records request bodies", "eval/harness/record.py: temp HOME and config dirs, hooks installed from dataset-skill/, DATASET_SKILL_DB set to the fixture, one prompt per recording; writes contexts/<harness>/<case>.json plus provenance (harness version, date, hook switches, body hash)", "eval/harness/scan_personal.py: fails on home paths, email addresses, hostnames and usernames from the current machine, and API keys", "Tests for the scanner"]
+files_to_read = ["../topology-skill/tests/harness/stub_model.py", "../topology-skill/tests/harness/run_harness.py"]
+open_questions = []
+recommended_approach = "Read the feature branch with git show rather than checking it out."
+done_when = ["A test recording through pi succeeds and passes the scan", "The scanner catches a planted home path and email"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 386 tokens
+- Files: stub_model.py (1,723), run_harness.py (2,563) → 4,286 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~16,672 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

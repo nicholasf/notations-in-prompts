@@ -118,3 +118,14 @@ def test_stub_records_and_replies(tmp_path):
 def test_every_harness_has_a_setup(harness):
     binary, setup = record.HARNESSES[harness]
     assert binary and callable(setup)
+
+
+def test_mangled_paths_match_claude_codes_project_directory_names():
+    assert record.mangled('/tmp/dataset-world-a9_yuyac/work') == '-tmp-dataset-world-a9-yuyac-work'
+
+
+def test_per_run_ids_are_normalised():
+    body = {'metadata': {'user_id': '{"device_id":"abc","session_id":"xyz"}'}, 'messages': []}
+    out = record.normalise_ids(body)
+    assert out['metadata']['user_id'] == record.ZERO_USER_ID and body['metadata']['user_id'].startswith('{"device')
+    assert record.normalise_ids({'messages': []}) == {'messages': []}

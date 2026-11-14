@@ -27,6 +27,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -153,6 +154,22 @@ def check(body: dict, hint: bool, expect_blocks: bool) -> list[str]:
     return problems
 
 
+def mangled(path: str) -> str:
+    """A path as Claude Code spells it in project directory names: each non-alphanumeric a dash."""
+    return re.sub(r'[^A-Za-z0-9]', '-', path)
+
+
+ZERO_USER_ID = json.dumps({'device_id': '0' * 64, 'account_uuid': '',
+                           'session_id': '00000000-0000-0000-0000-000000000000'}, separators=(',', ':'))
+
+
+def normalise_ids(body: dict) -> dict:
+    """Replace per-run random IDs the model never sees (Claude Code's metadata.user_id)."""
+    if isinstance(body.get('metadata'), dict) and 'user_id' in body['metadata']:
+        body = {**body, 'metadata': {**body['metadata'], 'user_id': ZERO_USER_ID}}
+    return body
+
+
 def anonymise(value, replacements: list[tuple[str, str]]):
     text = json.dumps(value)
     for old, new in replacements:
@@ -206,8 +223,12 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
         if problems:
             raise RecordError('; '.join(problems))
 
+        home = os.path.expanduser('~')
         request = anonymise(request, [(str(root), PLACEHOLDER), (str(REPO), PLACEHOLDER + '/repo'),
-                                      (os.path.expanduser('~'), HOME_PLACEHOLDER)])
+                                      (home, HOME_PLACEHOLDER), (mangled(str(root)), mangled(PLACEHOLDER)),
+                                      (mangled(str(REPO)), mangled(PLACEHOLDER + '/repo')),
+                                      (mangled(home), mangled(HOME_PLACEHOLDER))])
+        request = {**request, 'body': normalise_ids(request['body'])}
         body_hash = body_sha256(request['body'])
         return {
             'provenance': {
@@ -242,18 +263,46 @@ def write_recording(recording: dict, out: Path) -> None:
         raise RecordError('personal details found, recording deleted:\n' + '\n'.join(map(str, findings)))
 
 
+def record_all(harness: str, only: set[str] | None = None) -> int:
+    """Record every case x variant in cases.toml into eval/contexts/<harness>/."""
+    import casebook  # noqa: PLC0415
+    failures = 0
+    for case, variant in casebook.load().cells():
+        name = f'{case.id}--{variant.id}'
+        if only and case.id not in only and name not in only:
+            continue
+        out = HERE.parent / 'contexts' / harness / f'{name}.json'
+        try:
+            recording = record(harness, case.prompt, case.database_path, variant.hint, variant.instruction)
+            recording['provenance'] = {'context': harness, 'case': case.id, 'variant': variant.id,
+                                       **recording['provenance']}
+            write_recording(recording, out)
+            print(f"{out.relative_to(REPO)}  {recording['provenance']['body_sha256'][:12]}", flush=True)
+        except RecordError as e:
+            failures += 1
+            print(f'FAIL {name}: {e}', file=sys.stderr, flush=True)
+    return 1 if failures else 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--harness', choices=sorted(HARNESSES), required=True)
-    parser.add_argument('--prompt', required=True)
+    parser.add_argument('--all', action='store_true',
+                        help='record every case x variant in cases.toml into eval/contexts/<harness>/')
+    parser.add_argument('--only', default='', help='with --all: comma-separated case ids or case--variant names')
+    parser.add_argument('--prompt')
     parser.add_argument('--db', type=Path, default=REPO / 'data' / 'ghcn.sqlite')
     parser.add_argument('--no-hint', action='store_true')
     parser.add_argument('--instruction', action='store_true')
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--out', type=Path)
     parser.add_argument('--keep', action='store_true', help='keep the world directory for inspection')
     args = parser.parse_args(argv)
 
     sys.path.insert(0, str(REPO / 'dataset-skill' / 'src'))
+    if args.all:
+        return record_all(args.harness, set(filter(None, args.only.split(','))) or None)
+    if not args.prompt or not args.out:
+        parser.error('--prompt and --out are required without --all')
     try:
         recording = record(args.harness, args.prompt, args.db.resolve(), not args.no_hint,
                            args.instruction, args.keep)

@@ -92,14 +92,14 @@ def test_openai_context_joins_parts_and_strips_tools():
     assert run.to_chat(make_context('openai', body), keep_tools=True)[1][0]['function']['name'] == 'read'
 
 
-def test_anthropic_context_keeps_late_system_messages_and_converts_tools():
+def test_anthropic_context_converts_late_system_messages_and_tools():
     body = {'system': [{'type': 'text', 'text': 'one'}, {'type': 'text', 'text': 'two', 'cache_control': {}}],
             'messages': [{'role': 'user', 'content': [{'type': 'text', 'text': 'q'}]},
                          {'role': 'system', 'content': [{'type': 'text', 'text': 'hook output'}]}],
             'tools': [{'name': 'Bash', 'description': 'run', 'input_schema': {'type': 'object'}}]}
     messages, tools = run.to_chat(make_context('anthropic', body), keep_tools=True)
     assert messages == [{'role': 'system', 'content': 'one\n\ntwo'}, {'role': 'user', 'content': 'q'},
-                        {'role': 'system', 'content': 'hook output'}]
+                        {'role': 'user', 'content': 'hook output'}]   # late system -> user
     assert tools == [{'type': 'function', 'function': {'name': 'Bash', 'description': 'run',
                                                         'parameters': {'type': 'object'}}}]
 
@@ -238,3 +238,19 @@ def test_summary_counts_errors_apart_and_separates_digests(world):
 
 def test_summary_with_no_results():
     assert 'No results yet.' in summarise.render([], run.casebook.load())
+
+
+def test_only_late_system_messages_become_user_messages():
+    messages = [{'role': 'system', 'content': 'a'}, {'role': 'system', 'content': 'b'},
+                {'role': 'user', 'content': 'q'}, {'role': 'system', 'content': 'c'}]
+    assert [m['role'] for m in run.late_system_as_user(messages)] == ['system', 'system', 'user', 'user']
+
+
+@pytest.mark.parametrize('content, calls, expected', [
+    ('<tool_call>\n<function=bash>', [], True),
+    ('{"name": "bash", "arguments": {}}', [], True),
+    ('There are 112 rows.', [], False),
+    ('', [{'function': {'name': 'read'}}], True),
+])
+def test_attempted_tool_call(content, calls, expected):
+    assert run.attempted_tool_call(run.Reply(content, tool_calls=calls)) is expected

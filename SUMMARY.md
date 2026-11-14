@@ -9,6 +9,8 @@ Pass rate over samples that got an answer; errors are counted apart. Variants: `
 | context | `hint` | `hint+instruction` | `bare-blocks` | `instruction` | errors |
 |---|---|---|---|---|---|
 | bare | 100% (8/8) | – | – | – | 0 |
+| pi | 100% (2/2) | – | – | – | 0 |
+| claude-code | 67% (2/3) | – | 67% (2/3) | – | 0 |
 
 <details><summary>bare: by case</summary>
 
@@ -22,5 +24,35 @@ Pass rate over samples that got an answer; errors are counted apart. Variants: `
 | join-key | 100% (1/1) | – | – | – |
 | error | 100% (1/1) | – | – | – |
 | mention | 100% (1/1) | – | – | – |
+
+</details>
+
+<details><summary>pi: by case</summary>
+
+| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
+|---|---|---|---|---|
+| lookup | 100% (1/1) | – | – | – |
+| schema-units | – | – | – | – |
+| sample | – | – | – | – |
+| counterfactual | – | – | – | – |
+| two-notations | – | – | – | – |
+| join-key | – | – | – | – |
+| error | 100% (1/1) | – | – | – |
+| mention | – | – | – | – |
+
+</details>
+
+<details><summary>claude-code: by case</summary>
+
+| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
+|---|---|---|---|---|
+| lookup | 100% (1/1) | – | 100% (1/1) | – |
+| schema-units | 100% (1/1) | – | 100% (1/1) | – |
+| sample | – | – | – | – |
+| counterfactual | – | – | – | – |
+| two-notations | – | – | – | – |
+| join-key | – | – | – | – |
+| error | 0% (0/1) | – | 0% (0/1) | – |
+| mention | – | – | – | – |
 
 </details>

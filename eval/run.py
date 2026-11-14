@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 import time
 import tomllib
@@ -187,7 +188,30 @@ def to_chat(context: Context, keep_tools: bool) -> tuple[list[dict], list[dict]]
     else:
         raise RunError(f'unknown format {context.format}')
     messages = [m for m in messages if m['content']]
-    return messages, (tools if keep_tools else [])
+    return late_system_as_user(messages), (tools if keep_tools else [])
+
+
+
+def late_system_as_user(messages: list[dict]) -> list[dict]:
+    """Send system messages that come after the start as user messages.
+
+    Claude Code delivers hook output as a system-role message after the user's prompt. Many chat
+    templates (Qwen's among them) reject a system message anywhere but first, so on replay every
+    later system message becomes a user message with the same text, for every model alike.
+    """
+    out = []
+    for i, m in enumerate(messages):
+        late = m['role'] == 'system' and any(x['role'] != 'system' for x in messages[:i])
+        out.append({'role': 'user', 'content': m['content']} if late else m)
+    return out
+
+
+TOOL_CALL_TEXT = re.compile(r'<tool_call>|<function=|\{\s*"name"\s*:\s*"\w+"\s*,\s*"arguments"')
+
+
+def attempted_tool_call(reply: 'Reply') -> bool:
+    """Whether the model tried to call a tool, as a real call or written out as text."""
+    return bool(reply.tool_calls) or bool(TOOL_CALL_TEXT.search(reply.content))
 
 
 def estimated_tokens_upper_bound(messages: list[dict], tools: list[dict]) -> int:
@@ -347,6 +371,7 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         'variant': context.variant,
         'sample': sample,
         'tools': keep_tools,
+        'conversion': 'late system messages sent as user messages',
     }
     start = time.monotonic()
     try:
@@ -357,6 +382,7 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         return {**line, 'error': str(e), 'duration_s': round(time.monotonic() - start, 2)}
     result = score(case, reply.content)
     return {**line, 'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
+            'attempted_tool_call': attempted_tool_call(reply),
             'passed': result.passed, 'failed_checks': list(result.failed),
             'prompt_tokens': reply.prompt_tokens, 'output_tokens': reply.output_tokens,
             'duration_s': round(time.monotonic() - start, 2), 'error': None}

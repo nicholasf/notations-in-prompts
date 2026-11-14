@@ -30,3 +30,7 @@ happened. Written when there is something to say; never parsed back.
   done (and pointed them at completed/), and ticked the resolver task early; it reached main
   in PR #4. Restored. tests/test_task_index.py now checks every index entry against the task
   file's path and status, and fails on the broken index.
+
+## 2026-11-14 — Hooks for Claude Code and pi
+
+- dataset_skill.hooks: session-start (the one-line notation hint) and prompt (expanded forms) entry points via python -m dataset_skill hook, in text and Claude Code JSON formats. DATASET_SKILL_DB selects the database; DATASET_SKILL_HINT and DATASET_SKILL_INSTRUCTION switch the two eval variants. An unusable database becomes an <error> per notation; other failures exit 0 silently. Adapters: Claude Code settings.example.json and a pi extension (expansion only). SQLiteBackend now rejects non-database files on open. Real-harness delivery is verified in the harness task.

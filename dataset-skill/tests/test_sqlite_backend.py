@@ -99,3 +99,10 @@ def test_column_comments_handles_quotes_and_first_line():
     sql = 'CREATE TABLE t ("a b" INT, -- not a column name match\n  [c] TEXT, -- see c\n  `d` REAL -- see d\n)'
     assert column_comments(sql, ['a b', 'c', 'd']) == {'c': 'see c', 'd': 'see d'}
     assert column_comments('CREATE TABLE t (x INT -- first line)', ['x']) == {'x': 'first line)'}
+
+
+def test_a_file_that_is_not_a_database_is_rejected_on_open(tmp_path):
+    junk = tmp_path / 'junk.sqlite'
+    junk.write_text('not a database')
+    with pytest.raises(sqlite3.DatabaseError):
+        SQLiteBackend(junk)

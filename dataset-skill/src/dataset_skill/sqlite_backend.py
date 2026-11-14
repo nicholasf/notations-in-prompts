@@ -59,6 +59,11 @@ class SQLiteBackend:
             raise FileNotFoundError(f'No SQLite database at {path}')
         self.path = path
         self.con = sqlite3.connect(f'file:{quote(str(path.resolve()))}?mode=ro', uri=True)
+        try:  # sqlite3 opens any file; it is only checked on the first query
+            self.con.execute('SELECT COUNT(*) FROM sqlite_master').fetchone()
+        except sqlite3.DatabaseError:
+            self.con.close()
+            raise
 
     def close(self) -> None:
         self.con.close()

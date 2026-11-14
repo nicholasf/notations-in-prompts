@@ -44,11 +44,11 @@ See `eval/README.md` for the workflow.
 
 ## Status
 
-Everything is built: the skill, the fixture, 8 cases x 4 variants, contexts recorded through real
+Everything is built: the skill, the fixture, 8 cases x 4 variants plus 5 `ds:sql` cases, contexts recorded through real
 pi and Claude Code, and the runner. `SUMMARY.md` has the results so far: `qwen3.8-27b`, run
 locally, 20 samples per cell. In the two agent contexts the hint and the instruction line together
 are what make the model use the expanded form reliably (98-100%).
 
-Next (`tasks/pending/`): a `ds:sql` notation that runs a read-only `SELECT`, and multi-turn
-contexts (the notation 10, 25 and 50 turns into a session). Not yet run: hosted models (Claude),
+Next (`tasks/pending/`): multi-turn contexts (the notation 10, 25 and 50 turns into a session,
+among look-alike notations). Not yet run: hosted models (Claude),
 and the deferred items in `PROMPT.md` (the `^` sigil, pi autocomplete).

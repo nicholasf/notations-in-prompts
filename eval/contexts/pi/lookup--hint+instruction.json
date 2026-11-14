@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "ca4c4c5b2d4a03ff8677dc8addea1e07f6f115d0650b739ec34938cea4886160"
+    "body_sha256": "a66f8313ab4f2458d02e5e1e4fdb014f894588a5998180956b1fccaada5de861"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema or ds:<table>:sample in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <instruction>This is what ds:observations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <instruction>This is what ds:observations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
             }
           ]
         }

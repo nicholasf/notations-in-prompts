@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "sql-error",
+    "variant": "hint+instruction",
+    "prompt": "List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`",
+    "hint": true,
+    "instruction": true,
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "body_sha256": "eaa6868af135379b5f45e6bcc17c18b8e880f90ca6fb005af9f985845c019d20"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.\n\n[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`</notation>\n  <instruction>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'` in the user's message could not be resolved. Say so; do not guess what it refers to.</instruction>\n  <error>\n    The query could not be run: no such column: prcpp.\n  </error>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

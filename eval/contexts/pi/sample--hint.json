@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "c4bef00f45e0e456ec8cfd0090af4c036365ba673c3576de09d958780da9b0a2"
+    "body_sha256": "5268dfe1d58e6dfdac4d585921954f8342c42755ffac733ea1b12300b59e34fa"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema or ds:<table>:sample in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations:sample</notation>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations:sample</notation>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
             }
           ]
         }

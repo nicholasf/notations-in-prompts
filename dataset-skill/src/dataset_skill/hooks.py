@@ -50,6 +50,9 @@ class UnavailableBackend:
     def suggest(self, payload: str) -> list[str]:
         return []
 
+    def query(self, sql: str) -> str:
+        raise NotFound(self.reason)
+
 
 def switch(name: str, default: bool) -> bool:
     value = os.environ.get(name, '').strip().lower()
@@ -72,9 +75,9 @@ def load_backend() -> Backend:
 
 def session_hint() -> str:
     key = read_notation_key()
-    return (f"[dataset] {key}:<table>, {key}:<table>:schema or {key}:<table>:sample in the user's "
-            'message is followed by <skill-notation> blocks, each pairing the notation with its '
-            'expanded form.')
+    return (f"[dataset] {key}:<table>, {key}:<table>:schema, {key}:<table>:sample or "
+            f"{key}:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, "
+            'each pairing the notation with its expanded form.')
 
 
 # ── Entry point ──────────────────────────────────────────────────────────────

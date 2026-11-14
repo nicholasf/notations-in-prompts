@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "d4f53a3dc06026ea3a81836ea6b72e6491bea8f9f717e0725a31f1f574be22ff"
+    "body_sha256": "cc0331486186309d3614d52b6fd4928389a912b69002c84ccc156f37904833e4"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema or ds:<table>:sample in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observation</notation>\n  <error>\n    Unknown table 'observation' in the dataset. Did you mean: observations, observations:schema, observations:sample?\n  </error>\n</skill-notation>"
+              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observation</notation>\n  <error>\n    Unknown table 'observation' in the dataset. Did you mean: observations, observations:schema, observations:sample?\n  </error>\n</skill-notation>"
             }
           ]
         }

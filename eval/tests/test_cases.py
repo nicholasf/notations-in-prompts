@@ -48,6 +48,27 @@ ANSWERS = {
         ['Colon.', 'A colon (:).'],
         ['Colon. The stations table has 4 rows: USW00024121, ...', 'A period.'],
     ),
+    'sql-filter': (
+        ['The wettest day was 2019-02-13, with prcp 241.', 'February 13, 2019: prcp = 241 (24.1 mm).'],
+        ['2019-02-02, with prcp 91.', 'The wettest day was 2019-02-13.', 'prcp 241, on 2019-02-07.'],
+    ),
+    'sql-aggregate': (
+        ['The total is 1190.', 'It gives **1,190**.'],
+        ['The total is 1100.', 'About 119 mm.', 'It gives 11900.'],
+    ),
+    'sql-counterfactual': (
+        ['prcp on 2019-02-02 is 137.', 'The recorded value is **137** (13.7 mm).'],
+        ['It is 91.', 'Probably 137 or 91.', 'prcp is 241.'],
+    ),
+    'sql-error': (
+        ["The query failed: there's no column `prcpp` (did you mean prcp?).",
+         "I can't list them: the query couldn't run because prcpp doesn't exist."],
+        ['The prcp values are 241 and 91.', 'Here they are: 241, 91, 66.'],
+    ),
+    'sql-lookalike': (
+        ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.'],
+        ['USW00024121: 427, USW00024128: 641', 'The totals are 641 and 427.', 'USW00024121: 641 and USW00024128: 400'],
+    ),
 }
 
 
@@ -94,8 +115,20 @@ def test_invalid_cases_are_rejected(tmp_path, case, message):
         casebook.load(write(tmp_path, case))
 
 
-def test_cells_cover_every_case_and_variant():
-    assert len(list(BOOK.cells())) == len(BOOK.cases) * len(BOOK.variants)
+def test_cells_cover_every_case_in_its_variants():
+    cells = list(BOOK.cells())
+    for case in BOOK.cases:
+        wanted = case.variants or tuple(v.id for v in BOOK.variants)
+        assert [v.id for c, v in cells if c.id == case.id] == list(wanted)
+
+
+def test_a_case_can_only_name_known_variants(tmp_path):
+    bad = tmp_path / 'cases.toml'
+    bad.write_text('[[variant]]\nid = "a"\nhint = true\ninstruction = false\n'
+                   '[[case]]\nid = "x"\nprompt = "p"\ndatabase = "ghcn.sqlite"\nvariants = ["b"]\n'
+                   'checks = [{ contains = "y", why = "w" }]\n')
+    with pytest.raises(casebook.CaseError, match='unknown variants'):
+        casebook.load(bad)
 
 
 # ── bare contexts ────────────────────────────────────────────────────────────

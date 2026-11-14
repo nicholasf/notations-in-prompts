@@ -276,3 +276,15 @@ def test_only_late_system_messages_become_user_messages():
 ])
 def test_attempted_tool_call(content, calls, expected):
     assert run.attempted_tool_call(run.Reply(content, tool_calls=calls)) is expected
+
+
+def test_results_from_an_earlier_version_of_a_context_are_kept_apart():
+    current = summarise.current_hash('eval/contexts/bare/lookup--hint.json')
+    line = {'runner': 'test', 'model': {'name': 'm', 'digest': 'd' * 64}, 'tools': False, 'case': 'lookup',
+            'variant': 'hint', 'passed': True, 'error': None, 'attempted_tool_call': False, 'duration_s': 1.0,
+            'output_tokens': 1, 'context': {'level': 'bare', 'file': 'eval/contexts/bare/lookup--hint.json',
+                                            'body_sha256': current}}
+    old = {**line, 'context': {**line['context'], 'body_sha256': '0' * 64}}
+    assert summarise.is_current(line) and not summarise.is_current(old)
+    text = summarise.render([line, old], run.casebook.load())
+    assert text.count('## test / m') == 2 and 'earlier versions of the contexts' in text

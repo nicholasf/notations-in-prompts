@@ -13,6 +13,16 @@ rather than being cut short). A hyphen or a non-ASCII letter straight after a se
 colon followed by a digit, letter or hyphen that cannot start a segment, means it is not a
 notation. A bare `ds` is not one.
 
+`ds:sql` is the one notation with a parameter: a SELECT in backticks straight after it,
+
+    ds:sql`SELECT shop, amount FROM sales WHERE shop = 'AAA'`
+
+The span runs to the next backtick on the same line, so the SQL cannot contain a backtick
+(quote identifiers with double quotes). Nothing inside the span is read as another notation.
+When `ds:sql` itself follows a backtick (`` `ds:sql` ``, a mention in inline code), the next
+backtick closes that code and is not a parameter. `ds:sql` without a span, or `ds:sql:x`,
+resolves to an error that says how to write it. `sql` is reserved: it never names a table.
+
 Each notation's expanded form is added after the prompt, in the same format as the topology
 skill's, so results transfer between them:
 
@@ -42,6 +52,9 @@ DEFAULT_KEY = 'ds'
 DEFAULT_SKILL_NAME = 'dataset'
 
 SEGMENT = r'[A-Za-z_][A-Za-z0-9_]*'
+SQL = 'sql'
+SQL_USAGE = ('ds:sql needs a SELECT in backticks straight after it, for example '
+             "ds:sql`SELECT * FROM sales LIMIT 3`.")
 OPENING = '`([{"\''
 
 
@@ -74,14 +87,30 @@ def notation_pattern(key: str) -> re.Pattern[str]:
     return re.compile(before + re.escape(key) + r'((?::' + SEGMENT + r')+)' + after)
 
 
+def sql_pattern(key: str) -> re.Pattern[str]:
+    """`ds:sql` and the backtick span straight after it; not when `ds:sql` itself follows a backtick."""
+    before = r'(?<![^\s' + re.escape(OPENING.replace('`', '')) + r'])'
+    return re.compile(before + re.escape(key) + r':((?i:sql)`[^`\n]*`)')
+
+
+def is_sql(payload: str) -> bool:
+    return payload[:3].lower() == SQL and payload[3:4] in ('', '`', ':')
+
+
 def find_notations(prompt: str, key: str | None = None) -> list[tuple[str, str]]:
-    """(notation as typed, payload) for each notation, in order of first appearance, once each."""
+    """(notation as typed, payload) for each notation, in order of first appearance, once each.
+
+    A ds:sql notation's payload is `sql` and its backtick span as typed: sql`SELECT ...`.
+    """
     key = key or read_notation_key()
+    sql = [(m.start(), m.end(), m.group(0), m.group(1)) for m in sql_pattern(key).finditer(prompt)]
+    inside = lambda pos: any(start <= pos < end for start, end, _, _ in sql)  # noqa: E731
+    plain = [(m.start(), m.end(), m.group(0), m.group(1)[1:])
+             for m in notation_pattern(key).finditer(prompt) if not inside(m.start())]
     found: list[tuple[str, str]] = []
-    for match in notation_pattern(key).finditer(prompt):
-        notation = match.group(0)
+    for _start, _end, notation, payload in sorted(sql + plain):
         if notation not in (n for n, _ in found):
-            found.append((notation, match.group(1)[1:]))
+            found.append((notation, payload))
     return found
 
 
@@ -110,6 +139,10 @@ def resolve(payload: str, backend: Backend | None) -> tuple[str, str]:
     if backend is None:
         return 'error', 'No dataset is configured; set DATASET_SKILL_DB to a SQLite file.'
     try:
+        if is_sql(payload):
+            if payload[3:4] != '`':
+                raise NotFound(SQL_USAGE)
+            return 'expanded', backend.query(payload[4:-1])
         return 'expanded', backend.expand(payload)
     except NotFound as e:
         return 'error', e.text()

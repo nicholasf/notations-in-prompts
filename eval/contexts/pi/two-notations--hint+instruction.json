@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "8439610c0c53357467caf1188ceb3e25acd14998d6efa916880e058716511044"
+    "body_sha256": "8ac567f55aadbdc15b4d1b4fd10208414da17e70c3cc99897f60474a30dcc63d"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema or ds:<table>:sample in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <instruction>This is what ds:stations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <instruction>This is what ds:observations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <instruction>This is what ds:stations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <instruction>This is what ds:observations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
             }
           ]
         }

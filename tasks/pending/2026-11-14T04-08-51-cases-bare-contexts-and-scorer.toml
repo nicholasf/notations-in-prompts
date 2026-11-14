@@ -1,6 +1,6 @@
 title = "Cases, bare contexts and scorer"
 goal = "eval/cases.toml defines every case and variant, bare contexts are generated from it, and a scorer applies contains / not-contains / regex checks."
-model = "claude-opus-5-5 for case design; scorer can go to qwen3-coder:30b"
+model = "claude-opus-5-5: written directly at the user's request"
 agent = "claude-code"
 status = "pending"
 created = "2026-11-14 04:08:51"

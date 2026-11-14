@@ -43,8 +43,8 @@ done = true
 
 [[sub_tasks]]
 slug = "hooks-for-claude-code-and-pi"
-path = "../pending/2026-11-14T04-08-49-hooks-for-claude-code-and-pi.toml"
-done = false
+path = "../completed/2026-11-14T04-08-49-hooks-for-claude-code-and-pi.toml"
+done = true
 
 [[sub_tasks]]
 slug = "stub-provider-recorder-and-personaldetails-scan"

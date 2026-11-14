@@ -1,0 +1,38 @@
+title = "Brace placeholders in notation forms"
+goal = "Every notation form is written with brace placeholders (ds:{table}, ds:sql`{select}`), never angle brackets, and AGENTS.md says so."
+model = "claude-opus-5-5: small mechanical change"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-14 23:02:38"
+short_code = "20261114230238"
+background = "Angle-bracket placeholders are a documentation convention that collides with XML: inside a <skill-notation> block or declaration, <table> reads as a tag and must be escaped. User decision 2026-11-15: use braces everywhere and record it in AGENTS.md. CLI usage and paths keep the usual convention."
+changes = ["SKILL.md, READMEs, PROMPT.md, docstrings, the hint text, the malformed-handle error, cases.toml descriptions, record.py's hint marker and tests: <table> -> {table}, <SELECT ...> -> {select}", "AGENTS.md: new, with the placeholder rule", "Regenerate the 21 hint-bearing bare contexts and re-record the same 21 cells through pi and Claude Code (only the hint text changes)"]
+files_to_read = ["AGENTS.md"]
+open_questions = []
+recommended_approach = "sed, then double the braces inside f-strings, then regenerate and re-record."
+done_when = ["No angle-bracket placeholder left in a notation form in tracked files outside results/ and completed tasks", "bare.py --check, rescore --check, summarise --check and the scan pass", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 392 tokens
+- Files: AGENTS.md (224) → 224 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,616 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "188 pass, 0 fail; bare, rescore, summarise checks and the scan pass"
+files_changed = "12 source/doc files (+29/-29), AGENTS.md (new), README.md, SUMMARY.md, 63 contexts"
+summary = "Notation forms use brace placeholders (ds:{table}, ds:sql`{select}`) everywhere, recorded in a new AGENTS.md; the hint and the malformed-handle error now say {table}. 21 hint-bearing bare contexts regenerated and the same 21 cells re-recorded through pi and Claude Code (only the hint text changed). README: ds:sql row, AGENTS.md, status rewritten around the instruction variant."

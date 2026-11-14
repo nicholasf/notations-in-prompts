@@ -5,7 +5,7 @@
     "variant": "hint+instruction",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-14",
+    "recorded_on": "2026-11-15",
     "prompt": "List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`",
     "hint": true,
     "instruction": true,
@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "fa10bcaf129469120803a92e8b7ddd22b2a676ba3260c96c0d29ebf7e5bae266"
+    "body_sha256": "97fc844b7671be584aa38c2f75b00f6d4d92f4abbc37d59f5cfaf322379cc132"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`</notation>\n  <instruction>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'` in the user's message could not be resolved. Say so; do not guess what it refers to.</instruction>\n  <error>\n    The query could not be run: no such column: prcpp.\n  </error>\n</skill-notation>"
+              "text": "[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`</notation>\n  <instruction>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'` in the user's message could not be resolved. Say so; do not guess what it refers to.</instruction>\n  <error>\n    The query could not be run: no such column: prcpp.\n  </error>\n</skill-notation>"
             }
           ]
         }

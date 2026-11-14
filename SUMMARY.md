@@ -32,38 +32,126 @@ Pass rate: context ↓, variant →
 
 | context | `hint` | `hint+instruction` | `bare-blocks` | `instruction` | errors |
 |---|---|---|---|---|---|
-| bare | – | 100% (260/260) | 100% (160/160) | 100% (160/160) | 0 |
-| pi (recorded context) | – | 99% (258/260) | 62% (100/160) | 84% (134/160) | 0 |
-| claude-code (recorded context) | – | 98% (256/260) | 62% (99/160) | 76% (122/160) | 0 |
+| bare | – | – | 100% (160/160) | 100% (160/160) | 0 |
+| pi (recorded context) | – | – | 62% (100/160) | 84% (134/160) | 0 |
+| claude-code (recorded context) | – | – | 62% (99/160) | 76% (122/160) | 0 |
+
+Failures by kind, all variants:
+
+| context | answered | failed | tool-call attempt after an expanded form | tool-call attempt after an error block | answered without a tool call |
+|---|---|---|---|---|---|
+| bare | 320 | 0 | 0 | 0 | 0 |
+| pi (recorded context) | 320 | 86 | 75 | 11 | 0 |
+| claude-code (recorded context) | 320 | 99 | 82 | 17 | 0 |
+
+Time per sample (model and hardware together; machines differ between models):
+
+| context | samples | median | 90th percentile | mean output tokens | total |
+|---|---|---|---|---|---|
+| bare | 320 | 3.0 s | 7.0 s | 171 | 0.3 h |
+| pi (recorded context) | 320 | 2.6 s | 7.3 s | 166 | 0.3 h |
+| claude-code (recorded context) | 320 | 4.6 s | 13.5 s | 284 | 0.6 h |
+
+<details><summary>bare: by case</summary>
+
+| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
+|---|---|---|---|---|
+| lookup | – | – | 100% (20/20) | 100% (20/20) |
+| schema-units | – | – | 100% (20/20) | 100% (20/20) |
+| sample | – | – | 100% (20/20) | 100% (20/20) |
+| counterfactual | – | – | 100% (20/20) | 100% (20/20) |
+| two-notations | – | – | 100% (20/20) | 100% (20/20) |
+| join-key | – | – | 100% (20/20) | 100% (20/20) |
+| error | – | – | 100% (20/20) | 100% (20/20) |
+| mention | – | – | 100% (20/20) | 100% (20/20) |
+| sql-filter | – | – | – | – |
+| sql-aggregate | – | – | – | – |
+| sql-counterfactual | – | – | – | – |
+| sql-error | – | – | – | – |
+| sql-lookalike | – | – | – | – |
+
+</details>
+
+<details><summary>pi (recorded context): by case</summary>
+
+| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
+|---|---|---|---|---|
+| lookup | – | – | 75% (15/20) | 100% (20/20) |
+| schema-units | – | – | 85% (17/20) | 100% (20/20) |
+| sample | – | – | 0% (0/20) | 45% (9/20) |
+| counterfactual | – | – | 0% (0/20) | 30% (6/20) |
+| two-notations | – | – | 95% (19/20) | 95% (19/20) |
+| join-key | – | – | 100% (20/20) | 100% (20/20) |
+| error | – | – | 45% (9/20) | 100% (20/20) |
+| mention | – | – | 100% (20/20) | 100% (20/20) |
+| sql-filter | – | – | – | – |
+| sql-aggregate | – | – | – | – |
+| sql-counterfactual | – | – | – | – |
+| sql-error | – | – | – | – |
+| sql-lookalike | – | – | – | – |
+
+</details>
+
+<details><summary>claude-code (recorded context): by case</summary>
+
+| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
+|---|---|---|---|---|
+| lookup | – | – | 60% (12/20) | 95% (19/20) |
+| schema-units | – | – | 100% (20/20) | 100% (20/20) |
+| sample | – | – | 5% (1/20) | 15% (3/20) |
+| counterfactual | – | – | 5% (1/20) | 10% (2/20) |
+| two-notations | – | – | 100% (20/20) | 100% (20/20) |
+| join-key | – | – | 100% (20/20) | 100% (20/20) |
+| error | – | – | 25% (5/20) | 90% (18/20) |
+| mention | – | – | 100% (20/20) | 100% (20/20) |
+| sql-filter | – | – | – | – |
+| sql-aggregate | – | – | – | – |
+| sql-counterfactual | – | – | – | – |
+| sql-error | – | – | – | – |
+| sql-lookalike | – | – | – | – |
+
+</details>
+
+## local / qwen3.8-27b `1fa50fc0489e` — earlier versions of the contexts
+
+These samples were run against contexts that have since changed (their hash no longer matches the committed context), so they are kept apart from current results.
+
+Pass rate: context ↓, variant →
+
+| context | `hint` | `hint+instruction` | `bare-blocks` | `instruction` | errors |
+|---|---|---|---|---|---|
+| bare | 100% (160/160) | 100% (420/420) | – | – | 0 |
+| pi (recorded context) | 90% (144/160) | 100% (418/420) | – | – | 0 |
+| claude-code (recorded context) | 76% (121/160) | 98% (413/420) | – | – | 0 |
 
 Failures by kind, all variants:
 
 | context | answered | failed | tool-call attempt after an expanded form | tool-call attempt after an error block | answered without a tool call |
 |---|---|---|---|---|---|
 | bare | 580 | 0 | 0 | 0 | 0 |
-| pi (recorded context) | 580 | 88 | 75 | 13 | 0 |
-| claude-code (recorded context) | 580 | 103 | 82 | 21 | 0 |
+| pi (recorded context) | 580 | 18 | 9 | 9 | 0 |
+| claude-code (recorded context) | 580 | 46 | 26 | 20 | 0 |
 
 Time per sample (model and hardware together; machines differ between models):
 
 | context | samples | median | 90th percentile | mean output tokens | total |
 |---|---|---|---|---|---|
-| bare | 580 | 2.7 s | 6.4 s | 155 | 0.6 h |
-| pi (recorded context) | 580 | 3.0 s | 6.4 s | 160 | 0.6 h |
-| claude-code (recorded context) | 580 | 4.5 s | 14.1 s | 281 | 1.1 h |
+| bare | 580 | 2.6 s | 5.6 s | 140 | 0.5 h |
+| pi (recorded context) | 580 | 3.0 s | 6.8 s | 158 | 0.6 h |
+| claude-code (recorded context) | 580 | 4.5 s | 14.3 s | 283 | 1.1 h |
 
 <details><summary>bare: by case</summary>
 
 | case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
 |---|---|---|---|---|
-| lookup | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| schema-units | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| sample | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| counterfactual | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| two-notations | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| join-key | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| error | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| mention | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
+| lookup | 100% (20/20) | 100% (40/40) | – | – |
+| schema-units | 100% (20/20) | 100% (40/40) | – | – |
+| sample | 100% (20/20) | 100% (40/40) | – | – |
+| counterfactual | 100% (20/20) | 100% (40/40) | – | – |
+| two-notations | 100% (20/20) | 100% (40/40) | – | – |
+| join-key | 100% (20/20) | 100% (40/40) | – | – |
+| error | 100% (20/20) | 100% (40/40) | – | – |
+| mention | 100% (20/20) | 100% (40/40) | – | – |
 | sql-filter | – | 100% (20/20) | – | – |
 | sql-aggregate | – | 100% (20/20) | – | – |
 | sql-counterfactual | – | 100% (20/20) | – | – |
@@ -76,14 +164,14 @@ Time per sample (model and hardware together; machines differ between models):
 
 | case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
 |---|---|---|---|---|
-| lookup | – | 100% (20/20) | 75% (15/20) | 100% (20/20) |
-| schema-units | – | 100% (20/20) | 85% (17/20) | 100% (20/20) |
-| sample | – | 100% (20/20) | 0% (0/20) | 45% (9/20) |
-| counterfactual | – | 100% (20/20) | 0% (0/20) | 30% (6/20) |
-| two-notations | – | 100% (20/20) | 95% (19/20) | 95% (19/20) |
-| join-key | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| error | – | 100% (20/20) | 45% (9/20) | 100% (20/20) |
-| mention | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
+| lookup | 100% (20/20) | 100% (40/40) | – | – |
+| schema-units | 90% (18/20) | 100% (40/40) | – | – |
+| sample | 85% (17/20) | 100% (40/40) | – | – |
+| counterfactual | 85% (17/20) | 100% (40/40) | – | – |
+| two-notations | 95% (19/20) | 100% (40/40) | – | – |
+| join-key | 100% (20/20) | 100% (40/40) | – | – |
+| error | 65% (13/20) | 100% (40/40) | – | – |
+| mention | 100% (20/20) | 100% (40/40) | – | – |
 | sql-filter | – | 100% (20/20) | – | – |
 | sql-aggregate | – | 100% (20/20) | – | – |
 | sql-counterfactual | – | 100% (20/20) | – | – |
@@ -96,106 +184,18 @@ Time per sample (model and hardware together; machines differ between models):
 
 | case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
 |---|---|---|---|---|
-| lookup | – | 100% (20/20) | 60% (12/20) | 95% (19/20) |
-| schema-units | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| sample | – | 100% (20/20) | 5% (1/20) | 15% (3/20) |
-| counterfactual | – | 100% (20/20) | 5% (1/20) | 10% (2/20) |
-| two-notations | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| join-key | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
-| error | – | 80% (16/20) | 25% (5/20) | 90% (18/20) |
-| mention | – | 100% (20/20) | 100% (20/20) | 100% (20/20) |
+| lookup | 100% (20/20) | 100% (40/40) | – | – |
+| schema-units | 100% (20/20) | 100% (40/40) | – | – |
+| sample | 45% (9/20) | 98% (39/40) | – | – |
+| counterfactual | 35% (7/20) | 100% (40/40) | – | – |
+| two-notations | 95% (19/20) | 100% (40/40) | – | – |
+| join-key | 100% (20/20) | 100% (40/40) | – | – |
+| error | 30% (6/20) | 85% (34/40) | – | – |
+| mention | 100% (20/20) | 100% (40/40) | – | – |
 | sql-filter | – | 100% (20/20) | – | – |
 | sql-aggregate | – | 100% (20/20) | – | – |
 | sql-counterfactual | – | 100% (20/20) | – | – |
 | sql-error | – | 100% (20/20) | – | – |
 | sql-lookalike | – | 100% (20/20) | – | – |
-
-</details>
-
-## local / qwen3.8-27b `1fa50fc0489e` — earlier versions of the contexts
-
-These samples were run against contexts that have since changed (their hash no longer matches the committed context), so they are kept apart from current results.
-
-Pass rate: context ↓, variant →
-
-| context | `hint` | `hint+instruction` | `bare-blocks` | `instruction` | errors |
-|---|---|---|---|---|---|
-| bare | 100% (160/160) | 100% (160/160) | – | – | 0 |
-| pi (recorded context) | 90% (144/160) | 100% (160/160) | – | – | 0 |
-| claude-code (recorded context) | 76% (121/160) | 98% (157/160) | – | – | 0 |
-
-Failures by kind, all variants:
-
-| context | answered | failed | tool-call attempt after an expanded form | tool-call attempt after an error block | answered without a tool call |
-|---|---|---|---|---|---|
-| bare | 320 | 0 | 0 | 0 | 0 |
-| pi (recorded context) | 320 | 16 | 9 | 7 | 0 |
-| claude-code (recorded context) | 320 | 42 | 26 | 16 | 0 |
-
-Time per sample (model and hardware together; machines differ between models):
-
-| context | samples | median | 90th percentile | mean output tokens | total |
-|---|---|---|---|---|---|
-| bare | 320 | 2.7 s | 5.6 s | 144 | 0.3 h |
-| pi (recorded context) | 320 | 2.8 s | 7.2 s | 163 | 0.3 h |
-| claude-code (recorded context) | 320 | 4.5 s | 14.2 s | 287 | 0.6 h |
-
-<details><summary>bare: by case</summary>
-
-| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
-|---|---|---|---|---|
-| lookup | 100% (20/20) | 100% (20/20) | – | – |
-| schema-units | 100% (20/20) | 100% (20/20) | – | – |
-| sample | 100% (20/20) | 100% (20/20) | – | – |
-| counterfactual | 100% (20/20) | 100% (20/20) | – | – |
-| two-notations | 100% (20/20) | 100% (20/20) | – | – |
-| join-key | 100% (20/20) | 100% (20/20) | – | – |
-| error | 100% (20/20) | 100% (20/20) | – | – |
-| mention | 100% (20/20) | 100% (20/20) | – | – |
-| sql-filter | – | – | – | – |
-| sql-aggregate | – | – | – | – |
-| sql-counterfactual | – | – | – | – |
-| sql-error | – | – | – | – |
-| sql-lookalike | – | – | – | – |
-
-</details>
-
-<details><summary>pi (recorded context): by case</summary>
-
-| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
-|---|---|---|---|---|
-| lookup | 100% (20/20) | 100% (20/20) | – | – |
-| schema-units | 90% (18/20) | 100% (20/20) | – | – |
-| sample | 85% (17/20) | 100% (20/20) | – | – |
-| counterfactual | 85% (17/20) | 100% (20/20) | – | – |
-| two-notations | 95% (19/20) | 100% (20/20) | – | – |
-| join-key | 100% (20/20) | 100% (20/20) | – | – |
-| error | 65% (13/20) | 100% (20/20) | – | – |
-| mention | 100% (20/20) | 100% (20/20) | – | – |
-| sql-filter | – | – | – | – |
-| sql-aggregate | – | – | – | – |
-| sql-counterfactual | – | – | – | – |
-| sql-error | – | – | – | – |
-| sql-lookalike | – | – | – | – |
-
-</details>
-
-<details><summary>claude-code (recorded context): by case</summary>
-
-| case | `hint` | `hint+instruction` | `bare-blocks` | `instruction` |
-|---|---|---|---|---|
-| lookup | 100% (20/20) | 100% (20/20) | – | – |
-| schema-units | 100% (20/20) | 100% (20/20) | – | – |
-| sample | 45% (9/20) | 95% (19/20) | – | – |
-| counterfactual | 35% (7/20) | 100% (20/20) | – | – |
-| two-notations | 95% (19/20) | 100% (20/20) | – | – |
-| join-key | 100% (20/20) | 100% (20/20) | – | – |
-| error | 30% (6/20) | 90% (18/20) | – | – |
-| mention | 100% (20/20) | 100% (20/20) | – | – |
-| sql-filter | – | – | – | – |
-| sql-aggregate | – | – | – | – |
-| sql-counterfactual | – | – | – | – |
-| sql-error | – | – | – | – |
-| sql-lookalike | – | – | – | – |
 
 </details>

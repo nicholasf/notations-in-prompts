@@ -5,7 +5,7 @@
     "variant": "hint+instruction",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-14",
+    "recorded_on": "2026-11-15",
     "prompt": "What prcp value is recorded for station USW00024121 on 2019-02-02? ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`",
     "hint": true,
     "instruction": true,
@@ -13,7 +13,7 @@
     "database_content_sha256": "5c784c267bcb001faf512c71a7a56867fba514fdf0f769cc9053b435003545d9",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "b4d43caae17a43d8f791039a9b283675526efa20954a8b2bb99f78fb8c5bf71b"
+    "body_sha256": "55d1b4c99ef7164537eddce7ee006291beac64833a6220f1d94e502b17e4bec8"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`</notation>\n  <instruction>This is what ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'` in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'\n    1 row:\n    date | prcp\n    2019-02-02 | 137\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`</notation>\n  <instruction>This is what ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'` in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'\n    1 row:\n    date | prcp\n    2019-02-02 | 137\n  </expanded>\n</skill-notation>"
             }
           ]
         }

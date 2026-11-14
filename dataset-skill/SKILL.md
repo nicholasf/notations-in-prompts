@@ -1,6 +1,6 @@
 ---
 name: dataset
-description: Describes the tables in a SQLite database and runs read-only queries on it - row counts, columns, foreign keys, column types and comments, sample rows, and the rows a SELECT returns. Use when the user writes a ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` notation, or asks what a table contains, what its columns mean, what its rows look like, or what a query returns.
+description: Describes the tables in a SQLite database and runs read-only queries on it - row counts, columns, foreign keys, column types and comments, sample rows, and the rows a SELECT returns. Use when the user writes a ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` notation, or asks what a table contains, what its columns mean, what its rows look like, or what a query returns.
 metadata:
   notation-key: "ds"
 ---
@@ -19,10 +19,10 @@ and offer the suggestions it gives; do not guess what the table contains.
 
 | Notation | Expanded form |
 |---|---|
-| `ds:<table>` | row count, columns, foreign keys |
-| `ds:<table>:schema` | each column's type, nullability and primary key, and its comment from the `CREATE TABLE` (where units and encodings are stated) |
-| `ds:<table>:sample` | the first 5 rows |
-| ``ds:sql`<SELECT ...>` `` | the query as run, and the rows it returns (at most 20) |
+| `ds:{table}` | row count, columns, foreign keys |
+| `ds:{table}:schema` | each column's type, nullability and primary key, and its comment from the `CREATE TABLE` (where units and encodings are stated) |
+| `ds:{table}:sample` | the first 5 rows |
+| ``ds:sql`{select}` `` | the query as run, and the rows it returns (at most 20) |
 
 Views are described like tables. Table names match case-insensitively.
 

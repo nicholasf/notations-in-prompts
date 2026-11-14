@@ -5,7 +5,7 @@
     "variant": "hint+instruction",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-14",
+    "recorded_on": "2026-11-15",
     "prompt": "Which day had the most precipitation at station USW00024121, and what prcp value is recorded? ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1`",
     "hint": true,
     "instruction": true,
@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "492af291721c6c4eae6d3b2c01f568e4ff036088ed7425707a4e1b84edb1b377"
+    "body_sha256": "0169eb3a3f2fb4a144ee003eadb0a70299eadf84d401d62440af0018ff8a4771"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1`</notation>\n  <instruction>This is what ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1` in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1\n    1 row:\n    date | prcp\n    2019-02-13 | 241\n  </expanded>\n</skill-notation>"
+              "text": "[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1`</notation>\n  <instruction>This is what ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1` in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1\n    1 row:\n    date | prcp\n    2019-02-13 | 241\n  </expanded>\n</skill-notation>"
             }
           ]
         }

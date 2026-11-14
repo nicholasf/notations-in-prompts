@@ -58,11 +58,11 @@ whether a model update or format change caused a regression.
    `dataset_skill`), notation key `ds`. It has no private data, works on its own, and the resolver is
    small enough to read.
 2. **A generic SQLite resolver**, reusable on any SQLite file. Introspection maps onto the notation:
-   - `ds:<table>`: row count, columns, foreign keys (`sqlite_master`, `PRAGMA table_info`,
+   - `ds:{table}`: row count, columns, foreign keys (`sqlite_master`, `PRAGMA table_info`,
      `PRAGMA foreign_key_list`, `COUNT(*)`)
-   - `ds:<table>:schema`: column types, nullability, primary key, and any SQL comments in the
+   - `ds:{table}:schema`: column types, nullability, primary key, and any SQL comments in the
      `CREATE TABLE` (this is where a dataset states units)
-   - `ds:<table>:sample`: the first 5 rows
+   - `ds:{table}:sample`: the first 5 rows
    - unknown table or view, or too many parts: `<error>` with `difflib` suggestions
 
    Tables match case-insensitively; views are treated like tables. Define it behind a small

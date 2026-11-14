@@ -68,7 +68,7 @@ BODY = {
     'system': [{'type': 'text', 'text': 'You are a harness.'}],
     'messages': [
         {'role': 'user', 'content': 'How many rows in ds:t?'},
-        {'role': 'system', 'content': '[dataset] ds:<table> hint\n<skill-notation skill="dataset">...'},
+        {'role': 'system', 'content': '[dataset] ds:{table} hint\n<skill-notation skill="dataset">...'},
     ],
 }
 
@@ -76,8 +76,8 @@ BODY = {
 def test_locate_distinguishes_the_system_prompt_from_later_system_messages():
     assert record.locate(BODY, '<skill-notation skill="dataset">') == ['messages[1]:system']
     assert record.locate(BODY, 'You are a harness') == ['system']
-    leading = {'messages': [{'role': 'system', 'content': 'x [dataset] ds:<table>'}, {'role': 'user', 'content': 'q'}]}
-    assert record.locate(leading, '[dataset] ds:<table>') == ['system']
+    leading = {'messages': [{'role': 'system', 'content': 'x [dataset] ds:{table}'}, {'role': 'user', 'content': 'q'}]}
+    assert record.locate(leading, '[dataset] ds:{table}') == ['system']
 
 
 def test_check():

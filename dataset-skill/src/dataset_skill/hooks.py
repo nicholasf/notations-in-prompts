@@ -75,8 +75,8 @@ def load_backend() -> Backend:
 
 def session_hint() -> str:
     key = read_notation_key()
-    return (f"[dataset] {key}:<table>, {key}:<table>:schema, {key}:<table>:sample or "
-            f"{key}:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, "
+    return (f"[dataset] {key}:{{table}}, {key}:{{table}}:schema, {key}:{{table}}:sample or "
+            f"{key}:sql`{{select}}` in the user's message is followed by <skill-notation> blocks, "
             'each pairing the notation with its expanded form.')
 
 

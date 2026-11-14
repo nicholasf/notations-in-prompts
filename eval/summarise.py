@@ -13,6 +13,10 @@ The side run (with tools) is reported apart from the main run.
 Failures are split by kind: a tool-call attempt after an expanded form (the model had the answer
 and went looking instead), a tool-call attempt after an error block, and an answer with no tool
 call that failed its checks. A context file's block kind is read from the file itself.
+
+A sample whose context hash is not the committed context's current hash was run against an
+earlier version of that context (the hint's wording changed, say). Those samples are reported
+in their own section, never averaged in with current ones.
 """
 
 from __future__ import annotations
@@ -76,6 +80,18 @@ def block_is_error(context_file: str) -> bool:
         return False
 
 
+@lru_cache(maxsize=None)
+def current_hash(context_file: str) -> str:
+    try:
+        return json.loads((REPO / context_file).read_text())['provenance']['body_sha256']
+    except (OSError, KeyError, ValueError):
+        return ''
+
+
+def is_current(r: dict) -> bool:
+    return r['context'].get('body_sha256') == current_hash(r['context']['file'])
+
+
 def failure_kind(r: dict) -> str | None:
     if r.get('error') or r.get('passed'):
         return None
@@ -89,10 +105,10 @@ def model_label(r: dict) -> str:
 
 
 def group(results: list[dict]) -> dict:
-    """{(model label, tools): [result, ...]}"""
+    """{(model label, tools, earlier contexts): [result, ...]}"""
     groups: dict = defaultdict(list)
     for r in results:
-        groups[(model_label(r), r['tools'])].append(r)
+        groups[(model_label(r), r['tools'], not is_current(r))].append(r)
     return groups
 
 
@@ -172,9 +188,15 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
     if not results:
         return '\n'.join(out + ['No results yet.', ''])
 
-    for (label, tools), rs in sorted(group(results).items()):
+    for (label, tools, earlier), rs in sorted(group(results).items()):
         levels = [lvl for lvl in LEVELS if any(r['context']['level'] == lvl for r in rs)]
-        out += [f"## {label}{' — side run, tools kept' if tools else ''}", '']
+        heading = f"## {label}{' — side run, tools kept' if tools else ''}"
+        if earlier:
+            heading += ' — earlier versions of the contexts'
+        out += [heading, '']
+        if earlier:
+            out += ['These samples were run against contexts that have since changed (their hash no longer '
+                    'matches the committed context), so they are kept apart from current results.', '']
         out += pass_table(rs, variants, levels)
         out += failure_table(rs, levels)
         out += timing_table(rs, levels)

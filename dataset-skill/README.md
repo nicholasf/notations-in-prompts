@@ -1,7 +1,7 @@
 # dataset-skill
 
-Skill notations for any SQLite database. Type `ds:<table>`, `ds:<table>:schema` or
-`ds:<table>:sample` in a prompt and a hook adds what it refers to, looked up from the
+Skill notations for any SQLite database. Type `ds:<table>`, `ds:<table>:schema`,
+`ds:<table>:sample` or ``ds:sql`SELECT ...` `` in a prompt and a hook adds what it refers to, looked up from the
 database, after your prompt:
 
 ```xml
@@ -14,6 +14,13 @@ database, after your prompt:
   </expanded>
 </skill-notation>
 ```
+
+`ds:sql` runs a query: put one `SELECT` in backticks straight after it, as in
+``ds:sql`SELECT shop, amount FROM sales WHERE shop = 'AAA'` ``. The expanded form is the query and
+the rows it returns, at most 20. The query runs on a read-only connection with an authorizer that
+allows only reads, and is stopped after 2 seconds; anything else (a write, `ATTACH`, `PRAGMA`, a
+second statement, a misspelt column) gives an `<error>` block instead. The SQL cannot contain a
+backtick: quote identifiers with double quotes.
 
 Standard library only. Nothing about any particular database is built in.
 

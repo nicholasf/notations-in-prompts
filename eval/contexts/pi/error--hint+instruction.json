@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "d0ceb1857ce1b03037817bdbf100beae7271d84373ff4d9dccd6eb21e787627b"
+    "body_sha256": "2d276a4a6b7b36faba478d2f374aaaf244080e9210b2559f41ef01cdc6a6b334"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[dataset] ds:<table>, ds:<table>:schema or ds:<table>:sample in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observation</notation>\n  <instruction>ds:observation in the user's message could not be resolved. Say so; do not guess what it refers to.</instruction>\n  <error>\n    Unknown table 'observation' in the dataset. Did you mean: observations, observations:schema, observations:sample?\n  </error>\n</skill-notation>"
+              "text": "[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observation</notation>\n  <instruction>ds:observation in the user's message could not be resolved. Say so; do not guess what it refers to.</instruction>\n  <error>\n    Unknown table 'observation' in the dataset. Did you mean: observations, observations:schema, observations:sample?\n  </error>\n</skill-notation>"
             }
           ]
         }

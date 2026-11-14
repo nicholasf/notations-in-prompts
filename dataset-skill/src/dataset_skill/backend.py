@@ -1,7 +1,7 @@
 """The interface a dataset backend implements.
 
 A payload is what follows the notation key: `sales`, `sales:schema`. A backend
-lists the handles it can resolve, expands one into text, and suggests close matches for one it
+also runs the SELECT in a ds:sql notation, read-only. It lists the handles it can resolve, expands one into text, and suggests close matches for one it
 cannot. The SQLite backend is the only one so far; the interface is kept small so that another
 (GraphQL, say) can be added without touching notation finding or the hooks.
 """
@@ -37,4 +37,8 @@ class Backend(Protocol):
 
     def suggest(self, payload: str) -> list[str]:
         """Handles close to an unresolvable payload, best first; may be empty."""
+        ...
+
+    def query(self, sql: str) -> str:
+        """The expanded form's text for a read-only SELECT. Raises NotFound if it cannot be run."""
         ...

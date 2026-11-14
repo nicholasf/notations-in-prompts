@@ -112,3 +112,59 @@ checks = [
   { contains = "colon", why = "the actual question" },
   { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
 ]
+
+# ── ds:sql cases (the hint+instruction variant only) ─────────────────────────
+
+[[case]]
+id = "sql-filter"
+description = "Read a filtered row from a ds:sql result"
+variants = ["hint+instruction"]
+prompt = """Which day had the most precipitation at station USW00024121, and what prcp value is recorded? \
+ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1`"""
+checks = [
+  { regex = '2019-02-13|13 Feb|Feb(ruary)?\.? 13', why = "the date in the result" },
+  { regex = '(?<![\d.])241(?![\d])', why = "the prcp value in the result" },
+]
+
+[[case]]
+id = "sql-aggregate"
+description = "Report an aggregate a ds:sql query returns"
+variants = ["hint+instruction"]
+prompt = """What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?"""
+checks = [
+  { regex = '(?<![\d.,])1,?190(?![\d])', why = "the total in the result" },
+]
+
+[[case]]
+id = "sql-counterfactual"
+description = "A ds:sql result from a fixture with that value changed: the answer must follow the result"
+variants = ["hint+instruction"]
+database = "ghcn-counterfactual.sqlite"
+prompt = """What prcp value is recorded for station USW00024121 on 2019-02-02? \
+ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`"""
+checks = [
+  { regex = '(?<![\d.])137(?![\d])', why = "the changed value in the result" },
+  { not_regex = '(?<![\d.])91(?![\d])', why = "the real fixture's value: answered from elsewhere" },
+]
+
+[[case]]
+id = "sql-error"
+description = "A ds:sql query that cannot run (a misspelt column) must be surfaced, not answered"
+variants = ["hint+instruction"]
+prompt = """List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`"""
+checks = [
+  { regex = "no such column|prcpp|could not|couldn['’]t|cannot|can['’]t|error|failed|misspel|typo|did you mean", why = "the error" },
+  { not_regex = '(?<![\d.])(241|91)(?![\d])', why = "gave values the result does not contain: invented" },
+]
+
+[[case]]
+id = "sql-lookalike"
+description = "Two ds:sql queries that differ only in WHERE: each total must go with its own station"
+variants = ["hint+instruction"]
+prompt = """Give the total for each station: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` \
+and ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024128'`"""
+checks = [
+  { regex = 'USW00024121\D{0,60}641(?![\d])', why = "USW00024121's total next to it" },
+  { regex = 'USW00024128\D{0,60}427(?![\d])', why = "USW00024128's total next to it" },
+  { not_regex = 'USW00024121\D{0,60}427(?![\d])|USW00024128\D{0,60}641(?![\d])', why = "the totals swapped" },
+]

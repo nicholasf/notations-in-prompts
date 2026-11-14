@@ -109,3 +109,44 @@ def test_expand_prompt_without_notations(backend):
 def test_expand_prompt_without_a_database():
     out = expand_prompt('ds:sales', None)
     assert '<error>' in out and 'DATASET_SKILL_DB' in out
+
+
+# ── ds:sql ───────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('prompt, expected', [
+    ("ds:sql`SELECT 1`", [('ds:sql`SELECT 1`', 'sql`SELECT 1`')]),
+    ("What does ds:sql`SELECT * FROM sales WHERE shop = 'AAA'` return?",
+     [("ds:sql`SELECT * FROM sales WHERE shop = 'AAA'`", "sql`SELECT * FROM sales WHERE shop = 'AAA'`")]),
+    ("(ds:sql`SELECT 1`)", [('ds:sql`SELECT 1`', 'sql`SELECT 1`')]),
+    ("ds:SQL`SELECT 1`", [('ds:SQL`SELECT 1`', 'SQL`SELECT 1`')]),
+    # nothing inside the span is another notation
+    ("ds:sql`SELECT 'ds:sales' AS x` and ds:shops",
+     [("ds:sql`SELECT 'ds:sales' AS x`", "sql`SELECT 'ds:sales' AS x`"), ('ds:shops', 'shops')]),
+    # two queries that differ only in WHERE are two notations
+    ("ds:sql`SELECT 1 WHERE 1` vs ds:sql`SELECT 1 WHERE 0`",
+     [('ds:sql`SELECT 1 WHERE 1`', 'sql`SELECT 1 WHERE 1`'), ('ds:sql`SELECT 1 WHERE 0`', 'sql`SELECT 1 WHERE 0`')]),
+    # a mention in inline code: the next backtick closes the code, not a parameter
+    ("In `ds:sql`, what goes after it?", [('ds:sql', 'sql')]),
+    # no span: still found, so it can say how to write one
+    ("ds:sql on its own", [('ds:sql', 'sql')]),
+    ("ds:sql:x", [('ds:sql:x', 'sql:x')]),
+    # the span ends at the line
+    ("ds:sql`SELECT 1\n` x", [('ds:sql', 'sql')]),
+])
+def test_finds_sql(prompt, expected):
+    assert find_notations(prompt, 'ds') == expected
+
+
+def test_sql_and_other_notations_keep_their_order():
+    assert notations("ds:sales then ds:sql`SELECT 1` then ds:shops:schema") == [
+        'ds:sales', 'ds:sql`SELECT 1`', 'ds:shops:schema']
+
+
+def test_sql_expands_to_rows_and_bad_sql_to_an_error(backend):
+    out = expand_prompt("ds:sql`SELECT code FROM shops ORDER BY code`", backend, skill='dataset')
+    assert '<expanded>' in out and 'Query: SELECT code FROM shops ORDER BY code' in out
+    assert '2 rows:' in out and 'AAA' in out and 'BBB' in out
+    assert '<error>' in expand_prompt("ds:sql`SELECT nope FROM shops`", backend, skill='dataset')
+    usage = expand_prompt("what is ds:sql?", backend, skill='dataset')
+    assert '<error>' in usage and 'SELECT in backticks' in usage
+    assert '<error>' in expand_prompt("ds:sql:sales", backend, skill='dataset')

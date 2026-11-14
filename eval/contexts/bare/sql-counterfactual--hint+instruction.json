@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "sql-counterfactual",
+    "variant": "hint+instruction",
+    "prompt": "What prcp value is recorded for station USW00024121 on 2019-02-02? ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`",
+    "hint": true,
+    "instruction": true,
+    "database": "ghcn-counterfactual.sqlite",
+    "database_content_sha256": "5c784c267bcb001faf512c71a7a56867fba514fdf0f769cc9053b435003545d9",
+    "body_sha256": "93b523c81b33c977b9a3f932c9affbfd75aaa3a74e9f5a0f576d7a32a6708386"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.\n\n[dataset] ds:<table>, ds:<table>:schema, ds:<table>:sample or ds:sql`<SELECT ...>` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "What prcp value is recorded for station USW00024121 on 2019-02-02? ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`</notation>\n  <instruction>This is what ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'` in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'\n    1 row:\n    date | prcp\n    2019-02-02 | 137\n  </expanded>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

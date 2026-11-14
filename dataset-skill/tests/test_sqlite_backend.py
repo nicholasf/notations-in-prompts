@@ -106,3 +106,68 @@ def test_a_file_that_is_not_a_database_is_rejected_on_open(tmp_path):
     junk.write_text('not a database')
     with pytest.raises(sqlite3.DatabaseError):
         SQLiteBackend(junk)
+
+
+# ── query (ds:sql) ───────────────────────────────────────────────────────────
+
+def test_query_returns_the_query_header_and_rows(backend):
+    assert backend.query("SELECT code, city FROM shops ORDER BY code") == (
+        'Query: SELECT code, city FROM shops ORDER BY code\n'
+        '2 rows:\n'
+        'code | city\n'
+        'AAA | Amberton\n'
+        'BBB | Brayford')
+    assert backend.query("SELECT city FROM shops WHERE code = 'AAA';").startswith(
+        "Query: SELECT city FROM shops WHERE code = 'AAA'\n1 row:")
+
+
+def test_query_allows_with_and_views(backend):
+    assert '4 rows:' in backend.query('WITH b AS (SELECT * FROM big_sales) SELECT id FROM b')
+
+
+def test_query_caps_rows_and_says_so(backend):
+    from dataset_skill import sqlite_backend
+    out = backend.query('WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 50) SELECT n FROM c')
+    lines = out.splitlines()
+    assert 'returns more' in lines[1] and len(lines) == 3 + sqlite_backend.QUERY_ROWS
+
+
+@pytest.mark.parametrize('sql', [
+    'DELETE FROM sales',
+    "UPDATE sales SET amount = 0",
+    "INSERT INTO shops VALUES ('CCC', 'C')",
+    'WITH x AS (SELECT 1) DELETE FROM sales',
+    'DROP TABLE sales',
+    "ATTACH 'other.db' AS other",
+    'PRAGMA table_info(sales)',
+    'SELECT 1; DELETE FROM sales',
+    "SELECT load_extension('x')",
+    '',
+    'SELECT nope FROM sales',
+])
+def test_query_refuses_anything_but_a_working_select_and_changes_nothing(backend, db, sql):
+    before = db.read_bytes()
+    with pytest.raises(NotFound):
+        backend.query(sql)
+    assert db.read_bytes() == before
+    assert backend.query('SELECT COUNT(*) FROM sales').endswith('\n7')   # still usable afterwards
+
+
+def test_query_is_stopped_after_the_time_limit(backend, monkeypatch):
+    from dataset_skill import sqlite_backend
+    monkeypatch.setattr(sqlite_backend, 'QUERY_SECONDS', 0.2)
+    with pytest.raises(NotFound, match='longer than'):
+        backend.query('WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c) SELECT COUNT(*) FROM c')
+
+
+def test_sql_is_reserved_and_never_a_table(tmp_path):
+    path = tmp_path / 'r.sqlite'
+    con = sqlite3.connect(path)
+    con.execute('CREATE TABLE sql (x INTEGER)')
+    con.commit()
+    con.close()
+    b = SQLiteBackend(path)
+    assert b.list_handles() == []
+    with pytest.raises(NotFound):
+        b.expand('sql')
+    b.close()

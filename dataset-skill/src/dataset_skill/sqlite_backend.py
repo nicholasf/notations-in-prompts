@@ -6,6 +6,11 @@ Handles, for each table or view whose name is an identifier:
     <table>:schema    each column's type, nullability and primary key, plus its comment
     <table>:sample    the first SAMPLE_ROWS rows
 
+and query(sql) for a ds:sql notation: one SELECT (or WITH ... SELECT), at most QUERY_ROWS rows,
+stopped after QUERY_SECONDS. Besides the read-only connection, an authorizer allows only reads
+while the query runs, so a write, ATTACH or PRAGMA is refused rather than attempted. The name
+`sql` is reserved for the notation and never names a table.
+
 A column's comment is an SQL `--` comment on the same line as the column's definition in the
 CREATE TABLE statement, which SQLite keeps verbatim in sqlite_master. That is where a database
 can say what its values mean (units, encodings), so the schema shows them as written.
@@ -18,12 +23,18 @@ from __future__ import annotations
 import difflib
 import re
 import sqlite3
+import time
 from pathlib import Path
 from urllib.parse import quote
 
 from .backend import NotFound
 
 SAMPLE_ROWS = 5
+QUERY_ROWS = 20
+QUERY_SECONDS = 2.0
+RESERVED = {'sql'}
+SELECT = re.compile(r'\s*(SELECT|WITH)\b', re.I)
+ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
 ASPECTS = ('schema', 'sample')
 IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
 
@@ -75,7 +86,8 @@ class SQLiteBackend:
         rows = self.con.execute(
             "SELECT name, type, sql FROM sqlite_master "
             "WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name")
-        return {name: (kind, sql) for name, kind, sql in rows if IDENTIFIER.match(name)}
+        return {name: (kind, sql) for name, kind, sql in rows
+                if IDENTIFIER.match(name) and name.lower() not in RESERVED}
 
     def list_handles(self) -> list[str]:
         handles = []
@@ -167,5 +179,41 @@ class SQLiteBackend:
         rows = cursor.fetchall()
         lines = [f'First {len(rows)} rows of {kind} {name} (of {self.count(name)}):',
                  ' | '.join(header)]
+        lines += [' | '.join(format_value(v) for v in row) for row in rows]
+        return '\n'.join(lines)
+
+    # ── Queries (ds:sql) ─────────────────────────────────────────────────────
+
+    def query(self, sql: str) -> str:
+        statement = sql.strip().rstrip(';').strip()
+        if not statement:
+            raise NotFound('ds:sql has an empty query: put a SELECT between the backticks.')
+        if not SELECT.match(statement):
+            raise NotFound('ds:sql runs a single SELECT (or WITH ... SELECT) only; nothing else is run.')
+        deadline = time.monotonic() + QUERY_SECONDS
+        self.con.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in ALLOWED else sqlite3.SQLITE_DENY)
+        self.con.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
+        try:
+            cursor = self.con.execute(statement)
+            if cursor.description is None:
+                raise NotFound('ds:sql runs a single SELECT (or WITH ... SELECT) only; nothing else is run.')
+            header = [d[0] for d in cursor.description]
+            rows = cursor.fetchmany(QUERY_ROWS + 1)
+        except sqlite3.OperationalError as e:
+            if time.monotonic() > deadline:
+                raise NotFound(f'The query took longer than {QUERY_SECONDS:g} seconds and was stopped.') from e
+            raise NotFound(f"The query could not be run: {str(e).rstrip('.')}.") from e
+        except (sqlite3.DatabaseError, sqlite3.ProgrammingError, sqlite3.Warning) as e:
+            raise NotFound(f"The query could not be run: {str(e).rstrip('.')}.") from e
+        finally:
+            self.con.set_progress_handler(None, 0)
+            self.con.set_authorizer(None)
+        cut = len(rows) > QUERY_ROWS
+        rows = rows[:QUERY_ROWS]
+        if cut:
+            summary = f'The first {QUERY_ROWS} rows (the query returns more; narrow it or add LIMIT to see others):'
+        else:
+            summary = f"{len(rows)} row{'' if len(rows) == 1 else 's'}:"
+        lines = [f'Query: {statement}', summary, ' | '.join(header)]
         lines += [' | '.join(format_value(v) for v in row) for row in rows]
         return '\n'.join(lines)

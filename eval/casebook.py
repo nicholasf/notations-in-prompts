@@ -43,6 +43,7 @@ class Case:
     prompt: str
     database: str
     checks: tuple[Check, ...] = field(default_factory=tuple)
+    variants: tuple[str, ...] = ()      # empty: every variant
 
     @property
     def database_path(self) -> Path:
@@ -55,10 +56,11 @@ class Casebook:
     variants: tuple[Variant, ...]
 
     def cells(self):
-        """Every (case, variant) pair, in file order."""
+        """Every (case, variant) pair, in file order; a case that lists variants gets only those."""
         for case in self.cases:
             for variant in self.variants:
-                yield case, variant
+                if not case.variants or variant.id in case.variants:
+                    yield case, variant
 
     def case(self, case_id: str) -> Case:
         return next(c for c in self.cases if c.id == case_id)
@@ -98,13 +100,14 @@ def load(path: Path = CASES) -> Casebook:
     cases = []
     for c in raw.get('case', []):
         where = f"case {c.get('id', '?')}"
-        extra = set(c) - {'id', 'description', 'prompt', 'database', 'checks'}
+        extra = set(c) - {'id', 'description', 'prompt', 'database', 'checks', 'variants'}
         if extra:
             raise CaseError(f'{where}: unknown keys {sorted(extra)}')
         checks = tuple(parse_check(k, f'{where} check {i + 1}') for i, k in enumerate(c.get('checks', [])))
         if not checks:
             raise CaseError(f'{where}: no checks')
-        cases.append(Case(c['id'], c.get('description', ''), c['prompt'], c.get('database', default_db), checks))
+        cases.append(Case(c['id'], c.get('description', ''), c['prompt'], c.get('database', default_db), checks,
+                          tuple(c.get('variants', ()))))
 
     for kind, items in (('case', cases), ('variant', variants)):
         ids = [i.id for i in items]
@@ -116,7 +119,11 @@ def load(path: Path = CASES) -> Casebook:
         bad = [i for i in ids if not re.fullmatch(r'[a-z0-9][a-z0-9+-]*', i)]
         if bad:
             raise CaseError(f'{kind} ids must be lowercase, digits, - or +: {bad}')
+    known = {v.id for v in variants}
     for case in cases:
+        unknown = set(case.variants) - known
+        if unknown:
+            raise CaseError(f'case {case.id}: unknown variants {sorted(unknown)}')
         if not case.database_path.is_file():
             raise CaseError(f'case {case.id}: no database {case.database_path.relative_to(REPO)}')
     return Casebook(tuple(cases), tuple(variants))

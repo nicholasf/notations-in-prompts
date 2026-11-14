@@ -34,3 +34,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — Hooks for Claude Code and pi
 
 - dataset_skill.hooks: session-start (the one-line notation hint) and prompt (expanded forms) entry points via python -m dataset_skill hook, in text and Claude Code JSON formats. DATASET_SKILL_DB selects the database; DATASET_SKILL_HINT and DATASET_SKILL_INSTRUCTION switch the two eval variants. An unusable database becomes an <error> per notation; other failures exit 0 silently. Adapters: Claude Code settings.example.json and a pi extension (expansion only). SQLiteBackend now rejects non-database files on open. Real-harness delivery is verified in the harness task.
+
+## 2026-11-14 — Stub provider, recorder and personal-details scan
+
+- eval/harness: stub_model.py (from topology's feature/prefix-cache-harness), record.py (real pi or Claude Code, headless, in a throwaway world under /tmp with its own HOME and config; checks the hint and expanded forms land in the messages; replaces the world, repo and real home paths with fixed placeholders; writes request + provenance; scans and deletes on findings) and scan_personal.py (home dir, username, hostname, emails, secrets, plus gitignored scan.local.toml terms). Found and fixed: pi -p waits on inherited stdin; pi names its own install path under HOME in its system prompt. Verified: pi and Claude Code recordings, identical prompts give identical body hashes, all scan clean, no installed skills leak into Claude Code's context.

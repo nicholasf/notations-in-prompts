@@ -48,8 +48,8 @@ done = true
 
 [[sub_tasks]]
 slug = "stub-provider-recorder-and-personaldetails-scan"
-path = "../pending/2026-11-14T04-08-50-stub-provider-recorder-and-personaldetails-scan.toml"
-done = false
+path = "../completed/2026-11-14T04-08-50-stub-provider-recorder-and-personaldetails-scan.toml"
+done = true
 
 [[sub_tasks]]
 slug = "cases-bare-contexts-and-scorer"

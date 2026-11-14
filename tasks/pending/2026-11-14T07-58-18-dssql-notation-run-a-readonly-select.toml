@@ -1,0 +1,33 @@
+title = "ds:sql notation: run a read-only SELECT"
+goal = "A ds:sql notation whose parameter is a backtick-quoted SELECT; the prompt hook runs it read-only against the dataset and gives the rows as the expanded form."
+model = "claude-opus-5-5: grammar design, implementation and review"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 07:58:18"
+short_code = "20261114075818"
+background = "User decisions (2026-11-14): option A syntax, the SQL in backticks straight after the notation: ds:sql`SELECT ...`. Single line. Needed before the multi-turn task so its histories can include ds:sql look-alikes. Eval runs use the hint+instruction variant only."
+changes = ["dataset-skill/src/dataset_skill/notation.py: the finder matches ds:sql followed directly by a backtick span and captures the span as the parameter; ds:sql with no span is an error block saying how to write it; every other notation keeps its grammar", "dataset-skill/src/dataset_skill/backend.py: a query(sql) method on the Backend protocol", "dataset-skill/src/dataset_skill/sqlite_backend.py: query() runs one statement on the read-only connection with PRAGMA query_only; it must be SELECT or WITH ... SELECT; a row cap (20) and a time limit (progress handler); sql is a reserved name, never a table", "Expanded form: the query as run, the column header and rows in the same format as :sample, the row count, and whether the cap cut it short; bad SQL, a non-SELECT, a second statement or a timeout gives an error block", "dataset-skill/SKILL.md and README: document ds:sql; the session hint names it", "eval/cases.toml: ds:sql cases with planted values (a filtered row, an aggregate), an error case (a misspelt column), and a look-alike case (two ds:sql queries differing only in WHERE)", "Regenerate bare contexts and re-record pi and claude-code for the new cases (hint+instruction only); run qwen3.8-27b at N=20"]
+files_to_read = ["dataset-skill/src/dataset_skill/notation.py", "dataset-skill/src/dataset_skill/backend.py", "dataset-skill/src/dataset_skill/sqlite_backend.py", "dataset-skill/SKILL.md", "dataset-skill/tests/test_notation.py", "dataset-skill/tests/test_sqlite_backend.py", "eval/cases.toml"]
+open_questions = ["Changing the hint text changes every recorded context hash: re-record all, or keep the old hint for existing cases? (Re-record: the hint must describe every form.)"]
+recommended_approach = "Tests first for the grammar (what is and is not a ds:sql notation, backticks inside the SQL, SQL containing a colon or ds:) and for the guards (writes, ATTACH, two statements, a slow cross join), then the backend, then the eval cases."
+done_when = ["A write, an ATTACH, two statements and a runaway query each give an error block, and the database file is unchanged", "uv run pytest passes; bare.py --check and the scan pass", "qwen3.8-27b results for the ds:sql cases in SUMMARY.md"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 765 tokens
+- Files: notation.py (1,376), backend.py (310), sqlite_backend.py (1,834), SKILL.md (297), test_notation.py (1,095), test_sqlite_backend.py (951), cases.toml (1,205) → 7,068 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~19,833 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

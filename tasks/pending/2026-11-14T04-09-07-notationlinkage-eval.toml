@@ -33,13 +33,13 @@ branch = ""
 
 [[sub_tasks]]
 slug = "build-the-noaa-ghcndaily-fixture"
-path = "../pending/2026-11-14T04-08-46-build-the-noaa-ghcndaily-fixture.toml"
-done = false
+path = "../completed/2026-11-14T04-08-46-build-the-noaa-ghcndaily-fixture.toml"
+done = true
 
 [[sub_tasks]]
 slug = "datasetskill-resolver-and-skillmd"
-path = "../pending/2026-11-14T04-08-47-datasetskill-resolver-and-skillmd.toml"
-done = false
+path = "../completed/2026-11-14T04-08-47-datasetskill-resolver-and-skillmd.toml"
+done = true
 
 [[sub_tasks]]
 slug = "hooks-for-claude-code-and-pi"
@@ -53,8 +53,8 @@ done = false
 
 [[sub_tasks]]
 slug = "cases-bare-contexts-and-scorer"
-path = "../pending/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
-done = false
+path = "../completed/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
+done = true
 
 [[sub_tasks]]
 slug = "runpy-and-summarymd-generator"
@@ -68,5 +68,5 @@ done = false
 
 [[sub_tasks]]
 slug = "full-runs-summarymd-and-public-ci"
-path = "../pending/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
-done = false
+path = "../completed/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
+done = true

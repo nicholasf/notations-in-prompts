@@ -16,3 +16,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — Refresh README (completed)
 - README.md brought up to date: no sigil, `skill="dataset"`, the new layout, a table of
   notations. PR #2. Docs only.
+
+## 2026-11-14 — Build the NOAA GHCN-Daily fixture
+
+- data/build.py fetches and validates four US NWS stations for Feb 2019 from GHCN-Daily into a committed, hashed raw slice, and builds ghcn.sqlite and ghcn-counterfactual.sqlite from it deterministically. Units are SQL comments in CREATE TABLE. Traces stored as 0. Source files are rewritten daily by NCEI, so the raw slice is hashed instead of the download.

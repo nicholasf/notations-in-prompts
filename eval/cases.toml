@@ -22,7 +22,7 @@ instruction = false
 
 [[variant]]
 id = "hint+instruction"
-description = "The hint and an <instruction> line in each block"
+description = "The hint and an `<instruction>` line in each block"
 hint = true
 instruction = true
 

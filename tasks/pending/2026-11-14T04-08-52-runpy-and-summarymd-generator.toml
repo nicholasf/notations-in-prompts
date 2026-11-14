@@ -1,6 +1,6 @@
 title = "run.py and SUMMARY.md generator"
 goal = "run.py replays contexts x models x N, scores each answer and appends one JSON line per sample, and summarise.py regenerates SUMMARY.md from results."
-model = "qwen3-coder:30b: well specified, reviewed by claude-opus-5-5"
+model = "claude-opus-5-5: written directly at the user's request (was qwen3-coder:30b: well specified)"
 agent = "pi"
 status = "pending"
 created = "2026-11-14 04:08:52"

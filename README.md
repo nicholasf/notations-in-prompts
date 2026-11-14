@@ -8,7 +8,7 @@ hook finds it, resolves it, and adds its expanded form to the context after the 
 ```xml
 <skill-notation skill="dataset">
   <notation>ds:observations</notation>
-  <expanded>Dataset observations: ... rows. Columns: ...</expanded>
+  <expanded>Table observations: ... rows. Columns: ...</expanded>
 </skill-notation>
 ```
 

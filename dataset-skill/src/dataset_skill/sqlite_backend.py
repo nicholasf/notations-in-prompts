@@ -1,0 +1,166 @@
+"""A Backend for any SQLite database, by introspection only.
+
+Handles, for each table or view whose name is an identifier:
+
+    <table>           row count, columns, foreign keys
+    <table>:schema    each column's type, nullability and primary key, plus its comment
+    <table>:sample    the first SAMPLE_ROWS rows
+
+A column's comment is an SQL `--` comment on the same line as the column's definition in the
+CREATE TABLE statement, which SQLite keeps verbatim in sqlite_master. That is where a database
+can say what its values mean (units, encodings), so the schema shows them as written.
+
+The database is opened read-only.
+"""
+
+from __future__ import annotations
+
+import difflib
+import re
+import sqlite3
+from pathlib import Path
+from urllib.parse import quote
+
+from .backend import NotFound
+
+SAMPLE_ROWS = 5
+ASPECTS = ('schema', 'sample')
+IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
+
+
+def quote_identifier(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def format_value(value: object) -> str:
+    return 'NULL' if value is None else str(value)
+
+
+def column_comments(create_sql: str | None, columns: list[str]) -> dict[str, str]:
+    """Comments from `--` on the same line as each column's definition, keyed by column."""
+    by_lower = {c.lower(): c for c in columns}
+    comments: dict[str, str] = {}
+    for line in (create_sql or '').splitlines():
+        code, sep, comment = line.partition('--')
+        if not sep:
+            continue
+        code = re.sub(r'^\s*(CREATE\s+TABLE\s+\S+\s*\()?', '', code, flags=re.I)
+        first = re.match(r'\s*["`\[]?([^\s"`\]]+)', code)
+        column = first and by_lower.get(first.group(1).lower())
+        if column and column not in comments and comment.strip():
+            comments[column] = comment.strip()
+    return comments
+
+
+class SQLiteBackend:
+    def __init__(self, path: str | Path):
+        path = Path(path)
+        if not path.is_file():
+            raise FileNotFoundError(f'No SQLite database at {path}')
+        self.path = path
+        self.con = sqlite3.connect(f'file:{quote(str(path.resolve()))}?mode=ro', uri=True)
+
+    def close(self) -> None:
+        self.con.close()
+
+    # ── Catalogue ────────────────────────────────────────────────────────────
+
+    def relations(self) -> dict[str, tuple[str, str | None]]:
+        """Addressable tables and views: name -> (type, CREATE statement)."""
+        rows = self.con.execute(
+            "SELECT name, type, sql FROM sqlite_master "
+            "WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        return {name: (kind, sql) for name, kind, sql in rows if IDENTIFIER.match(name)}
+
+    def list_handles(self) -> list[str]:
+        handles = []
+        for name in self.relations():
+            handles += [name] + [f'{name}:{aspect}' for aspect in ASPECTS]
+        return handles
+
+    def suggest(self, payload: str) -> list[str]:
+        candidates = {h.lower(): h for h in self.list_handles()}
+        matches = difflib.get_close_matches(payload.lower(), list(candidates), n=3, cutoff=0.6)
+        return [candidates[m] for m in matches]
+
+    # ── Expanding ────────────────────────────────────────────────────────────
+
+    def expand(self, payload: str) -> str:
+        parts = payload.split(':')
+        if len(parts) > 2:
+            raise NotFound(f"Unknown handle '{payload}': a handle is <table>, <table>:schema "
+                           f"or <table>:sample.", self.suggest(':'.join(parts[:2])))
+
+        relations = self.relations()
+        by_lower = {name.lower(): name for name in relations}
+        name = by_lower.get(parts[0].lower())
+        if name is None:
+            raise NotFound(f"Unknown table '{parts[0]}' in the dataset.", self.suggest(payload))
+        kind, sql = relations[name]
+
+        if len(parts) == 1:
+            return self.describe(name, kind)
+        aspect = parts[1].lower()
+        if aspect == 'schema':
+            return self.schema(name, kind, sql)
+        if aspect == 'sample':
+            return self.sample(name, kind)
+        raise NotFound(f"Unknown handle '{payload}': after a table name, use schema or sample.",
+                       self.suggest(payload))
+
+    def count(self, name: str) -> int:
+        return self.con.execute(f'SELECT COUNT(*) FROM {quote_identifier(name)}').fetchone()[0]
+
+    def columns(self, name: str) -> list[tuple]:
+        """PRAGMA table_info rows: (cid, name, type, notnull, default, pk)."""
+        return self.con.execute(f'PRAGMA table_info({quote_identifier(name)})').fetchall()
+
+    def foreign_keys(self, name: str) -> list[tuple[list[str], str, list[str]]]:
+        """(from columns, referenced table, referenced columns), one per foreign key."""
+        grouped: dict[int, tuple[list[str], str, list[str]]] = {}
+        for fk_id, _seq, table, src, dst, *_ in self.con.execute(
+                f'PRAGMA foreign_key_list({quote_identifier(name)})'):
+            entry = grouped.setdefault(fk_id, ([], table, []))
+            entry[0].append(src)
+            entry[2].append(dst or '')
+        return [grouped[k] for k in sorted(grouped)]
+
+    def describe(self, name: str, kind: str) -> str:
+        lines = [f'{kind.capitalize()} {name}: {self.count(name)} rows.',
+                 'Columns: ' + ', '.join(c[1] for c in self.columns(name)) + '.']
+        fks = self.foreign_keys(name)
+        if fks:
+            lines.append('Foreign keys: ' + '; '.join(
+                f"{', '.join(src)} references {table}({', '.join(dst)})" for src, table, dst in fks) + '.')
+        return '\n'.join(lines)
+
+    def schema(self, name: str, kind: str, sql: str | None) -> str:
+        columns = self.columns(name)
+        comments = column_comments(sql, [c[1] for c in columns])
+        references = {src[0]: f'{table}({dst[0]})'
+                      for src, table, dst in self.foreign_keys(name) if len(src) == 1}
+        lines = [f'Schema of {kind} {name}:']
+        for _cid, column, ctype, notnull, _default, _pk in columns:
+            line = f"- {column} {ctype or 'untyped'}, {'NOT NULL' if notnull else 'nullable'}"
+            if column in references:
+                line += f', references {references[column]}'
+            if column in comments:
+                line += f': {comments[column]}'
+            lines.append(line)
+        key = [c[1] for c in sorted(columns, key=lambda c: c[5]) if c[5]]
+        if key:
+            lines.append('Primary key: ' + ', '.join(key) + '.')
+        return '\n'.join(lines)
+
+    def sample(self, name: str, kind: str) -> str:
+        table = quote_identifier(name)
+        try:
+            cursor = self.con.execute(f'SELECT * FROM {table} ORDER BY rowid LIMIT {SAMPLE_ROWS}')
+        except sqlite3.OperationalError:   # a view, or a WITHOUT ROWID table
+            cursor = self.con.execute(f'SELECT * FROM {table} LIMIT {SAMPLE_ROWS}')
+        header = [d[0] for d in cursor.description]
+        rows = cursor.fetchall()
+        lines = [f'First {len(rows)} rows of {kind} {name} (of {self.count(name)}):',
+                 ' | '.join(header)]
+        lines += [' | '.join(format_value(v) for v in row) for row in rows]
+        return '\n'.join(lines)

@@ -9,5 +9,5 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["skill/src"]
-testpaths = ["data/tests"]
+pythonpath = ["dataset-skill/src"]
+testpaths = ["data/tests", "dataset-skill/tests"]

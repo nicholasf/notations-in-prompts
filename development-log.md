@@ -20,3 +20,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — Build the NOAA GHCN-Daily fixture
 
 - data/build.py fetches and validates four US NWS stations for Feb 2019 from GHCN-Daily into a committed, hashed raw slice, and builds ghcn.sqlite and ghcn-counterfactual.sqlite from it deterministically. Units are SQL comments in CREATE TABLE. Traces stored as 0. Source files are rewritten daily by NCEI, so the raw slice is hashed instead of the download.
+
+## 2026-11-14 — dataset-skill resolver and SKILL.md
+
+- dataset-skill: Backend protocol (list_handles, expand, suggest), a read-only SQLiteBackend (table/view description, schema with CREATE TABLE comments, 5-row sample, difflib suggestions), the strict notation finder, and expanded forms in topology's format with an optional <instruction> element. SKILL.md declares name dataset, key ds. A guard test keeps the skill free of references to the fixture and the eval.

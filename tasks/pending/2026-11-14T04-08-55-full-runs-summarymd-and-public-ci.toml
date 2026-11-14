@@ -8,7 +8,7 @@ short_code = "20261114040855"
 background = "PROMPT.md decision 7: no self-hosted runners; evals run locally."
 changes = ["Full runs across every context, case and variant", "Commit results and SUMMARY.md", ".github/workflows/: pytest for eval/tests and dataset-skill/tests, plus a check that SUMMARY.md matches summarise.py output"]
 files_to_read = ["models.example.toml"]
-open_questions = ["Which two qwen models and which Claude model, and N per cell (user decides)"]
+open_questions = ["DECIDED 2026-11-14: local qwen models only (qwen3-coder:30b on one node, qwen2.5-coder:32b on another; waking the second with its playbook is allowed); no Claude API runs for now; N=20 per cell. Never commit endpoints, hostnames, credentials or anything from the local environment"]
 recommended_approach = ""
 done_when = ["CI passes on a pull request", "SUMMARY.md regenerated from committed results"]
 preflight = '''

@@ -1,0 +1,33 @@
+title = "Build the NOAA GHCN-Daily fixture"
+goal = "data/build.py reproducibly builds data/ghcn.sqlite and data/ghcn-counterfactual.sqlite from pinned, hashed public-domain source files."
+model = "claude-opus-5-5: source research and licence check need judgement"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 04:08:46"
+short_code = "20261114040846"
+background = "See PROMPT.md design decisions 3 and 4. The fixture must not be memorisable, and its planted values are what the cases score against."
+changes = ["data/SOURCES.toml: source URLs, sha256, licence statement and where it was confirmed", "data/build.py: stdlib only; downloads into a cache dir, verifies sha256, writes stations and observations tables", "Units and encodings (e.g. tenths of a degree C) stated as SQL comments inside CREATE TABLE so sqlite_master keeps them", "--counterfactual writes ghcn-counterfactual.sqlite with exactly one planted value changed; the change is listed in data/README.md", "data/README.md: provenance, licence, the slice (stations, month), the planted values the cases use", "Commit both .sqlite files"]
+files_to_read = ["PROMPT.md"]
+open_questions = ["Which stations and which month (user approves before build.py is written)", "Licence wording to cite (user approves)"]
+recommended_approach = "Propose the source files, stations, month and licence citation to the user first. Write build.py only after approval."
+done_when = ["Running build.py twice gives byte-identical .sqlite files", "Hashes in SOURCES.toml verified", "User has approved source and licence"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 423 tokens
+- Files: PROMPT.md (2,610) → 2,610 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~15,033 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

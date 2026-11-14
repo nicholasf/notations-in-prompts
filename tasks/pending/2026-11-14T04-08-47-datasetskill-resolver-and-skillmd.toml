@@ -1,0 +1,33 @@
+title = "dataset-skill resolver and SKILL.md"
+goal = "dataset_skill resolves ds:<table>, ds:<table>:schema and ds:<table>:sample against any SQLite file and builds expanded forms in topology's format."
+model = "qwen3-coder:30b: well specified mechanical work, reviewed by claude-opus-5-5"
+agent = "pi"
+status = "pending"
+created = "2026-11-14 04:08:47"
+short_code = "20261114040847"
+background = "PROMPT.md design decisions 2 and 3 are the spec: handles, the notation-finding grammar, the error behaviour, and the skill/dataset separation."
+changes = ["dataset-skill/SKILL.md: name dataset, metadata.notation-key ds, a short Notation section modelled on track-tasks-skill's", "dataset-skill/src/dataset_skill/backend.py: Backend protocol with list_handles() -> list[str], expand(payload) -> expanded text or raises a not-found error carrying suggestions, suggest(payload) -> list[str]", "dataset-skill/src/dataset_skill/sqlite_backend.py: implements Backend by introspection only; db path passed in", "dataset-skill/src/dataset_skill/notation.py: find_notations(prompt, key) per the PROMPT.md grammar; build_expanded_form and expand_prompt matching topology's XML exactly", "Optional instruction line in each expanded form, off by default, switchable by a parameter (an eval variant)", "dataset-skill/tests/: synthetic DB built in tmp; finder edge cases (backticks, brackets, quotes, trailing punctuation, ids:x, ds-x, ds:a:b:c, bare ds, duplicates); each handle; errors with suggestions", "A guard test failing if dataset-skill/ mentions data/, eval/ or ghcn", "pyproject.toml: pythonpath dataset-skill/src"]
+files_to_read = ["PROMPT.md", "../topology-skill/src/topology/resolve_notation.py", "../track-tasks-skill/SKILL.md"]
+open_questions = ["Wording of the instruction line (claude-opus-5-5 drafts, user approves)"]
+recommended_approach = "Finder and its tests first, then the backend, then the expanded-form builder. Copy topology's XML shape exactly; do not copy its regex."
+done_when = ["uv run pytest passes", "No reference to the fixture inside dataset-skill/", "Standard library only"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 560 tokens
+- Files: PROMPT.md (2,610), resolve_notation.py (3,376), SKILL.md (380) → 6,366 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~18,926 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

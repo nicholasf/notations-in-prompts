@@ -1,0 +1,33 @@
+title = "Full runs, SUMMARY.md and public CI"
+goal = "Results for two local qwen models and one Claude model are committed with SUMMARY.md, and public CI validates formats and recomputes the summary."
+model = "claude-opus-5-5"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 04:08:55"
+short_code = "20261114040855"
+background = "PROMPT.md decision 7: no self-hosted runners; evals run locally."
+changes = ["Full runs across every context, case and variant", "Commit results and SUMMARY.md", ".github/workflows/: pytest for eval/tests and dataset-skill/tests, plus a check that SUMMARY.md matches summarise.py output"]
+files_to_read = ["models.example.toml"]
+open_questions = ["Which two qwen models and which Claude model, and N per cell (user decides)"]
+recommended_approach = ""
+done_when = ["CI passes on a pull request", "SUMMARY.md regenerated from committed results"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 262 tokens
+- Files: models.example.toml (201) → 201 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,463 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

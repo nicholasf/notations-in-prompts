@@ -1,0 +1,33 @@
+title = "run.py and SUMMARY.md generator"
+goal = "run.py replays contexts x models x N, scores each answer and appends one JSON line per sample, and summarise.py regenerates SUMMARY.md from results."
+model = "qwen3-coder:30b: well specified, reviewed by claude-opus-5-5"
+agent = "pi"
+status = "pending"
+created = "2026-11-14 04:08:52"
+short_code = "20261114040852"
+background = "PROMPT.md decisions 6 to 8."
+changes = ["Providers: ollama (num_ctx explicit; fail if prompt_eval_count is short of the context sent), anthropic, openai-compatible", "Read models.toml; record model digest or exact ID, decoding settings, context hash with every sample", "Strip tools from the main run; a --tools side run logs tool calls", "results/<runner>/<date>.jsonl, append only; runner name from config, never the hostname", "eval/summarise.py: pass rates per model x context x case x variant into SUMMARY.md", "Tests with a fake provider"]
+files_to_read = ["PROMPT.md", "models.example.toml"]
+open_questions = []
+recommended_approach = "Get one bare context end to end against one Ollama model before adding providers."
+done_when = ["uv run pytest passes", "One real end-to-end run against one model produces results and SUMMARY.md"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 352 tokens
+- Files: PROMPT.md (2,610), models.example.toml (201) → 2,811 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~15,163 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

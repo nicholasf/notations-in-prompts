@@ -1,0 +1,33 @@
+title = "Hooks for Claude Code and pi"
+goal = "The Claude Code and pi hooks add the session-start hint and expanded forms for ds notations, with the hint and instruction line switchable."
+model = "qwen3-coder:30b: adaptation of existing hook code, reviewed by claude-opus-5-5"
+agent = "pi"
+status = "pending"
+created = "2026-11-14 04:08:49"
+short_code = "20261114040849"
+background = "Adapt topology's hooks; drop goose and pi autocomplete (deferred, see PROMPT.md)."
+changes = ["dataset-skill/src/dataset_skill/hooks.py: session-start and prompt entry points for Claude Code and pi", "Database path from an environment variable (DATASET_SKILL_DB); missing or unreadable DB gives an <error> block, never a crash", "Environment switches for the session-start hint and the instruction line", "dataset-skill/hooks/claude-code/settings.example.json", "dataset-skill/hooks/pi/dataset.ts: expansion only", "Tests for both entry points against the synthetic DB"]
+files_to_read = ["../topology-skill/src/topology/hooks.py", "../topology-skill/hooks/pi/topology.ts"]
+open_questions = ["Exact session-start hint wording (keep topology's sentence shape)"]
+recommended_approach = "Reuse the notation module from the resolver task; hooks only parse harness input and format output."
+done_when = ["uv run pytest passes", "Each switch has a test showing on and off output"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 368 tokens
+- Files: hooks.py (2,334), topology.ts (1,456) → 3,790 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~16,158 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

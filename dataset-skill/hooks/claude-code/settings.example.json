@@ -1,0 +1,27 @@
+{
+  "env": {
+    "DATASET_SKILL_DB": "/absolute/path/to/your.sqlite"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=\"${DATASET_SKILL_HOME:-$HOME/.agents/skills/dataset-skill}/src\" python3 -m dataset_skill hook session-start --format claude"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=\"${DATASET_SKILL_HOME:-$HOME/.agents/skills/dataset-skill}/src\" python3 -m dataset_skill hook prompt --format claude"
+          }
+        ]
+      }
+    ]
+  }
+}

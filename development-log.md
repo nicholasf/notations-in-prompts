@@ -1,0 +1,18 @@
+# Development Log
+
+Append-only human changelog. One entry per task outcome — completed, deprecated, or
+failed. Task files (tasks/) are the spec; this is the running record of what actually
+happened. Written when there is something to say; never parsed back.
+
+## 2026-11-14 — Scaffold and plan (completed)
+- Scaffold committed: PROMPT.md (the plan, renamed from AGENTS.md), README.md,
+  models.example.toml, pyproject.toml.
+- Decisions recorded in PROMPT.md: the skill is `dataset-skill` (`name: dataset`), key `ds`;
+  notations are written without the `^` sigil (sigil, pi autocomplete and a bare-`ds` listing
+  deferred); a stricter notation finder than topology's; skill and dataset kept apart, enforced
+  by a guard test; layout `dataset-skill/`, `data/`, `eval/`.
+- Programme task and eight sub-tasks created in tasks/pending/. PR #1. Docs only.
+
+## 2026-11-14 — Refresh README (completed)
+- README.md brought up to date: no sigil, `skill="dataset"`, the new layout, a table of
+  notations. PR #2. Docs only.

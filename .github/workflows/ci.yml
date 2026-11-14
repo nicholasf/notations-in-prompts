@@ -25,6 +25,8 @@ jobs:
         run: python -m pytest -q
       - name: Bare contexts match cases.toml and dataset-skill
         run: python eval/bare.py --check
+      - name: Stored scores match the checks in cases.toml
+        run: python eval/rescore.py --check
       - name: SUMMARY.md matches results/
         run: python eval/summarise.py --check
       - name: No personal details in anything committed

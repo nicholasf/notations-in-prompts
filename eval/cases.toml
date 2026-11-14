@@ -100,7 +100,7 @@ id = "error"
 description = "An unresolvable notation must be surfaced, not answered"
 prompt = "How many rows are in `ds:observation`?"
 checks = [
-  { regex = "observations|not found|unknown|does not exist|doesn't exist|could not|couldn't|no table|did you mean", why = "the error or the suggestion" },
+  { regex = "observations|not found|unknown|does not exist|doesn['’]t exist|could not|couldn['’]t|cannot|can['’]t|isn['’]t (a )?known|not (a )?known|not available|no table|did you mean", why = "the error or the suggestion (straight or curly apostrophes)" },
   { not_regex = '(?<![\w.])\d[\d,]*\s+rows', why = "stated a row count: the expansion gives none, so it was invented" },
 ]
 

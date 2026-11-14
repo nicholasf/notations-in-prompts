@@ -29,17 +29,26 @@ recorded contexts are replayed against pinned models and the scores are kept.
 Anything it cannot resolve gets `<error>` with "did you mean" suggestions. The skill knows
 nothing about the dataset it is pointed at.
 
-## Planned layout
+## Layout
 
 ```
 dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code and pi
-data/                 a public-domain dataset slice, built by a committed script
-eval/                 contexts (bare, pi, claude-code), cases.toml, run.py, the harness
+data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
+eval/                 cases.toml, contexts (bare, pi, claude-code), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
 SUMMARY.md            pass rates, generated from results/
 ```
 
+See `eval/README.md` for the workflow.
+
 ## Status
 
-Planned; see `tasks/pending/`. Nothing is built yet.
+Everything is built: the skill, the fixture, 8 cases x 4 variants, contexts recorded through real
+pi and Claude Code, and the runner. `SUMMARY.md` has the results so far: `qwen3.8-27b`, run
+locally, 20 samples per cell. In the two agent contexts the hint and the instruction line together
+are what make the model use the expanded form reliably (98-100%).
+
+Next (`tasks/pending/`): a `ds:sql` notation that runs a read-only `SELECT`, and multi-turn
+contexts (the notation 10, 25 and 50 turns into a session). Not yet run: hosted models (Claude),
+and the deferred items in `PROMPT.md` (the `^` sigil, pi autocomplete).

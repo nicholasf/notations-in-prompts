@@ -1,0 +1,33 @@
+title = "Multi-turn contexts for qwen3.8-27b"
+goal = "Measure whether qwen3.8-27b keeps using the right expanded form in the hint+instruction variant when the notation comes 10, 25 or 50 turns into a session, among look-alike notations and every form of the notation."
+model = "claude-opus-5-5: recorder design and review; replays run on qwen3.8-27b"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-14 07:50:10"
+short_code = "20261114075010"
+background = "Every context so far is the first turn, so the hint and the <skill-notation> blocks arrive together. In a real session the hint arrives once and later prompts carry only their own blocks. User decisions (2026-11-14): qwen3.8-27b only; the hint+instruction variant only (give the pattern its best chance; other variants later); question at turns 1 (existing data), 10, 25 and 50; earlier turns include look-alike notations; a combined case uses every form (ds:<table>, :schema, :sample, ds:sql) in one long session. Depends on the ds:sql task."
+changes = ["eval/harness/record.py: record sessions of several turns through pi and Claude Code; the stub returns scripted assistant replies for the earlier turns", "eval/bare.py: build the same multi-turn histories for the bare context", "eval/cases.toml: a turn-position dimension (10, 25, 50; turn 1 is the existing data); scripted earlier turns that use look-alike notations (ds:stations:sample before ds:observations:sample, ds:observations:schema, an earlier ds:sql with a different WHERE), each planted value only in its own block; a combined case using every notation form across a 50-turn session", "Raise num_ctx for the 50-turn cells (64K) and confirm with ollama ps that qwen3.8-27b still fits on the GPU", "eval/run.py and eval/summarise.py: carry the turn position in results; report pass rate by turn position", "Commit the new contexts after the personal-details scan; run qwen3.8-27b at N=20"]
+files_to_read = ["eval/harness/record.py", "eval/harness/stub_model.py", "eval/bare.py", "eval/cases.toml", "eval/run.py", "dataset-skill/hooks/pi/dataset.ts", "dataset-skill/src/dataset_skill/hooks.py"]
+open_questions = ["How does each harness run a multi-turn headless session (Claude Code --continue/--resume between invocations, pi's equivalent), and does SessionStart fire again on resume, re-sending the hint each turn? That is real harness behaviour and must be recorded as it is, not worked around.", "Filler content: neutral questions about the dataset in prose, or unrelated coding questions? (Probably a mix.)", "Optional: a staleness case (the same notation earlier with different data; the newest block should win)."]
+recommended_approach = "Settle the harness resume behaviour first with a two-turn recording against the stub, before designing the cases. Keep turn 1 results as the baseline rather than re-running them."
+done_when = ["Multi-turn contexts for bare, pi and claude-code at turns 10, 25 and 50 are committed and pass bare.py --check, the scan and CI", "qwen3.8-27b results at N=20 for every new cell, with SUMMARY.md reporting pass rate by turn position", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳⏳ L2 (local)
+
+- Spec: 672 tokens
+- Files: record.py (3,497), stub_model.py (1,721), bare.py (893), cases.toml (1,205), run.py (5,008), dataset.ts (620), hooks.py (1,179) → 14,123 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~26,795 tokens
+- Complexity: L2 — safe but snug — watch for overflow
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

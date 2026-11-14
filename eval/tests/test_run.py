@@ -232,8 +232,30 @@ def test_summary_counts_errors_apart_and_separates_digests(world):
     lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})
     text = summarise.render(lines, run.casebook.load())
     assert '## test / fake `ffffffffffff`' in text and '## test / fake `aaaaaaaaaaaa`' in text
-    assert '| bare | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 0% (0/8) | 1 |' in text
+    assert '| bare | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
+    assert '| bare | 8 | 0 | 0 | 0 | 0 |' in text          # failures by kind: none
     assert '| lookup | 100% (2/2) |' in text
+
+
+def test_failures_are_split_by_kind():
+    expanded = {'file': 'eval/contexts/bare/lookup--hint.json'}
+    error = {'file': 'eval/contexts/bare/error--hint.json'}
+    base = {'error': None, 'passed': False, 'attempted_tool_call': False}
+    assert summarise.failure_kind({**base, 'context': expanded, 'attempted_tool_call': True}) == 'tool-expanded'
+    assert summarise.failure_kind({**base, 'context': error, 'attempted_tool_call': True}) == 'tool-error'
+    assert summarise.failure_kind({**base, 'context': expanded}) == 'wrong'
+    assert summarise.failure_kind({**base, 'context': expanded, 'passed': True}) is None
+    assert summarise.failure_kind({**base, 'context': expanded, 'error': 'down'}) is None
+
+
+def test_rescore_applies_current_checks_to_stored_answers():
+    import rescore
+    cases = {c.id: c for c in run.casebook.load().cases}
+    line = {'case': 'error', 'error': None, 'passed': False, 'failed_checks': ['old'],
+            'answer': 'I couldn’t resolve `ds:observation`; it isn’t a known table.'}
+    assert rescore.rescore_line(line, cases)['passed'] is True
+    assert rescore.rescore_line({**line, 'answer': 'It has 112 rows.'}, cases)['passed'] is False
+    assert rescore.rescore_line({'case': 'error', 'error': 'down'}, cases) == {'case': 'error', 'error': 'down'}
 
 
 def test_summary_with_no_results():

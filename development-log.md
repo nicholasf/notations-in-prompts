@@ -50,3 +50,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — Record pi and claude-code contexts
 
 - All 32 cells recorded through pi 1.5.0 and Claude Code 2.1.325 with record.py --all, committed verbatim (decision: full request bodies; the hash is the ID). Recordings are deterministic: Claude Code's per-run metadata.user_id is zeroed and its dash-mangled project paths are anonymised too. All 64 scan clean. Replay found that Qwen's chat template rejects a system message after the start, which is where Claude Code puts hook output, so run.py now sends late system messages as user messages for every model (recorded per sample as 'conversion'), and flags attempted tool calls, real or written as text. Two results lines caused by the template bug were removed. Early finding: in agent contexts qwen3.8-27b answers the error case by trying a tool call.
+
+## 2026-11-14 — Full runs, SUMMARY.md and public CI
+
+- Full N=20 run of qwen3.8-27b over every context, case and variant (1,920 samples, no errors), committed with SUMMARY.md. Scope changed by the user: qwen3.8-27b only; qwen3-coder:30b stopped part-way and not committed; qwen2.5-coder:32b not run; no Claude runs. The error case's check missed curly apostrophes; fixed, and eval/rescore.py re-scores stored answers (13 samples changed to pass). SUMMARY.md now labels its axes, explains the terms, splits failures by kind and reports time per sample. CI also checks stored scores against cases.toml.

@@ -68,5 +68,15 @@ done = true
 
 [[sub_tasks]]
 slug = "full-runs-summarymd-and-public-ci"
-path = "../pending/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
+path = "../completed/2026-11-14T04-08-55-full-runs-summarymd-and-public-ci.toml"
+done = true
+
+[[sub_tasks]]
+slug = "multiturn-contexts-for-qwen3827b"
+path = "../pending/2026-11-14T07-50-10-multiturn-contexts-for-qwen3827b.toml"
+done = false
+
+[[sub_tasks]]
+slug = "dssql-notation-run-a-readonly-select"
+path = "../pending/2026-11-14T07-58-18-dssql-notation-run-a-readonly-select.toml"
 done = false

@@ -63,8 +63,8 @@ done = true
 
 [[sub_tasks]]
 slug = "record-pi-and-claudecode-contexts"
-path = "../pending/2026-11-14T04-08-53-record-pi-and-claudecode-contexts.toml"
-done = false
+path = "../completed/2026-11-14T04-08-53-record-pi-and-claudecode-contexts.toml"
+done = true
 
 [[sub_tasks]]
 slug = "full-runs-summarymd-and-public-ci"

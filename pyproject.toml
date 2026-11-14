@@ -10,3 +10,4 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["skill/src"]
+testpaths = ["data/tests"]

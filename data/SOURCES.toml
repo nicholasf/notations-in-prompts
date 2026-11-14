@@ -1,0 +1,31 @@
+# Written by `python data/build.py --fetch`. Do not edit by hand.
+
+[source]
+dataset = "NOAA NCEI GHCN-Daily"
+version = "3.35-upd-2026111117"
+fetched_on = "2026-11-14"
+month = "2019-02"
+stations = ["USW00024121", "USW00024128", "USW00093819", "USW00094014"]
+urls = [
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-version.txt",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00024121.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00024128.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00093819.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00094014.csv.gz",
+]
+note = "NCEI rewrites these files daily, so they are not hashed; the raw slice cut from them is."
+
+[raw]
+"stations.csv" = "43a170e0c1a276fdc37ad7e764219761a97b61ae079c204ec200afb6760da9c6"
+"observations-2019-02.csv" = "527648b17f071dea2b690dddd24f5f9aff93d39416fd5dda97ebca808552a269"
+
+[licence]
+summary = "Public domain in the United States (our reading; NCEI states no licence)."
+basis = """Observations from US National Weather Service stations (IDs beginning USW) are works of the US federal government and not subject to copyright (17 U.S.C. 105). Non-US GHCN-Daily data can carry WMO Resolution 40 restrictions, so only USW stations are used."""
+use_constraints = """NCEI asks that the dataset be cited, and makes no warranty as to the accuracy, reliability or completeness of the data."""
+confirmed_at = "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00861"
+
+[citation]
+dataset = """Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ"""
+article = """Menne, M.J., I. Durre, R.S. Vose, B.E. Gleason, and T.G. Houston (2012): An overview of the Global Historical Climatology Network-Daily Database. Journal of Atmospheric and Oceanic Technology, 29, 897-910. doi:10.1175/JTECH-D-11-00103.1"""

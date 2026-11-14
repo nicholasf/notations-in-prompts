@@ -1,4 +1,7 @@
-"""Tests for the recorder's pure parts and the personal-details scanner. No harness is run."""
+"""Tests for the recorder's pure parts and the personal-details scanner. No harness is run.
+
+Fake secrets and addresses are built from pieces so that scanning the repository stays clean.
+"""
 
 import json
 import os
@@ -24,14 +27,14 @@ def test_catches_the_home_directory_and_username():
 
 
 def test_catches_email_addresses_but_allows_harness_attribution():
-    assert scan('contact someone.real@example.org today') == ['email address']
+    assert scan('contact someone.real' + '@' + 'example.org today') == ['email address']
     assert scan('Co-Authored-By: Claude <noreply@anthropic.com>') == []
 
 
 def test_catches_secrets():
-    assert 'Anthropic API key' in scan('key sk-ant-api03-abcdefghijklmnop')
+    assert 'Anthropic API key' in scan('key ' + 'sk-ant-' + 'api03-abcdefghijklmnop')
     assert 'GitHub token' in scan('ghp_' + 'a' * 36)
-    assert scan('-----BEGIN OPENSSH PRIVATE KEY-----') == ['private key']
+    assert scan('-----BEGIN OPENSSH ' + 'PRIVATE KEY-----') == ['private key']
 
 
 def test_local_terms_are_whole_words_and_case_insensitive():

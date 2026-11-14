@@ -1,18 +1,27 @@
 # Copy to models.toml (gitignored) and list the models you want to run against.
-# Pin each model exactly: an Ollama manifest digest, or an exact Anthropic model ID.
+# Nothing in models.toml is ever written to results: not the endpoint, not the key variable.
+# Pin each model exactly: an Ollama manifest digest (filled in and checked on every run if left
+# empty), or an exact model ID for a hosted provider.
+
+[runner]
+name = "local"                            # results go to results/<name>/; a label, not a hostname
 
 [[model]]
-name = "qwen3-coder-30b"
-provider = "ollama"                       # ollama | anthropic | openai-compatible
+name = "qwen3-coder-30b"                  # used with run.py --model and in results
+provider = "ollama"                       # ollama | openai-compatible | anthropic
 endpoint = "http://localhost:11434"
 model = "qwen3-coder:30b"
-digest = ""                               # filled in from `ollama show`; recorded with every result
+digest = ""                               # from /api/tags; run.py fills it in and refuses a mismatch
 num_ctx = 32768                           # set explicitly: Ollama's default silently truncates long contexts
+num_predict = 2048                        # room for reasoning models' thinking as well as the answer
 temperature = 0.7
+# think = false                           # for reasoning models; omitted means the model's default
 
 [[model]]
 name = "claude-sonnet"
 provider = "anthropic"
+endpoint = "https://api.anthropic.com"
 model = "claude-sonnet-5-5"               # an exact model ID
 api_key_env = "ANTHROPIC_API_KEY"
+num_predict = 1024
 temperature = 0.7

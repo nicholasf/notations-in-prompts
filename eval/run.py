@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""
+run.py — replay recorded contexts against real models, score the answers, keep every sample.
+
+    python3 eval/run.py --model <name> [--model ...] [--contexts bare,pi,claude-code]
+                        [--cases a,b] [--variants a,b] [-n 20] [--tools] [--max-requests N]
+                        [--dry-run]
+
+Models come from models.toml (gitignored; copy models.example.toml). For each model, context
+level, case and variant, run.py sends the context's request N times and appends one JSON line per
+sample to results/<runner>/<model>.jsonl. It resumes: cells that already have N good samples for
+the same model digest and context are skipped, so an interrupted run can simply be restarted.
+
+What it records with every sample: the model's name, exact ID and digest, the decoding settings
+(temperature, num_ctx, seed), the context's body hash and database hash, the answer, any reasoning
+the model returned separately, tool calls, token counts and whether it passed. Never the endpoint,
+a hostname, or anything else from the local environment.
+
+Tools are stripped from the request in the main run, so a model answers instead of calling one;
+--tools keeps them, for the side run that logs tool calls.
+
+Guards: a context whose body no longer matches its recorded hash is refused; a context too long
+for the model's num_ctx is refused rather than silently truncated; a reply that fills num_ctx is
+recorded as an error; a paid provider (anthropic) needs an explicit --max-requests.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import sys
+import time
+import tomllib
+import urllib.error
+import urllib.request
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+
+EVAL = Path(__file__).resolve().parent
+REPO = EVAL.parent
+sys.path.insert(0, str(EVAL))
+
+import casebook  # noqa: E402
+from provenance import body_sha256  # noqa: E402
+from score import score  # noqa: E402
+
+CONTEXTS = EVAL / 'contexts'
+RESULTS = REPO / 'results'
+MODELS = REPO / 'models.toml'
+LEVELS = ('bare', 'pi', 'claude-code')
+CHARS_PER_TOKEN_LOWER_BOUND = 3      # for refusing contexts that cannot fit; real ratios are higher
+PAID_PROVIDERS = {'anthropic'}
+TIMEOUT = 900
+
+
+class RunError(Exception):
+    pass
+
+
+# ── Models ───────────────────────────────────────────────────────────────────
+
+@dataclass
+class Model:
+    name: str
+    provider: str
+    endpoint: str
+    model: str
+    digest: str = ''
+    num_ctx: int = 32768
+    num_predict: int = 2048
+    temperature: float = 0.7
+    think: bool | None = None
+    api_key_env: str = ''
+
+    def settings(self, seed: int) -> dict:
+        settings = {'temperature': self.temperature, 'seed': seed, 'num_predict': self.num_predict}
+        if self.provider == 'ollama':
+            settings['num_ctx'] = self.num_ctx
+            settings['think'] = self.think
+        return settings
+
+    def identity(self) -> dict:
+        """What a result line records about the model: never the endpoint."""
+        return {'name': self.name, 'provider': self.provider, 'model': self.model, 'digest': self.digest}
+
+
+def load_models(path: Path = MODELS) -> tuple[str, dict[str, Model]]:
+    if not path.is_file():
+        raise RunError(f'no {path.name}; copy models.example.toml to {path.name} and list your models')
+    raw = tomllib.loads(path.read_text())
+    runner = raw.get('runner', {}).get('name', '')
+    if not runner or not runner.replace('-', '').replace('_', '').isalnum():
+        raise RunError(f'{path.name}: set [runner] name to a short label (letters, digits, - or _)')
+    known = set(Model.__dataclass_fields__)
+    models = {}
+    for m in raw.get('model', []):
+        unknown = set(m) - known
+        if unknown:
+            raise RunError(f"{path.name}: model {m.get('name', '?')}: unknown keys {sorted(unknown)}")
+        model = Model(**m)
+        if model.provider not in PROVIDERS:
+            raise RunError(f'{model.name}: provider must be one of {sorted(PROVIDERS)}')
+        models[model.name] = model
+    return runner, models
+
+
+# ── Contexts ─────────────────────────────────────────────────────────────────
+
+@dataclass
+class Context:
+    level: str
+    path: Path
+    case: str
+    variant: str
+    format: str                 # neutral | openai | anthropic
+    body: dict
+    provenance: dict = field(default_factory=dict)
+
+    @property
+    def body_sha256(self) -> str:
+        return self.provenance['body_sha256']
+
+
+def request_format(request: dict) -> str:
+    if request.get('format'):
+        return request['format']
+    path = request.get('path', '').split('?')[0]
+    if path.endswith('/messages'):
+        return 'anthropic'
+    if path.endswith('/chat/completions'):
+        return 'openai'
+    raise RunError(f'cannot tell the format of a request to {path!r}')
+
+
+def load_context(level: str, path: Path) -> Context:
+    data = json.loads(path.read_text())
+    prov, request = data['provenance'], data['request']
+    for key in ('case', 'variant', 'body_sha256'):
+        if key not in prov:
+            raise RunError(f'{path.relative_to(REPO)}: provenance has no {key}')
+    if body_sha256(request['body']) != prov['body_sha256']:
+        raise RunError(f'{path.relative_to(REPO)}: body does not match its recorded hash (edited?)')
+    return Context(level, path, prov['case'], prov['variant'], request_format(request), request['body'], prov)
+
+
+def load_contexts(levels: list[str]) -> list[Context]:
+    contexts = []
+    for level in levels:
+        for path in sorted((CONTEXTS / level).glob('*.json')):
+            contexts.append(load_context(level, path))
+    return contexts
+
+
+# ── Converting a recorded request to chat messages ───────────────────────────
+
+def text_of(content) -> str:
+    """Text of a message content: a string, or a list of content parts / blocks."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return '\n\n'.join(p.get('text', '') for p in content if isinstance(p, dict) and p.get('type') == 'text')
+    return ''
+
+
+def to_chat(context: Context, keep_tools: bool) -> tuple[list[dict], list[dict]]:
+    """(messages as [{role, content: str}], tools in OpenAI function format) for any context."""
+    body, messages, tools = context.body, [], []
+    if context.format == 'neutral':
+        if body.get('system'):
+            messages.append({'role': 'system', 'content': body['system']})
+        messages += [{'role': m['role'], 'content': m['content']} for m in body['messages']]
+    elif context.format == 'openai':
+        for m in body['messages']:
+            role = 'system' if m['role'] == 'developer' else m['role']
+            messages.append({'role': role, 'content': text_of(m.get('content'))})
+        tools = body.get('tools', [])
+    elif context.format == 'anthropic':
+        system = text_of(body.get('system')) if not isinstance(body.get('system'), str) else body['system']
+        if system:
+            messages.append({'role': 'system', 'content': system})
+        messages += [{'role': m['role'], 'content': text_of(m.get('content'))} for m in body['messages']]
+        tools = [{'type': 'function', 'function': {'name': t['name'], 'description': t.get('description', ''),
+                                                    'parameters': t.get('input_schema', {})}}
+                 for t in body.get('tools', []) if 'name' in t]
+    else:
+        raise RunError(f'unknown format {context.format}')
+    messages = [m for m in messages if m['content']]
+    return messages, (tools if keep_tools else [])
+
+
+def estimated_tokens_upper_bound(messages: list[dict], tools: list[dict]) -> int:
+    chars = sum(len(m['content']) for m in messages) + (len(json.dumps(tools)) if tools else 0)
+    return chars // CHARS_PER_TOKEN_LOWER_BOUND + 1
+
+
+# ── Providers ────────────────────────────────────────────────────────────────
+
+@dataclass
+class Reply:
+    content: str
+    thinking: str = ''
+    tool_calls: list = field(default_factory=list)
+    prompt_tokens: int | None = None
+    output_tokens: int | None = None
+
+
+def post_json(url: str, payload: dict, headers: dict | None = None) -> dict:
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), method='POST',
+                                     headers={'Content-Type': 'application/json', **(headers or {})})
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as e:
+        raise RunError(f'HTTP {e.code}: {e.read().decode(errors="replace")[:300]}') from e
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        raise RunError(f'request failed: {e}') from e
+
+
+def ollama_chat(model: Model, messages, tools, seed) -> Reply:
+    options = {'temperature': model.temperature, 'seed': seed, 'num_ctx': model.num_ctx,
+               'num_predict': model.num_predict}
+    payload = {'model': model.model, 'messages': messages, 'stream': False, 'options': options}
+    if tools:
+        payload['tools'] = tools
+    if model.think is not None:
+        payload['think'] = model.think
+    out = post_json(model.endpoint.rstrip('/') + '/api/chat', payload)
+    message = out.get('message', {})
+    reply = Reply(message.get('content', ''), message.get('thinking', ''), message.get('tool_calls', []),
+                  out.get('prompt_eval_count'), out.get('eval_count'))
+    if (reply.prompt_tokens or 0) + (reply.output_tokens or 0) >= model.num_ctx:
+        raise RunError(f'prompt and reply filled num_ctx ({model.num_ctx}): the context may have been truncated')
+    return reply
+
+
+def openai_chat(model: Model, messages, tools, seed) -> Reply:
+    payload = {'model': model.model, 'messages': messages, 'temperature': model.temperature,
+               'seed': seed, 'max_tokens': model.num_predict}
+    if tools:
+        payload['tools'] = tools
+    headers = {}
+    if model.api_key_env:
+        import os  # noqa: PLC0415
+        headers['Authorization'] = f'Bearer {os.environ.get(model.api_key_env, "")}'
+    out = post_json(model.endpoint.rstrip('/') + '/v1/chat/completions', payload, headers)
+    message = out['choices'][0]['message']
+    usage = out.get('usage', {})
+    return Reply(message.get('content') or '', message.get('reasoning_content', ''), message.get('tool_calls') or [],
+                 usage.get('prompt_tokens'), usage.get('completion_tokens'))
+
+
+def anthropic_chat(model: Model, messages, tools, seed) -> Reply:
+    import os  # noqa: PLC0415
+    leading = bool(messages) and messages[0]['role'] == 'system'
+    system = messages[0]['content'] if leading else ''
+    rest = messages[1:] if leading else messages
+    # The Messages API has no system role after the start: such messages become user text.
+    turns = [{'role': 'assistant' if m['role'] == 'assistant' else 'user', 'content': m['content']} for m in rest]
+    payload = {'model': model.model, 'max_tokens': model.num_predict, 'temperature': model.temperature,
+               'messages': turns}
+    if system:
+        payload['system'] = system
+    if tools:
+        payload['tools'] = [{'name': t['function']['name'], 'description': t['function'].get('description', ''),
+                             'input_schema': t['function'].get('parameters', {})} for t in tools]
+    headers = {'x-api-key': os.environ.get(model.api_key_env or 'ANTHROPIC_API_KEY', ''),
+               'anthropic-version': '2023-06-01'}
+    out = post_json(model.endpoint.rstrip('/') + '/v1/messages', payload, headers)
+    blocks = out.get('content', [])
+    usage = out.get('usage', {})
+    return Reply(''.join(b.get('text', '') for b in blocks if b.get('type') == 'text'),
+                 ''.join(b.get('thinking', '') for b in blocks if b.get('type') == 'thinking'),
+                 [b for b in blocks if b.get('type') == 'tool_use'],
+                 usage.get('input_tokens'), usage.get('output_tokens'))
+
+
+PROVIDERS = {'ollama': ollama_chat, 'openai-compatible': openai_chat, 'anthropic': anthropic_chat}
+
+
+def ollama_digest(model: Model) -> str:
+    """The model's manifest digest, from the endpoint's /api/tags."""
+    request = urllib.request.Request(model.endpoint.rstrip('/') + '/api/tags')
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            tags = json.load(response)
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        raise RunError(f'{model.name}: endpoint unreachable ({e})') from e
+    for m in tags.get('models', []):
+        if m.get('name') == model.model or m.get('model') == model.model:
+            return m.get('digest', '')
+    raise RunError(f'{model.name}: {model.model} is not on its endpoint')
+
+
+def pin(model: Model) -> None:
+    """Fill in or verify the model's digest, so every sample records exactly what was run."""
+    if model.provider != 'ollama':
+        if not model.digest:
+            model.digest = model.model   # an exact model ID is its own pin
+        return
+    actual = ollama_digest(model)
+    if model.digest and model.digest != actual:
+        raise RunError(f'{model.name}: digest on the endpoint is {actual[:12]}, models.toml pins '
+                       f'{model.digest[:12]}; update models.toml if the change is intended')
+    model.digest = actual
+
+
+# ── Results ──────────────────────────────────────────────────────────────────
+
+def results_path(runner: str, model: Model) -> Path:
+    return RESULTS / runner / f'{model.name}.jsonl'
+
+
+def cell_key(model_digest: str, context_hash: str, case: str, variant: str, tools: bool) -> tuple:
+    return (model_digest, context_hash, case, variant, tools)
+
+
+def done_counts(path: Path) -> dict[tuple, int]:
+    counts: dict[tuple, int] = {}
+    if not path.is_file():
+        return counts
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        if r.get('error'):
+            continue
+        key = cell_key(r['model']['digest'], r['context']['body_sha256'], r['case'], r['variant'], r['tools'])
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def run_sample(model: Model, context: Context, case: casebook.Case, sample: int, keep_tools: bool,
+               run_id: str, runner: str) -> dict:
+    messages, tools = to_chat(context, keep_tools)
+    line = {
+        'run_id': run_id,
+        'time': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+        'runner': runner,
+        'model': model.identity(),
+        'settings': model.settings(seed=sample),
+        'context': {'level': context.level, 'file': str(context.path.relative_to(REPO)),
+                    'body_sha256': context.body_sha256,
+                    'database_content_sha256': context.provenance.get('database_content_sha256', '')},
+        'case': context.case,
+        'variant': context.variant,
+        'sample': sample,
+        'tools': keep_tools,
+    }
+    start = time.monotonic()
+    try:
+        if model.provider == 'ollama' and estimated_tokens_upper_bound(messages, tools) + model.num_predict > model.num_ctx:
+            raise RunError(f'context may not fit num_ctx {model.num_ctx}; raise num_ctx rather than truncate')
+        reply = PROVIDERS[model.provider](model, messages, tools, sample)
+    except RunError as e:
+        return {**line, 'error': str(e), 'duration_s': round(time.monotonic() - start, 2)}
+    result = score(case, reply.content)
+    return {**line, 'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
+            'passed': result.passed, 'failed_checks': list(result.failed),
+            'prompt_tokens': reply.prompt_tokens, 'output_tokens': reply.output_tokens,
+            'duration_s': round(time.monotonic() - start, 2), 'error': None}
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--model', action='append', required=True, help='a model name from models.toml')
+    parser.add_argument('--contexts', default=','.join(LEVELS))
+    parser.add_argument('--cases', default='')
+    parser.add_argument('--variants', default='')
+    parser.add_argument('-n', type=int, default=20, help='samples per cell (default 20)')
+    parser.add_argument('--tools', action='store_true', help='keep tool definitions (the side run)')
+    parser.add_argument('--max-requests', type=int, default=0, help='stop after this many requests')
+    parser.add_argument('--dry-run', action='store_true', help='list what would run and exit')
+    parser.add_argument('--models-file', type=Path, default=MODELS)
+    args = parser.parse_args(argv)
+
+    try:
+        runner, models = load_models(args.models_file)
+        chosen = []
+        for name in args.model:
+            if name not in models:
+                raise RunError(f'no model {name!r} in {args.models_file.name}')
+            chosen.append(models[name])
+        if any(m.provider in PAID_PROVIDERS for m in chosen) and not args.max_requests:
+            raise RunError('a paid provider needs an explicit --max-requests')
+        levels = [level for level in args.contexts.split(',') if level]
+        book = casebook.load()
+        cases = {c.id: c for c in book.cases}
+        contexts = [c for c in load_contexts(levels)
+                    if (not args.cases or c.case in args.cases.split(','))
+                    and (not args.variants or c.variant in args.variants.split(','))]
+        unknown = {c.case for c in contexts} - set(cases)
+        if unknown:
+            raise RunError(f'contexts for cases not in cases.toml: {sorted(unknown)}')
+        if not contexts:
+            raise RunError('no contexts selected')
+    except (RunError, casebook.CaseError) as e:
+        print(f'error: {e}', file=sys.stderr)
+        return 1
+
+    run_id = uuid.uuid4().hex[:12]
+    sent = 0
+    for model in chosen:
+        try:
+            pin(model)
+        except RunError as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 1
+        out = results_path(runner, model)
+        done = done_counts(out)
+        todo = [(c, s) for c in contexts for s in range(args.n)
+                if s >= done.get(cell_key(model.digest, c.body_sha256, c.case, c.variant, args.tools), 0)]
+        print(f'{model.name} ({model.digest[:12]}): {len(todo)} samples to run, '
+              f'{len(contexts) * args.n - len(todo)} already done', flush=True)
+        if args.dry_run:
+            continue
+        out.parent.mkdir(parents=True, exist_ok=True)
+        passed = errors = 0
+        for i, (context, sample) in enumerate(todo, 1):
+            if args.max_requests and sent >= args.max_requests:
+                print(f'stopped at --max-requests {args.max_requests}', flush=True)
+                return 0
+            line = run_sample(model, context, cases[context.case], sample, args.tools, run_id, runner)
+            sent += 1
+            with out.open('a') as f:
+                f.write(json.dumps(line, ensure_ascii=False) + '\n')
+            errors += bool(line['error'])
+            passed += bool(line.get('passed'))
+            status = 'ERROR ' + line['error'][:80] if line['error'] else ('pass' if line['passed'] else 'FAIL')
+            print(f'[{i}/{len(todo)}] {context.level} {context.case} {context.variant} #{sample}: {status} '
+                  f'({line["duration_s"]}s)', flush=True)
+        print(f'{model.name}: {passed} passed, {len(todo) - passed - errors} failed, {errors} errors', flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

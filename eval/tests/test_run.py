@@ -1,0 +1,240 @@
+"""run.py and summarise.py against a fake Ollama server. No real model is called."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+import run
+import summarise
+
+DIGEST = 'f' * 64
+
+
+class FakeOllama:
+    """Answers /api/tags and /api/chat; the answer is chosen by `reply(messages)`."""
+
+    def __init__(self, reply, prompt_tokens=100):
+        self.requests = []
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, payload):
+                data = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                self._send({'models': [{'name': 'fake:1b', 'model': 'fake:1b', 'digest': DIGEST}]})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                fake.requests.append(body)
+                self._send({'message': {'role': 'assistant', 'content': reply(body['messages']),
+                                        'thinking': 'hmm'},
+                            'prompt_eval_count': prompt_tokens, 'eval_count': 10})
+
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f'http://127.0.0.1:{self.server.server_address[1]}'
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    """A fake Ollama that answers 112, a models.toml pointing at it, and results in tmp."""
+    fake = FakeOllama(lambda messages: 'There are 112 rows.')
+    models = tmp_path / 'models.toml'
+    models.write_text(f'[runner]\nname = "test"\n[[model]]\nname = "fake"\nprovider = "ollama"\n'
+                      f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
+    monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
+    yield fake, models, tmp_path / 'results'
+    fake.close()
+
+
+def results(root):
+    return [json.loads(line) for p in sorted(root.glob('*/*.jsonl')) for line in p.read_text().splitlines()]
+
+
+# ── Converting contexts ──────────────────────────────────────────────────────
+
+def test_neutral_context():
+    context = run.load_context('bare', run.CONTEXTS / 'bare' / 'lookup--hint.json')
+    messages, tools = run.to_chat(context, keep_tools=True)
+    assert [m['role'] for m in messages] == ['system', 'user']
+    assert '<skill-notation skill="dataset">' in messages[1]['content'] and tools == []
+
+
+def make_context(fmt, body):
+    return run.Context('x', Path('x'), 'lookup', 'hint', fmt, body, {'body_sha256': ''})
+
+
+def test_openai_context_joins_parts_and_strips_tools():
+    body = {'messages': [{'role': 'system', 'content': 'sys'},
+                         {'role': 'user', 'content': [{'type': 'text', 'text': 'q'}]},
+                         {'role': 'user', 'content': [{'type': 'text', 'text': 'a'}, {'type': 'text', 'text': 'b'}]}],
+            'tools': [{'type': 'function', 'function': {'name': 'read'}}]}
+    messages, tools = run.to_chat(make_context('openai', body), keep_tools=False)
+    assert messages == [{'role': 'system', 'content': 'sys'}, {'role': 'user', 'content': 'q'},
+                        {'role': 'user', 'content': 'a\n\nb'}]
+    assert tools == []
+    assert run.to_chat(make_context('openai', body), keep_tools=True)[1][0]['function']['name'] == 'read'
+
+
+def test_anthropic_context_keeps_late_system_messages_and_converts_tools():
+    body = {'system': [{'type': 'text', 'text': 'one'}, {'type': 'text', 'text': 'two', 'cache_control': {}}],
+            'messages': [{'role': 'user', 'content': [{'type': 'text', 'text': 'q'}]},
+                         {'role': 'system', 'content': [{'type': 'text', 'text': 'hook output'}]}],
+            'tools': [{'name': 'Bash', 'description': 'run', 'input_schema': {'type': 'object'}}]}
+    messages, tools = run.to_chat(make_context('anthropic', body), keep_tools=True)
+    assert messages == [{'role': 'system', 'content': 'one\n\ntwo'}, {'role': 'user', 'content': 'q'},
+                        {'role': 'system', 'content': 'hook output'}]
+    assert tools == [{'type': 'function', 'function': {'name': 'Bash', 'description': 'run',
+                                                        'parameters': {'type': 'object'}}}]
+
+
+def test_request_format_from_recorded_path():
+    assert run.request_format({'path': '/v1/messages?beta=true'}) == 'anthropic'
+    assert run.request_format({'path': '/v1/chat/completions'}) == 'openai'
+    assert run.request_format({'format': 'neutral'}) == 'neutral'
+
+
+def test_edited_context_is_refused(tmp_path):
+    data = json.loads((run.CONTEXTS / 'bare' / 'lookup--hint.json').read_text())
+    data['request']['body']['messages'][0]['content'] += ' (edited)'
+    path = run.REPO / 'eval' / 'contexts' / 'bare' / 'zz-test-edited.json'
+    try:
+        path.write_text(json.dumps(data))
+        with pytest.raises(run.RunError, match='does not match its recorded hash'):
+            run.load_context('bare', path)
+    finally:
+        path.unlink()
+
+
+# ── Models file ──────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('text, message', [
+    ('[[model]]\nname = "a"\nprovider = "ollama"\nendpoint = "x"\nmodel = "m"\n', 'runner'),
+    ('[runner]\nname = "has space"\n', 'runner'),
+    ('[runner]\nname = "r"\n[[model]]\nname = "a"\nprovider = "nope"\nendpoint = "x"\nmodel = "m"\n', 'provider'),
+    ('[runner]\nname = "r"\n[[model]]\nname = "a"\nprovider = "ollama"\nendpoint = "x"\nmodel = "m"\nnumctx = 1\n', 'unknown keys'),
+])
+def test_bad_models_file(tmp_path, text, message):
+    path = tmp_path / 'models.toml'
+    path.write_text(text)
+    with pytest.raises(run.RunError, match=message):
+        run.load_models(path)
+
+
+def test_example_models_file_is_valid():
+    runner, models = run.load_models(run.REPO / 'models.example.toml')
+    assert runner == 'local' and models
+
+
+# ── Running ──────────────────────────────────────────────────────────────────
+
+def test_end_to_end_records_scores_and_resumes(world):
+    fake, models, root = world
+    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup,sample', '-n', '2']
+    assert run.main(argv) == 0
+    lines = results(root)
+    assert len(lines) == 2 * 4 * 2                       # 2 cases x 4 variants x 2 samples
+    lookup = [r for r in lines if r['case'] == 'lookup']
+    assert all(r['passed'] for r in lookup) and not any(r['passed'] for r in lines if r['case'] == 'sample')
+    assert lines[0]['model'] == {'name': 'fake', 'provider': 'ollama', 'model': 'fake:1b', 'digest': DIGEST}
+    assert lines[0]['settings']['num_ctx'] == 32768 and {r['sample'] for r in lines} == {0, 1}
+    assert lines[0]['thinking'] == 'hmm'
+    assert all(fake.url not in json.dumps(r) and '127.0.0.1' not in json.dumps(r) for r in lines)
+    assert 'tools' not in fake.requests[0]
+
+    sent = len(fake.requests)
+    assert run.main(argv) == 0                           # resume: nothing left to do
+    assert len(fake.requests) == sent
+    assert run.main(argv[:-1] + ['3']) == 0              # raising n runs only the new samples
+    assert len(fake.requests) == sent + 8
+
+
+def test_digest_pin_mismatch_is_refused(world, capsys):
+    fake, models, root = world
+    models.write_text(models.read_text().replace('num_ctx = 32768', f'num_ctx = 32768\ndigest = "{"0" * 64}"'))
+    assert run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '-n', '1']) == 1
+    assert 'digest on the endpoint' in capsys.readouterr().err
+
+
+def test_context_too_long_for_num_ctx_is_an_error_not_a_truncation(world):
+    fake, models, root = world
+    models.write_text(models.read_text().replace('num_ctx = 32768', 'num_ctx = 512'))
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup', '-n', '1'])
+    lines = results(root)
+    assert lines and all('may not fit' in r['error'] for r in lines) and not fake.requests
+
+
+def test_a_full_context_window_is_an_error(tmp_path, monkeypatch):
+    fake = FakeOllama(lambda m: '112', prompt_tokens=32768)
+    try:
+        models = tmp_path / 'models.toml'
+        models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\nendpoint = "{fake.url}"\n'
+                          f'model = "fake:1b"\n')
+        monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
+        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup',
+                  '--variants', 'hint', '-n', '1'])
+        (line,) = results(tmp_path / 'results')
+        assert 'filled num_ctx' in line['error']
+    finally:
+        fake.close()
+
+
+def test_max_requests_stops_the_run(world):
+    fake, models, root = world
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '-n', '5', '--max-requests', '3'])
+    assert len(fake.requests) == 3
+
+
+def test_paid_provider_needs_max_requests(tmp_path, capsys):
+    models = tmp_path / 'models.toml'
+    models.write_text('[runner]\nname = "t"\n[[model]]\nname = "c"\nprovider = "anthropic"\n'
+                      'endpoint = "https://example.invalid"\nmodel = "claude-x"\n')
+    assert run.main(['--model', 'c', '--models-file', str(models), '--contexts', 'bare']) == 1
+    assert '--max-requests' in capsys.readouterr().err
+
+
+def test_openai_compatible_and_anthropic_providers_against_the_stub(tmp_path):
+    from harness.stub_model import REPLY, StubModel
+    messages = [{'role': 'system', 'content': 's'}, {'role': 'user', 'content': 'q'},
+                {'role': 'system', 'content': 'late'}]
+    with StubModel(str(tmp_path / 'r.jsonl')) as stub:
+        oa = run.Model('o', 'openai-compatible', stub.url, 'm')
+        an = run.Model('a', 'anthropic', stub.url, 'claude-x')
+        assert run.openai_chat(oa, messages, [], 0).content == REPLY
+        assert run.anthropic_chat(an, messages, [], 0).content == REPLY
+        sent = stub.requests()[-1]['body']
+    assert sent['system'] == 's' and [m['role'] for m in sent['messages']] == ['user', 'user']
+
+
+# ── Summary ──────────────────────────────────────────────────────────────────
+
+def test_summary_counts_errors_apart_and_separates_digests(world):
+    fake, models, root = world
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup', '-n', '2'])
+    lines = results(root)
+    lines.append({**lines[0], 'error': 'endpoint down', 'passed': None})
+    lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})
+    text = summarise.render(lines, run.casebook.load())
+    assert '## test / fake `ffffffffffff`' in text and '## test / fake `aaaaaaaaaaaa`' in text
+    assert '| bare | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
+    assert '| lookup | 100% (2/2) |' in text
+
+
+def test_summary_with_no_results():
+    assert 'No results yet.' in summarise.render([], run.casebook.load())

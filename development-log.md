@@ -42,3 +42,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-14 — Cases, bare contexts and scorer
 
 - eval/cases.toml: 8 cases (lookup, schema-units, sample, counterfactual, two-notations, join-key, error, mention) x 4 variants (hint and instruction on/off), checks against planted values. casebook.py loads and validates it; score.py scores answers; bare.py generates the 32 bare contexts with dataset-skill's own hint and blocks (--check for CI); provenance.py holds the shared hashes. Fixed task 1's counterfactual: it changed a row no notation shows, so it moved to Elko 2019-02-02 prcp 91 -> 137, inside the sample. Merged without the user's review of cases.toml, at their request; they review later.
+
+## 2026-11-14 — run.py and SUMMARY.md generator
+
+- eval/run.py replays bare, pi and claude-code contexts (neutral, OpenAI and Anthropic formats, converted to chat messages) against models from gitignored models.toml: ollama (native /api/chat with num_ctx), openai-compatible and anthropic. Pins Ollama digests and refuses mismatches, refuses edited contexts and ones that may not fit num_ctx, records a full context window as an error, needs --max-requests for paid providers, strips tools unless --tools, seeds samples by index and resumes. Never records endpoints. summarise.py writes SUMMARY.md (per model+digest: context x variant, then case x variant), errors counted apart; --check for CI. End-to-end: qwen3.8-27b on bare contexts, 8/8 passed; qwen3-coder:30b's host was unreachable, so qwen3.8-27b substitutes for it.

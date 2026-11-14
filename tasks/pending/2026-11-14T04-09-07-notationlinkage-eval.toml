@@ -58,8 +58,8 @@ done = true
 
 [[sub_tasks]]
 slug = "runpy-and-summarymd-generator"
-path = "../pending/2026-11-14T04-08-52-runpy-and-summarymd-generator.toml"
-done = false
+path = "../completed/2026-11-14T04-08-52-runpy-and-summarymd-generator.toml"
+done = true
 
 [[sub_tasks]]
 slug = "record-pi-and-claudecode-contexts"

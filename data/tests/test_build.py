@@ -96,9 +96,19 @@ def test_counterfactual_changes_exactly_one_value():
         assert a.execute('SELECT * FROM stations').fetchall() == b.execute('SELECT * FROM stations').fetchall()
     diffs = [(x, y) for x, y in zip(real, changed) if x != y]
     assert len(diffs) == 1
-    (_, after), = diffs
-    assert after[1] == build.COUNTERFACTUAL['date'] and after[2] == build.COUNTERFACTUAL['value']
-    assert after[2] > max(r[2] for r in real)
+    (before, after), = diffs
+    change = build.COUNTERFACTUAL
+    column = ['station_id', 'date', 'tmax', 'tmin', 'prcp', 'snow'].index(change['column'])
+    assert (after[0], after[1], after[column]) == (change['station_id'], change['date'], change['value'])
+    assert change['value'] not in [r[column] for r in real]
+
+
+def test_counterfactual_is_visible_in_the_sample():
+    with sqlite3.connect(DATA / 'ghcn-counterfactual.sqlite') as con:
+        shown = con.execute('SELECT station_id, date, prcp FROM observations ORDER BY rowid LIMIT 5').fetchall()
+    change = build.COUNTERFACTUAL
+    assert (change['station_id'], change['date'], change['value']) in shown
+    assert max(r[2] for r in shown) == change['value']
 
 
 def test_schema_states_units_in_comments():

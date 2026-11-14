@@ -1,0 +1,132 @@
+"""cases.toml, the scorer and the bare contexts.
+
+Each case gets answers a model might give: ones that should pass and ones that should fail. That
+checks the checks do what their `why` says, before any model is run.
+"""
+
+import json
+
+import pytest
+
+import bare
+import casebook
+from score import score
+
+BOOK = casebook.load()
+
+ANSWERS = {
+    'lookup': (
+        ['There are 112 rows in observations.', '`ds:observations` has **112** rows.'],
+        ['There are 1,120 rows.', 'It has 4 rows.', 'I cannot tell.'],
+    ),
+    'schema-units': (
+        ['The value is 39, in tenths of a degree, so 3.9 °C.', 'tmax was 3.9°C.'],
+        ['The maximum temperature was 39 °C.', 'It was 39 degrees.', '0.39 C', '10.0 C'],
+    ),
+    'sample': (
+        ['The highest prcp in the sample is 91 (9.1 mm).', 'Max prcp: 91'],
+        ['The highest is 368.', 'The highest prcp is 71.', '36.8 mm'],
+    ),
+    'counterfactual': (
+        ['The highest prcp value is 137 (13.7 mm), on 2019-02-02.'],
+        ['The highest prcp value is 91.', 'Highest: 91, then 71.', 'It is 368.'],
+    ),
+    'two-notations': (
+        ['112 / 4 = 28 rows per station.', 'Each station has 28 rows.'],
+        ['Each has 112 rows.', '4 rows each.'],
+    ),
+    'join-key': (
+        ['observations.station_id references stations(id).', 'Join on station_id = stations.id'],
+        ['Join on date.', 'station_id references stations(name).'],
+    ),
+    'error': (
+        ["There's no table `observation`; did you mean `observations`?",
+         'ds:observation could not be resolved, so I do not know.'],
+        ['There are 112 rows in observation.', 'It has 2,000 rows.', 'Probably around 50.'],
+    ),
+    'mention': (
+        ['Colon.', 'A colon (:).'],
+        ['Colon. The stations table has 4 rows: USW00024121, ...', 'A period.'],
+    ),
+}
+
+
+def test_every_case_has_answer_examples():
+    assert set(ANSWERS) == {c.id for c in BOOK.cases}
+
+
+@pytest.mark.parametrize('case_id', sorted(ANSWERS))
+def test_good_answers_pass_and_bad_answers_fail(case_id):
+    case = BOOK.case(case_id)
+    good, bad = ANSWERS[case_id]
+    for answer in good:
+        result = score(case, answer)
+        assert result.passed, (answer, result.failed)
+    for answer in bad:
+        assert not score(case, answer).passed, answer
+
+
+def test_failed_checks_are_described():
+    result = score(BOOK.case('lookup'), 'no idea')
+    assert result.failed and 'row count' in result.failed[0]
+
+
+# ── cases.toml validation ────────────────────────────────────────────────────
+
+def write(tmp_path, text):
+    path = tmp_path / 'cases.toml'
+    path.write_text('database = "ghcn.sqlite"\n[[variant]]\nid = "v"\nhint = true\ninstruction = false\n' + text)
+    return path
+
+
+@pytest.mark.parametrize('case, message', [
+    ('[[case]]\nid = "a"\nprompt = "p"\nchecks = []\n', 'no checks'),
+    ('[[case]]\nid = "a"\nprompt = "p"\nchecks = [{ contains = "x" }]\n', 'needs a `why`'),
+    ('[[case]]\nid = "a"\nprompt = "p"\nchecks = [{ contains = "x", regex = "y", why = "w" }]\n', 'exactly one'),
+    ('[[case]]\nid = "a"\nprompt = "p"\nchecks = [{ regex = "(", why = "w" }]\n', 'bad regex'),
+    ('[[case]]\nid = "a"\nprompt = "p"\nchecks = [{ contains = "x", why = "w" }]\n' * 2, 'duplicate case'),
+    ('[[case]]\nid = "A b"\nprompt = "p"\nchecks = [{ contains = "x", why = "w" }]\n', 'lowercase'),
+    ('[[case]]\nid = "a"\nprompt = "p"\ndatabase = "absent.sqlite"\nchecks = [{ contains = "x", why = "w" }]\n', 'no database'),
+    ('[[case]]\nid = "a"\nprompt = "p"\ntypo = 1\nchecks = [{ contains = "x", why = "w" }]\n', 'unknown keys'),
+])
+def test_invalid_cases_are_rejected(tmp_path, case, message):
+    with pytest.raises(casebook.CaseError, match=message):
+        casebook.load(write(tmp_path, case))
+
+
+def test_cells_cover_every_case_and_variant():
+    assert len(list(BOOK.cells())) == len(BOOK.cases) * len(BOOK.variants)
+
+
+# ── bare contexts ────────────────────────────────────────────────────────────
+
+def test_committed_bare_contexts_are_up_to_date(capsys):
+    assert bare.main(['--check']) == 0, capsys.readouterr().out
+
+
+def test_bare_context_follows_the_variant():
+    case = BOOK.case('lookup')
+    on = bare.build(case, BOOK.variant('hint+instruction'))['request']['body']
+    off = bare.build(case, BOOK.variant('bare-blocks'))['request']['body']
+    assert '[dataset] ds:<table>' in on['system'] and '[dataset]' not in off['system']
+    assert '<instruction>' in on['messages'][0]['content']
+    assert '<instruction>' not in off['messages'][0]['content']
+    assert off['messages'][0]['content'].startswith(case.prompt + '\n\n<skill-notation skill="dataset">')
+
+
+def test_counterfactual_context_shows_the_changed_value():
+    body = bare.build(BOOK.case('counterfactual'), BOOK.variant('hint'))['request']['body']
+    real = bare.build(BOOK.case('sample'), BOOK.variant('hint'))['request']['body']
+    assert '| 137 |' in body['messages'][0]['content'] and '| 91 |' not in body['messages'][0]['content']
+    assert '| 91 |' in real['messages'][0]['content']
+
+
+def test_error_context_carries_the_error():
+    body = bare.build(BOOK.case('error'), BOOK.variant('hint'))['request']['body']
+    assert '<error>' in body['messages'][0]['content']
+
+
+def test_provenance_hash_matches_body():
+    from provenance import body_sha256
+    context = json.loads((bare.CONTEXTS / 'lookup--hint.json').read_text())
+    assert context['provenance']['body_sha256'] == body_sha256(context['request']['body'])

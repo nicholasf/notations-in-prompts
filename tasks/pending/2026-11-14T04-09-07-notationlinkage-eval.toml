@@ -53,8 +53,8 @@ done = true
 
 [[sub_tasks]]
 slug = "cases-bare-contexts-and-scorer"
-path = "../pending/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
-done = false
+path = "../completed/2026-11-14T04-08-51-cases-bare-contexts-and-scorer.toml"
+done = true
 
 [[sub_tasks]]
 slug = "runpy-and-summarymd-generator"

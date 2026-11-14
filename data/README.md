@@ -75,7 +75,8 @@ The cases score against these. None can be guessed without the expanded form.
 
 ## The counterfactual
 
-`ghcn-counterfactual.sqlite` differs in one value: Winnemucca's `tmax` on 2019-02-14 is
-**183** (18.3 C) instead of 117. That makes it the month's highest `tmax`, so a model
-reading the counterfactual's expansion should answer 183 at Winnemucca rather than 167
-at Indianapolis. The value occurs nowhere in the real slice.
+`ghcn-counterfactual.sqlite` differs in one value: Elko's `prcp` on 2019-02-02 is **137**
+(13.7 mm) instead of 91. That row is the second of the five `ds:observations:sample` shows, so the
+change is visible through a notation, and it makes 137 the highest `prcp` in the sample. A model
+reading the counterfactual's expansion should answer 137 where it would answer 91 for the real
+fixture. The value occurs nowhere in the real slice.

@@ -145,12 +145,12 @@ def test_example_models_file_is_valid():
 
 def test_end_to_end_records_scores_and_resumes(world):
     fake, models, root = world
-    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,sample', '-n', '2']
+    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,first', '-n', '2']
     assert run.main(argv) == 0
     lines = results(root)
     assert len(lines) == 2 * 2                           # 2 cases x 2 samples
     lookup = [r for r in lines if r['case'] == 'lookup']
-    assert all(r['passed'] for r in lookup) and not any(r['passed'] for r in lines if r['case'] == 'sample')
+    assert all(r['passed'] for r in lookup) and not any(r['passed'] for r in lines if r['case'] == 'first')
     assert lines[0]['model'] == {'name': 'fake', 'provider': 'ollama', 'model': 'fake:1b', 'digest': DIGEST}
     assert lines[0]['settings']['num_ctx'] == 32768 and {r['sample'] for r in lines} == {0, 1}
     assert lines[0]['thinking'] == 'hmm'
@@ -247,6 +247,12 @@ def test_failures_are_split_by_kind(contexts):
     assert summarise.failure_kind({**base, 'context': expanded}) == 'wrong'
     assert summarise.failure_kind({**base, 'context': expanded, 'passed': True}) is None
     assert summarise.failure_kind({**base, 'context': expanded, 'error': 'down'}) is None
+    capped = {**base, 'context': error, 'answer': '', 'output_tokens': 2048, 'settings': {'num_predict': 2048}}
+    assert summarise.failure_kind(capped) == 'cut-off'
+    assert summarise.failure_kind({**capped, 'answer': 'It could not be resolved.'}) == 'wrong'
+    assert summarise.failure_kind({**capped, 'output_tokens': 900}) == 'wrong'
+    detour = {**capped, 'output_tokens': 3712, 'follow_through': {'steps': [{'output_tokens': 1664}, {'output_tokens': 2048}]}}
+    assert summarise.failure_kind(detour) == 'cut-off'
 
 
 def test_rescore_applies_current_checks_to_stored_answers():

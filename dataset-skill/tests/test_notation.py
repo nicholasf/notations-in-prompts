@@ -35,7 +35,11 @@ def test_key_and_name_come_from_skill_md():
     ('`ds:sales`s columns', ['ds:sales']),
     ('ds:sales: what is in it', ['ds:sales']),
     ('ds:sales:schema', ['ds:sales:schema']),
-    ('ds:sales:sample?', ['ds:sales:sample']),
+    ('ds:sales:first?', ['ds:sales:first']),
+    ('ds:sales:first:10.', ['ds:sales:first:10']),
+    ('ds:sales:9', ['ds:sales:9']),          # a later number is a segment (resolving it gives an error)
+    ('ds:10 rows', []),
+    ('ds:sales:first:10x', []),
     ('ds:a:b:c', ['ds:a:b:c']),
     ('line one\nds:sales', ['ds:sales']),
 ])
@@ -53,7 +57,7 @@ def test_finds(prompt, expected):
     'ds:sales-2024',          # a hyphen straight after a segment
     'ds:café',                # cut short at a non-ASCII letter
     'ds:9sales',              # a segment cannot start with a digit
-    'ds:sales:9',
+    'ds:9',                   # nor can the first be a number
     'dsx:sales',
     'DS:sales',               # the key is case-sensitive
 ])
@@ -173,7 +177,7 @@ def test_block_carries_the_key_it_was_found_with(backend):
 
 def test_forms_come_from_skill_md_front_matter():
     patterns = [p for p, _ in read_forms()]
-    assert patterns == ['ds:{table}', 'ds:{table}:schema', 'ds:{table}:sample', 'ds:sql`{select}`']
+    assert patterns == ['ds:{table}', 'ds:{table}:schema', 'ds:{table}:first', 'ds:{table}:first:{n}', 'ds:sql`{select}`']
     assert all(d for _, d in read_forms())
 
 
@@ -224,7 +228,8 @@ def test_no_forms_no_declaration():
 # ── Escaped notations: a mention, not a use ──────────────────────────────────
 
 @pytest.mark.parametrize('prompt', [
-    r'Talk about \ds:sales:sample please',
+    r'Talk about \ds:sales:first please',
+    r'Talk about \ds:sales:first:3 please',
     r'In `\ds:sales`, what does the colon do?',
     r'(\ds:sales)',
     r'\ds:sql`SELECT * FROM sales`',
@@ -236,9 +241,9 @@ def test_an_escaped_notation_is_not_found(prompt):
 
 def test_an_escaped_notation_sits_beside_a_real_one(backend):
     assert notations(r'Compare \ds:sales with ds:shops') == ['ds:shops']
-    out = expand_prompt(r'What is \ds:sales:sample for? Also ds:shops.', backend)
+    out = expand_prompt(r'What is \ds:sales:first for? Also ds:shops.', backend)
     assert out.count('<skill-notation ') == 1 and '<notation>ds:shops</notation>' in out
 
 
 def test_brace_placeholders_are_never_a_notation():
-    assert find_notations('Write ds:{table}:sample or ds:sql`{select}`', 'ds') == []
+    assert find_notations('Write ds:{table}:first, ds:{table}:first:{n} or ds:sql`{select}`', 'ds') == []

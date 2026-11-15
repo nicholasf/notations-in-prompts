@@ -9,7 +9,7 @@ from dataset_skill.sqlite_backend import SQLiteBackend, column_comments
 def test_handles_cover_tables_and_views_but_not_unaddressable_names(backend):
     handles = backend.list_handles()
     for name in ('sales', 'shops', 'big_sales'):
-        assert {name, f'{name}:schema', f'{name}:sample'} <= set(handles)
+        assert {name, f'{name}:schema', f'{name}:first'} <= set(handles)
     assert not any('odd' in h for h in handles)
 
 
@@ -39,8 +39,8 @@ def test_schema_shows_types_nullability_references_and_comments(backend):
     assert '- code TEXT, nullable: three-letter shop code' in backend.expand('shops:schema')
 
 
-def test_sample_shows_first_rows_with_nulls(backend):
-    lines = backend.expand('sales:sample').splitlines()
+def test_first_shows_the_first_five_rows_with_nulls(backend):
+    lines = backend.expand('sales:first').splitlines()
     assert lines[0] == 'First 5 rows of table sales (of 7):'
     assert lines[1] == 'id | shop | amount | note'
     assert lines[2] == '1 | AAA | 300 | NULL'
@@ -48,8 +48,39 @@ def test_sample_shows_first_rows_with_nulls(backend):
     assert len(lines) == 7
 
 
-def test_sample_of_a_view(backend):
-    assert backend.expand('big_sales:sample').splitlines()[0] == 'First 4 rows of view big_sales (of 4):'
+def test_first_of_a_view(backend):
+    assert backend.expand('big_sales:first').splitlines()[0] == 'First 4 rows of view big_sales (of 4):'
+
+
+@pytest.mark.parametrize('payload, first_line, rows', [
+    ('sales:first:2', 'First 2 rows of table sales (of 7):', 2),
+    ('sales:FIRST:7', 'First 7 rows of table sales (of 7):', 7),
+    ('sales:first:20', 'First 7 rows of table sales (of 7):', 7),   # no more rows than the table has
+    ('sales:first:1', 'First 1 rows of table sales (of 7):', 1),
+])
+def test_first_takes_a_count(backend, payload, first_line, rows):
+    lines = backend.expand(payload).splitlines()
+    assert lines[0] == first_line and len(lines) == rows + 2
+
+
+@pytest.mark.parametrize('payload', ['sales:first:0', 'sales:first:21', 'sales:first:500'])
+def test_a_count_out_of_range_is_an_error_with_the_largest_count_suggested(backend, payload):
+    with pytest.raises(NotFound) as e:
+        backend.expand(payload)
+    assert e.value.message == f"The count in '{payload}' must be from 1 to 20."
+    assert e.value.suggestions == ['sales:first:20']
+
+
+@pytest.mark.parametrize('payload', ['sales:schema:3', 'sales:3', 'sales:first:3:4'])
+def test_a_count_goes_only_after_first(backend, payload):
+    with pytest.raises(NotFound, match='Unknown|Unknown handle'):
+        backend.expand(payload)
+
+
+def test_sample_is_not_a_form(backend):
+    with pytest.raises(NotFound) as e:
+        backend.expand('sales:sample')
+    assert 'use schema, first or first:{n}' in e.value.message
 
 
 def test_unknown_table_suggests(backend):
@@ -69,7 +100,7 @@ def test_unknown_aspect_suggests(backend):
     with pytest.raises(NotFound) as e:
         backend.expand('sales:shema')
     assert e.value.suggestions[0] == 'sales:schema'
-    assert 'use schema or sample' in e.value.message
+    assert 'use schema, first or first:{n}' in e.value.message
 
 
 def test_too_many_parts(backend):

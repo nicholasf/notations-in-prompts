@@ -163,6 +163,6 @@ def test_hermes_hook_script_expands_a_notation(tmp_path):
 
 
 def test_main_request_finds_a_prompt_with_a_backslash():
-    prompt = r'In `\ds:stations:sample`, which character?'
+    prompt = r'In `\ds:stations:first`, which character?'
     requests = [{'path': '/v1/chat/completions', 'body': {'messages': [{'role': 'user', 'content': prompt}]}}]
     assert record.main_request(requests, prompt) is requests[0]

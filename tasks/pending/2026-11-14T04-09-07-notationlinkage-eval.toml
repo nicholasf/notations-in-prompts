@@ -140,3 +140,8 @@ done = true
 slug = "singleturn-run-of-the-approach"
 path = "../completed/2026-11-15T03-04-45-singleturn-run-of-the-approach.toml"
 done = true
+
+[[sub_tasks]]
+slug = "rename-sample-to-first-with-an-optional-count"
+path = "../completed/2026-11-15T04-17-41-rename-sample-to-first-with-an-optional-count.toml"
+done = true

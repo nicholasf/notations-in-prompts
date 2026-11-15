@@ -1,7 +1,7 @@
 # dataset-skill
 
 Skill notations for any SQLite database. Type `ds:{table}`, `ds:{table}:schema`,
-`ds:{table}:sample` or ``ds:sql`{select}` `` in a prompt and a hook adds what it refers to, looked up from the
+`ds:{table}:first`, `ds:{table}:first:{n}` or ``ds:sql`{select}` `` in a prompt and a hook adds what it refers to, looked up from the
 database, after your prompt:
 
 ```xml
@@ -15,6 +15,9 @@ database, after your prompt:
 </skill-notation>
 ```
 
+`ds:{table}:first` shows a table's first 5 rows, in table order. A count after it is a
+parameter: `ds:sales:first:10` shows the first 10 (from 1 to 20; another count gives an `<error>`).
+
 `ds:sql` runs a query: put one `SELECT` in backticks straight after it, as in
 ``ds:sql`SELECT shop, amount FROM sales WHERE shop = 'AAA'` ``. The expanded form is the query and
 the rows it returns, at most 20. The query runs on a read-only connection with an authorizer that
@@ -22,7 +25,7 @@ allows only reads, and is stopped after 2 seconds; anything else (a write, `ATTA
 second statement, a misspelt column) gives an `<error>` block instead. The SQL cannot contain a
 backtick: quote identifiers with double quotes.
 
-To talk about a notation without resolving it, escape it with a backslash: `\ds:sales:sample`
+To talk about a notation without resolving it, escape it with a backslash: `\ds:sales:first`
 is a mention, so the hook adds nothing for it (the model still sees the backslash, since a hook
 cannot change the prompt). Forms written with brace placeholders, such as `ds:{table}` and
 ``ds:sql`{select}` ``, are never resolved, so documentation can show them freely.
@@ -36,8 +39,8 @@ At the start of a session a second hook declares the notation key and its forms,
     <description>row count, columns, foreign keys</description>
   </form>
   <form>
-    <pattern>ds:{table}:sample</pattern>
-    <description>the first 5 rows</description>
+    <pattern>ds:{table}:first:{n}</pattern>
+    <description>the first n rows, in table order (n from 1 to 20)</description>
   </form>
   ...
 </skill-notation-key>

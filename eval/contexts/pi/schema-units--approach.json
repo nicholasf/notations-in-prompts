@@ -6,14 +6,14 @@
     "harness": "pi",
     "harness_version": "1.5.0",
     "recorded_on": "2026-11-15",
-    "prompt": "Using ds:observations:schema and ds:observations:sample, what was the maximum temperature in degrees Celsius at station USW00024121 on 2019-02-03?",
+    "prompt": "Using ds:observations:schema and ds:observations:first, what was the maximum temperature in degrees Celsius at station USW00024121 on 2019-02-03?",
     "declaration": "described",
     "instruction": "role",
     "database": "ghcn.sqlite",
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "de161f4a45f9325fc44178b0673dae8da42c118993b9a0fefa4c315b356c1f60"
+    "body_sha256": "cd87dcb28fa0d51c663ee7bbd767fd28000823a151b4b48d87e2dea4890f6c41"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -29,7 +29,7 @@
           "content": [
             {
               "type": "text",
-              "text": "Using ds:observations:schema and ds:observations:sample, what was the maximum temperature in degrees Celsius at station USW00024121 on 2019-02-03?"
+              "text": "Using ds:observations:schema and ds:observations:first, what was the maximum temperature in degrees Celsius at station USW00024121 on 2019-02-03?"
             }
           ]
         },
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:sample</pattern>\n    <description>the first 5 rows</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations:schema</notation>\n  <instruction>This is the data ds:observations:schema in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Schema of table observations:\n    - station_id TEXT, NOT NULL, references stations(id)\n    - date TEXT, NOT NULL: ISO 8601, YYYY-MM-DD\n    - tmax INTEGER, NOT NULL: maximum temperature, in tenths of a degree Celsius (215 = 21.5 C)\n    - tmin INTEGER, NOT NULL: minimum temperature, in tenths of a degree Celsius\n    - prcp INTEGER, NOT NULL: precipitation, in tenths of a millimetre; a trace is recorded as 0\n    - snow INTEGER, nullable: snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall\n    Primary key: station_id, date.\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations:sample</notation>\n  <instruction>This is the data ds:observations:sample in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
+              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations:schema</notation>\n  <instruction>This is the data ds:observations:schema in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Schema of table observations:\n    - station_id TEXT, NOT NULL, references stations(id)\n    - date TEXT, NOT NULL: ISO 8601, YYYY-MM-DD\n    - tmax INTEGER, NOT NULL: maximum temperature, in tenths of a degree Celsius (215 = 21.5 C)\n    - tmin INTEGER, NOT NULL: minimum temperature, in tenths of a degree Celsius\n    - prcp INTEGER, NOT NULL: precipitation, in tenths of a millimetre; a trace is recorded as 0\n    - snow INTEGER, nullable: snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall\n    Primary key: station_id, date.\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations:first</notation>\n  <instruction>This is the data ds:observations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
             }
           ]
         }

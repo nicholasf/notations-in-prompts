@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "e7762513ec352752bfa44269af044a5957133320362aca81f36e74ad4e358027"
+    "body_sha256": "c2a1cfd02983056f85d54cba7ca06e86626763544865d657ba1b6303bc131fda"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -25,7 +25,7 @@
         },
         {
           "role": "user",
-          "content": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?\n\n<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:sample</pattern>\n    <description>the first 5 rows</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'`</notation>\n  <instruction>This is the data ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'\n    1 row:\n    total\n    1190\n  </expanded>\n</skill-notation>"
+          "content": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?\n\n<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'`</notation>\n  <instruction>This is the data ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'\n    1 row:\n    total\n    1190\n  </expanded>\n</skill-notation>"
         }
       ],
       "model": "stub-model",

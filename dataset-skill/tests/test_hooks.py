@@ -34,7 +34,8 @@ def hermes_input(prompt, first_turn=True):
 def test_session_start_prints_the_declaration_with_descriptions_by_default(env):
     out = run('session-start', 'text', '')
     assert out.startswith('<skill-notation-key skill="dataset" key="ds">')
-    assert '<pattern>ds:{table}:sample</pattern>' in out and '<description>the first 5 rows</description>' in out
+    assert '<pattern>ds:{table}:first</pattern>' in out and '<description>the first 5 rows, in table order</description>' in out
+    assert '<pattern>ds:{table}:first:{n}</pattern>' in out
 
 
 def test_session_start_declaration_without_descriptions_or_off(env):

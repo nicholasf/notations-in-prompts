@@ -131,8 +131,8 @@ def setup_pi(root: Path, url: str, env: dict[str, str]):
 
 
 def setup_hermes(root: Path, url: str, env: dict[str, str]):
-    """Hermes reads ~/.hermes/config.yaml: a custom provider at the stub, and the two hooks on
-    pre_llm_call, accepted without the first-use prompt."""
+    """Hermes reads ~/.hermes/config.yaml: a custom provider at the stub, the two hooks on
+    pre_llm_call, accepted without the first-use prompt, and no tirith download."""
     hermes_home = Path(env['HOME']) / '.hermes'
     hermes_home.mkdir(parents=True, exist_ok=True)
     hook = Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'hermes' / 'hook.sh'
@@ -143,6 +143,10 @@ def setup_hermes(root: Path, url: str, env: dict[str, str]):
         f'  base_url: {url}/v1\n'
         '  api_key: stub-key\n'
         'hooks_auto_accept: true\n'
+        # Hermes otherwise downloads its tirith command scanner on every start, into a new
+        # /tmp/tirith-install-* directory that a short run leaves behind (18 MB each)
+        'security:\n'
+        '  tirith_enabled: false\n'
         'hooks:\n'
         '  pre_llm_call:\n'
         f'    - command: {hook} session-start\n'

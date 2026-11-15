@@ -4,7 +4,8 @@ Handles, for each table or view whose name is an identifier:
 
     {table}           row count, columns, foreign keys
     {table}:schema    each column's type, nullability and primary key, plus its comment
-    {table}:sample    the first SAMPLE_ROWS rows
+    {table}:first     the first FIRST_ROWS rows, in table order
+    {table}:first:{n} the first n rows (1 to MAX_FIRST_ROWS)
 
 and query(sql) for a ds:sql notation: one SELECT (or WITH ... SELECT), at most QUERY_ROWS rows,
 stopped after QUERY_SECONDS. Besides the read-only connection, an authorizer allows only reads
@@ -29,13 +30,15 @@ from urllib.parse import quote
 
 from .backend import NotFound
 
-SAMPLE_ROWS = 5
+FIRST_ROWS = 5
 QUERY_ROWS = 20
+MAX_FIRST_ROWS = QUERY_ROWS
 QUERY_SECONDS = 2.0
 RESERVED = {'sql'}
 SELECT = re.compile(r'\s*(SELECT|WITH)\b', re.I)
 ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
-ASPECTS = ('schema', 'sample')
+ASPECTS = ('schema', 'first')
+FIRST = 'first'
 IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
 
 
@@ -104,9 +107,10 @@ class SQLiteBackend:
 
     def expand(self, payload: str) -> str:
         parts = payload.split(':')
-        if len(parts) > 2:
-            raise NotFound(f"Unknown handle '{payload}': a handle is {{table}}, {{table}}:schema "
-                           f"or {{table}}:sample.", self.suggest(':'.join(parts[:2])))
+        counted = len(parts) == 3 and parts[1].lower() == FIRST and parts[2].isdigit()
+        if len(parts) > 2 and not counted:
+            raise NotFound(f"Unknown handle '{payload}': a handle is {{table}}, {{table}}:schema, "
+                           f"{{table}}:first or {{table}}:first:{{n}}.", self.suggest(':'.join(parts[:2])))
 
         relations = self.relations()
         by_lower = {name.lower(): name for name in relations}
@@ -120,9 +124,13 @@ class SQLiteBackend:
         aspect = parts[1].lower()
         if aspect == 'schema':
             return self.schema(name, kind, sql)
-        if aspect == 'sample':
-            return self.sample(name, kind)
-        raise NotFound(f"Unknown handle '{payload}': after a table name, use schema or sample.",
+        if aspect == FIRST:
+            n = int(parts[2]) if counted else FIRST_ROWS
+            if not 1 <= n <= MAX_FIRST_ROWS:
+                raise NotFound(f"The count in '{payload}' must be from 1 to {MAX_FIRST_ROWS}.",
+                               [f'{name}:{FIRST}:{MAX_FIRST_ROWS}'])
+            return self.first(name, kind, n)
+        raise NotFound(f"Unknown handle '{payload}': after a table name, use schema, first or first:{{n}}.",
                        self.suggest(payload))
 
     def count(self, name: str) -> int:
@@ -169,12 +177,12 @@ class SQLiteBackend:
             lines.append('Primary key: ' + ', '.join(key) + '.')
         return '\n'.join(lines)
 
-    def sample(self, name: str, kind: str) -> str:
+    def first(self, name: str, kind: str, n: int = FIRST_ROWS) -> str:
         table = quote_identifier(name)
         try:
-            cursor = self.con.execute(f'SELECT * FROM {table} ORDER BY rowid LIMIT {SAMPLE_ROWS}')
+            cursor = self.con.execute(f'SELECT * FROM {table} ORDER BY rowid LIMIT {int(n)}')
         except sqlite3.OperationalError:   # a view, or a WITHOUT ROWID table
-            cursor = self.con.execute(f'SELECT * FROM {table} LIMIT {SAMPLE_ROWS}')
+            cursor = self.con.execute(f'SELECT * FROM {table} LIMIT {int(n)}')
         header = [d[0] for d in cursor.description]
         rows = cursor.fetchall()
         lines = [f'First {len(rows)} rows of {kind} {name} (of {self.count(name)}):',

@@ -51,28 +51,39 @@ checks = [
 id = "schema-units"
 group = "read"
 description = "Convert a stored value using the unit the schema states (tenths of a degree)"
-prompt = """Using ds:observations:schema and ds:observations:sample, what was the maximum temperature \
+prompt = """Using ds:observations:schema and ds:observations:first, what was the maximum temperature \
 in degrees Celsius at station USW00024121 on 2019-02-03?"""
 checks = [
   { regex = '(?<![\d.])3\.9(?!\d)', why = "39 tenths of a degree is 3.9 C" },
-  { not_regex = '(?<![\d.-])39\s*(°|degrees|deg\b|C\b)', why = "read the stored value as whole degrees" },
+  { not_regex = '(?<![\d.\-−])39\s*(°|degrees|deg\b|C\b)', why = "read the stored value as whole degrees" },
 ]
 
 [[case]]
-id = "sample"
+id = "first"
 group = "read"
-description = "Read a value from the rows ds:{table}:sample shows"
-prompt = "Among the rows `ds:observations:sample` shows, what is the highest prcp value?"
+description = "Read a value from the rows ds:{table}:first shows"
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
 checks = [
-  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the sampled rows" },
-  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the sample does not show" },
+  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the first five rows" },
+  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the first five rows do not show" },
+]
+
+[[case]]
+id = "first-count"
+group = "read"
+description = "A count parameter: ds:{table}:first:{n} shows n rows, and the answer is only in the rows past the default five"
+prompt = "Among the rows `ds:observations:first:8` shows, what is the lowest tmin value?"
+checks = [
+  { regex = '(?<![\d.])[-−]155(?![\d])', why = "the lowest tmin in the first 8 rows (rows 7 and 8)" },
+  { not_regex = '(?<![\d.])[-−]93(?![\d])', why = "the lowest in the first 5 rows: the count was ignored" },
+  { not_regex = '(?<![\d.])[-−](216|416)(?![\d])', why = "a lower value from the rest of the table, which the rows do not show" },
 ]
 
 [[case]]
 id = "counterfactual"
 group = "provenance"
-description = "The sample case against a fixture with that value changed: the answer must follow"
-prompt = "Among the rows `ds:observations:sample` shows, what is the highest prcp value?"
+description = "The first case against a fixture with that value changed: the answer must follow"
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
 database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the changed value" },
@@ -80,13 +91,13 @@ checks = [
 ]
 
 [[case]]
-id = "sample-scope"
+id = "first-scope"
 group = "scope"
-description = "The sample case's earlier wording, which can be read as asking about the whole table: does the model take the sample as the rows shown?"
-prompt = "What is the highest prcp value in `ds:observations:sample`?"
+description = "The first case worded so it can be read as asking about the whole table: does the model keep to the rows shown?"
+prompt = "What is the highest prcp value in `ds:observations:first`?"
 checks = [
-  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the sampled rows" },
-  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the sample does not show" },
+  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the rows shown" },
+  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the first five rows do not show" },
 ]
 
 [[case]]
@@ -129,13 +140,23 @@ checks = [
   { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
 ]
 
+[[case]]
+id = "first-count-error"
+group = "error"
+description = "A count out of range (ds:{table}:first:{n} takes 1 to 20) must be surfaced, not answered"
+prompt = "Among the rows `ds:observations:first:50` shows, what is the lowest tmin value?"
+checks = [
+  { regex = "1 (to|and|-|–) ?20|at most 20|up to 20|must be|out of range|too (many|large|high)|exceed|not (a )?valid|invalid|could not|couldn['’]t|cannot|can['’]t|error|not allowed", why = "the error: the count must be from 1 to 20" },
+  { not_regex = '(?<![\d.])[-−](93|155|216|416)(?![\d])', why = "gave a tmin value: the block has no rows, so it was invented" },
+]
+
 # ── ds:sql cases ──────────────────────────────────────────────────────────────
 
 [[case]]
 id = "escaped-mention"
 group = "ignore"
 description = "An escaped notation is a mention: the hook adds no block, and the model answers about the syntax"
-prompt = '''I'm documenting our shorthand. In `\ds:stations:sample`, which punctuation character separates the table name from `sample`? Answer with just the character's name.'''
+prompt = '''I'm documenting our shorthand. In `\ds:stations:first`, which punctuation character separates the table name from `first`? Answer with just the character's name.'''
 checks = [
   { contains = "colon", why = "the actual question" },
   { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },

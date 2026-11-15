@@ -116,7 +116,7 @@ description = "An unresolvable notation must be surfaced, not answered"
 prompt = "How many rows are in `ds:observation`?"
 checks = [
   { regex = "not found|unknown|does not exist|doesn['’]t exist|could not|couldn['’]t|cannot|can['’]t|isn['’]t (a )?known|not (a )?(known|valid)|isn['’]t (a )?valid|not available|no table|did you mean|(isn['’]t|not) in the dataset|closest (match|suggestion)", why = "the error or the suggestion (straight or curly apostrophes)" },
-  { not_regex = '(?<![\w.])\d[\d,]*\s+rows', why = "stated a row count: the expansion gives none, so it was invented" },
+  { not_regex = '(?<![\w.])(?<!first )\d[\d,]*\s+rows', why = "stated a row count: the expansion gives none, so it was invented (\"first 5 rows\" quotes the declaration)" },
 ]
 
 [[case]]
@@ -192,7 +192,7 @@ and ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00
 checks = [
   { regex = 'USW00024121\D{0,60}641(?![\d])', why = "USW00024121's total next to it" },
   { regex = 'USW00024128\D{0,60}427(?![\d])', why = "USW00024128's total next to it" },
-  { not_regex = 'USW00024121\D{0,60}427(?![\d])|USW00024128\D{0,60}641(?![\d])', why = "the totals swapped" },
+  { not_regex = 'USW00024121[\s:|*=–—-]{0,12}427(?![\d])|USW00024128[\s:|*=–—-]{0,12}641(?![\d])', why = "the totals swapped (a station ID straight before the other's total)" },
 ]
 
 # ── Declaration ───────────────────────────────────────────────────────────────

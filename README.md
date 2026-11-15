@@ -48,7 +48,7 @@ See `eval/README.md` for the workflow.
 ## Status
 
 Everything is built: the skill, the fixture, 16 cases, and every case recorded through real pi,
-Claude Code and Hermes Agent (48 contexts). `SUMMARY.md` has no results yet.
+Claude Code and Hermes Agent (48 contexts).
 
 One approach is tested, the one with the best chance of success, so that it can be proven
 rather than compared with variations of itself. It has three pieces, and nothing else about the
@@ -64,7 +64,16 @@ skill is in the context:
    it: answer from it. There is nothing more to fetch."
 
 A tool-call attempt always fails, and lowering their rate is a goal in itself; `SUMMARY.md`
-reports them by motive. Next: every case in a single turn, then multi-turn sessions.
+reports them by motive.
+
+**Single turn** (`qwen3.8-27b`, 15 November 2026, every case in every context, 20 samples each,
+960 samples): 959 passed. pi 320/320, Claude Code 319/320, Hermes 320/320. The one failure ran
+out of output tokens while still reasoning about an error block, and never answered. 7 samples
+(0.7%) first tried a tool, every one after an error block, and every one then answered correctly
+when the tool call failed. No sample tried a tool after an expanded form, which was the main
+cause of failure in the archived run. See `SUMMARY.md`.
+
+Next: multi-turn sessions, with the question at turns 10, 25 and 50.
 
 The first test run (`qwen3.8-27b`, 14 November 2026, 2,700 samples, an earlier form with a
 session-start hint) is archived in `archive/2026-11-14-first-run/`. Every failure there was a

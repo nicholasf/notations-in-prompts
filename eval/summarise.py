@@ -100,7 +100,21 @@ def read_results(root: Path = RESULTS) -> list[dict]:
 
 
 def rate(passed: int, total: int) -> str:
-    return f'{round(100 * passed / total)}% ({passed}/{total})' if total else '–'
+    """A percentage, with one decimal where rounding would show 0% or 100% for a rate that is neither."""
+    if not total:
+        return '–'
+    pct = 100 * passed / total
+    shown = f'{pct:.1f}' if (0 < pct < 0.5 or 99.5 <= pct < 100) else f'{round(pct)}'
+    return f'{shown}% ({passed}/{total})'
+
+
+def attempt(r: dict) -> dict | None:
+    """The reply in which a sample attempted a tool call, or None: the first such step in a
+    follow-through sample (which may have recovered afterwards), else the sample itself."""
+    steps = (r.get('follow_through') or {}).get('steps')
+    if steps:
+        return next((s for s in steps if s.get('attempted_tool_call')), None)
+    return r if r.get('attempted_tool_call') else None
 
 
 @lru_cache(maxsize=None)
@@ -259,7 +273,7 @@ def one_line(text: str, limit: int) -> str:
 
 def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: list[str]) -> list[str]:
     answered = [r for r in rs if not r.get('error')]
-    attempts = [r for r in answered if r.get('attempted_tool_call')]
+    attempts = [r for r in answered if attempt(r)]
     out = ['### Tool-call attempts', '',
            'Share of answered samples that were a tool-call attempt: context ↓' + across(variants), '',
            '| context | ' + ' | '.join(heads(variants)) + ' |',
@@ -268,12 +282,14 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
         row = []
         for v in variants:
             cell = [r for r in answered if r['context']['level'] == lvl and r['variant'] == v]
-            row.append(rate(sum(bool(r.get('attempted_tool_call')) for r in cell), len(cell)))
+            row.append(rate(sum(bool(attempt(r)) for r in cell), len(cell)))
         out.append(f'| {LABELS.get(lvl, lvl)} | ' + ' | '.join(row) + ' |')
     if not attempts:
         return out + ['', 'No tool-call attempts.', '']
 
-    motives = {id(r): toolcalls.motive(r['answer'], r.get('thinking') or '', r.get('tool_calls')) for r in attempts}
+    views = {id(r): attempt(r) for r in attempts}
+    motives = {id(r): toolcalls.motive(views[id(r)]['answer'], views[id(r)].get('thinking') or '',
+                                       views[id(r)].get('tool_calls')) for r in attempts}
     columns = [(lvl, err) for lvl in levels for err in (False, True)]
     groups = {c: [r for r in attempts if r['context']['level'] == c[0]
                   and block_is_error(r['context']['file']) == c[1]] for c in columns}
@@ -286,7 +302,7 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
         out.append(f'| {m} | ' + ' | '.join(str(sum(motives[id(r)] == m for r in groups[c])) for c in columns) + ' |')
     out.append('| **all attempts** | ' + ' | '.join(str(len(groups[c])) for c in columns) + ' |')
     out.append('| of which the answer was already in its reasoning | ' + ' | '.join(
-        str(sum(toolcalls.answer_in_reasoning(cases[r['case']], r.get('thinking') or '')
+        str(sum(toolcalls.answer_in_reasoning(cases[r['case']], views[id(r)].get('thinking') or '')
                 for r in groups[c] if r['case'] in cases)) for c in columns) + ' |')
     by_level = {lvl: [r for r in attempts if r['context']['level'] == lvl] for lvl in levels}
     out += ['', 'Tools named in attempts (an attempt can name several; "none" is a call with no readable name):', '',
@@ -294,7 +310,7 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     for lvl in levels:
         counts: dict = defaultdict(int)
         for r in by_level[lvl]:
-            for name in toolcalls.tools_named(r['answer'], r.get('tool_calls')) or ['none']:
+            for name in toolcalls.tools_named(views[id(r)]['answer'], views[id(r)].get('tool_calls')) or ['none']:
                 counts[name] += 1
         out.append(f'| {LABELS.get(lvl, lvl)} | ' + ', '.join(
             f'`{n}` {c}' for n, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))) + ' |')
@@ -302,7 +318,7 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     cells: dict = defaultdict(lambda: [0, 0])
     for r in answered:
         cell = cells[(r['case'], r['variant'], r['context']['level'])]
-        cell[0] += bool(r.get('attempted_tool_call'))
+        cell[0] += bool(attempt(r))
         cell[1] += 1
     out += ['', '<details><summary>Tool-call attempts by case (' + ' / '.join(levels) + ')</summary>', '',
             '| case | ' + ' | '.join(heads(variants)) + ' |', '|---|' + '---|' * len(variants)]
@@ -317,8 +333,8 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
                         if motives[id(r)] == m), None)
         if example:
             out += [f"**{m}** ({example['context']['level']}, `{example['case']}`, `{example['variant']}`)", '',
-                    f"> reasoning: {one_line(example.get('thinking') or '(none)', 300)}", '>',
-                    f"> answer: {one_line(example['answer'], 300)}", '']
+                    f"> reasoning: {one_line(views[id(example)].get('thinking') or '(none)', 300)}", '>',
+                    f"> answer: {one_line(views[id(example)]['answer'], 300)}", '']
     return out + ['</details>', '']
 
 

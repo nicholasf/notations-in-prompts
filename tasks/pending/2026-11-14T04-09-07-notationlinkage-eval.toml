@@ -135,3 +135,8 @@ done = true
 slug = "escaped-notations-are-mentions"
 path = "../completed/2026-11-15T01-46-07-escaped-notations-are-mentions.toml"
 done = true
+
+[[sub_tasks]]
+slug = "singleturn-run-of-the-approach"
+path = "../completed/2026-11-15T03-04-45-singleturn-run-of-the-approach.toml"
+done = true

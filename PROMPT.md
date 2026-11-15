@@ -1,5 +1,10 @@
 # skill-notation-example: agent instructions
 
+> **Superseded in part (2026-11-15).** This is the original plan. Since then the session-start
+> hint and the `bare` context were removed, a `<skill-notation-key>` declaration and `key=` on
+> blocks were added, and one approach is tested rather than variants. README.md describes the
+> current design.
+
 ## Working rules
 
 - Do not make a code change without getting my approval first.

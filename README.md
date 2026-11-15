@@ -52,13 +52,20 @@ recorded through real pi and Claude Code, and the runner. `SUMMARY.md` has the r
 
 The pattern under test is the notation in the user's message, followed in a later message by its
 `<skill-notation>` block: the expanded form and an `<instruction>` line. Nothing else about the
-skill is in the context. That is the `instruction` variant. In it, 6 of the 8 cases pass 90-100%
-of samples in every context. The two `:sample` cases fail in the agent contexts, mostly through
-tool-call attempts: the model reads the five rows, then goes to look for the whole table. The
+skill is in the context. That is the `instruction` variant. In it, 5 of the 8 cases pass 95-100%
+of samples in both agent contexts, and `error` passes 100% in pi and 85% in claude-code. The two
+`:sample` cases fail in the agent contexts (pi 9/20 and 6/20, claude-code 3/20 and 2/20).
+
+Every failure is a tool-call attempt (16% of samples in pi, 24% in claude-code), and a
+tool-call attempt always fails. Most attempts look for the data itself: the model reads the five
+rows, then goes to look for the whole table. Across all variants, about a third of the attempts
+after an expanded form came after the model had already worked out the answer.
+Lowering the tool-call rate is a goal in itself; `SUMMARY.md` reports attempts by motive. The
 session-start hint is measured as a separate variant; the pattern is not meant to rely on it.
 
-Next (`tasks/pending/`): a `<skill-notation-key>` declaration at session start, generated from
-the front matter (the notation key and its forms, optionally described), measured against
-`instruction`; then multi-turn contexts (the notation 10, 25 and 50 turns into a session, among
-look-alike notations). Not yet run: hosted models (Claude), and the deferred items in `PROMPT.md`
-(the `^` sigil, pi autocomplete).
+Next (`tasks/pending/`): what the model does after a failed tool call (a replay that sends the
+failure back and lets it carry on); goose as a third agent context; then choosing the leanest
+form of the notation, with or without a `<skill-notation-key>` declaration at session start
+(generated from the front matter) and with or without the `<instruction>` line; then every case,
+and multi-turn sessions, in that one form. Not yet run: hosted models (Claude), and the deferred
+items in `PROMPT.md` (the `^` sigil, pi autocomplete).

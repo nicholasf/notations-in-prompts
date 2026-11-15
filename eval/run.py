@@ -46,6 +46,7 @@ sys.path.insert(0, str(EVAL))
 import casebook  # noqa: E402
 from provenance import body_sha256  # noqa: E402
 from score import score  # noqa: E402
+import toolcalls  # noqa: E402
 
 CONTEXTS = EVAL / 'contexts'
 RESULTS = REPO / 'results'
@@ -206,12 +207,12 @@ def late_system_as_user(messages: list[dict]) -> list[dict]:
     return out
 
 
-TOOL_CALL_TEXT = re.compile(r'<tool_call>|<function=|\{\s*"name"\s*:\s*"\w+"\s*,\s*"arguments"')
+TOOL_CALL_TEXT = toolcalls.TOOL_CALL_TEXT
 
 
 def attempted_tool_call(reply: 'Reply') -> bool:
-    """Whether the model tried to call a tool, as a real call or written out as text."""
-    return bool(reply.tool_calls) or bool(TOOL_CALL_TEXT.search(reply.content))
+    """Whether the model tried to call a tool: a real call, one written out as text, or its own block."""
+    return toolcalls.attempted(reply.content, reply.tool_calls)
 
 
 def estimated_tokens_upper_bound(messages: list[dict], tools: list[dict]) -> int:
@@ -380,9 +381,10 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         reply = PROVIDERS[model.provider](model, messages, tools, sample)
     except RunError as e:
         return {**line, 'error': str(e), 'duration_s': round(time.monotonic() - start, 2)}
-    result = score(case, reply.content)
+    tool_call = attempted_tool_call(reply)
+    result = score(case, reply.content, tool_call)
     return {**line, 'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
-            'attempted_tool_call': attempted_tool_call(reply),
+            'attempted_tool_call': tool_call,
             'passed': result.passed, 'failed_checks': list(result.failed),
             'prompt_tokens': reply.prompt_tokens, 'output_tokens': reply.output_tokens,
             'duration_s': round(time.monotonic() - start, 2), 'error': None}

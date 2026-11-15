@@ -1,0 +1,38 @@
+title = "Tool-call attempts always fail and are reported by motive"
+goal = "A tool-call attempt always fails as its own kind, stored answers are re-scored, and SUMMARY.md reports the tool-call rate and each attempt's motive next to the pass rate."
+model = "claude-opus-5-5: scoring and report; no model calls (stored answers only)"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 00:14:05"
+short_code = "20261115001405"
+background = "Step 1 of the plan agreed 2026-11-15. Tool-call attempts are a primary measure: lowering their rate is how the notation gets more efficient. Bug: score() ignored attempted_tool_call, so 42 stored tool-call attempts were scored as passes (error cases mostly, where the checks only ask for the problem to be mentioned). The replay strips tools, so a tool call never runs and the model never answered."
+changes = ["eval/toolcalls.py (new): detect an attempt (tool_calls, tool-call text, or the model writing its own <skill-notation> block); the tools it named; its motive (imitated the hook; after an error block; looking for the full data; calling the notation as a tool or skill; other); whether the answer was already in its reasoning (the case's positive checks pass on the thinking)", "eval/score.py: score(case, answer, tool_call) fails a tool-call attempt, with that as the first failed check", "eval/run.py: use toolcalls for attempted_tool_call and pass it to score", "eval/rescore.py: recompute attempted_tool_call and the score for every stored answer", "eval/summarise.py: a tool-call section per model: rate by context and variant, attempts by motive, how many had the answer in their reasoning, tools named, one short example per motive; reading notes updated", "README.md status: figures corrected after re-scoring", "eval/tests: tool-call attempts fail; detection, motives and answer-in-reasoning; rescore sets attempted_tool_call; the summary has the tool-call section"]
+files_to_read = ["eval/score.py", "eval/run.py", "eval/rescore.py", "eval/summarise.py"]
+open_questions = ["Motives come from keyword rules over the reasoning and the call, so they are approximate; the report says so."]
+recommended_approach = "toolcalls.py and its tests first, then score/run/rescore, then the summary, then re-score and regenerate."
+done_when = ["No stored sample with a tool-call attempt is scored as a pass", "SUMMARY.md has the tool-call section and passes summarise.py --check", "rescore.py --check passes", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 636 tokens
+- Files: score.py (205), run.py (5,008), rescore.py (574), summarise.py (2,456) → 8,243 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~20,879 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "205 pass, 0 fail; rescore, summarise and bare checks and the scan pass"
+files_changed = "eval/toolcalls.py (new), eval/score.py, eval/run.py, eval/rescore.py, eval/summarise.py, eval/tests/test_toolcalls.py (new), README.md, eval/README.md, SUMMARY.md, results (re-scored)"
+summary = "A tool-call attempt (a real call, one written as text, or the model writing its own <skill-notation> block) always fails, as its own kind. 42 stored tool-call attempts had been scored as passes; re-scored (the only pass flips). New eval/toolcalls.py: detection, tools named, motive from the end of the reasoning (imitated the hook, calling the notation as a tool, looking for the data itself, verifying the expanded form, other), whether the answer was already in the reasoning. SUMMARY.md has a tool-call section per model (rate by context and variant, motive by situation, tools named, by case, one example per motive). README status corrected: in instruction every failure is a tool-call attempt (pi 16%, claude-code 24% of samples), mostly looking for the data itself."

@@ -6,8 +6,9 @@ rescore.py — re-score stored answers against the current checks in cases.toml.
     python3 eval/rescore.py --check   exit 1 if any stored score differs from the current checks (CI)
 
 Every sample keeps the model's full answer, so a corrected check is applied to past results
-without calling a model again. Only `passed` and `failed_checks` change; samples that ended in
-an error have no answer and are left as they are. Line order is kept.
+without calling a model again. Only `attempted_tool_call`, `passed` and `failed_checks` change; a
+tool-call attempt always fails. Samples that ended in an error have no answer and are left as
+they are. Line order is kept.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ sys.path.insert(0, str(EVAL))
 
 import casebook  # noqa: E402
 from score import score  # noqa: E402
+import toolcalls  # noqa: E402
 
 RESULTS = REPO / 'results'
 
@@ -29,8 +31,9 @@ RESULTS = REPO / 'results'
 def rescore_line(line: dict, cases: dict) -> dict:
     if line.get('error') or line['case'] not in cases:
         return line
-    result = score(cases[line['case']], line['answer'])
-    return {**line, 'passed': result.passed, 'failed_checks': list(result.failed)}
+    tool_call = toolcalls.attempted(line['answer'], line.get('tool_calls'))
+    result = score(cases[line['case']], line['answer'], tool_call)
+    return {**line, 'attempted_tool_call': tool_call, 'passed': result.passed, 'failed_checks': list(result.failed)}
 
 
 def rescore_file(path: Path, cases: dict) -> tuple[str, int]:
@@ -41,7 +44,8 @@ def rescore_file(path: Path, cases: dict) -> tuple[str, int]:
             continue
         line = json.loads(raw)
         new = rescore_line(line, cases)
-        if (new.get('passed'), new.get('failed_checks')) != (line.get('passed'), line.get('failed_checks')):
+        fields = ('attempted_tool_call', 'passed', 'failed_checks')
+        if tuple(new.get(f) for f in fields) != tuple(line.get(f) for f in fields):
             changed += 1
         out.append(json.dumps(new, ensure_ascii=False))
     return '\n'.join(out) + '\n' if out else '', changed

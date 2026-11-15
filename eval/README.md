@@ -50,7 +50,7 @@ python3 eval/harness/scan_personal.py results/*/*.jsonl eval/contexts/*/*.json  
 ```
 
 The single-turn run: every case in every context, 20 samples each, with follow-through so a
-tool-call attempt is followed to the end (15 cases × 3 contexts × 20 = 900 samples):
+tool-call attempt is followed to the end (16 cases × 3 contexts × 20 = 960 samples):
 
 ```
 python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through

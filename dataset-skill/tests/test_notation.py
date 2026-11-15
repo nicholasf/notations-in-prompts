@@ -218,3 +218,27 @@ body
 
 def test_no_forms_no_declaration():
     assert build_declaration('dataset', 'ds', []) == ''
+
+
+
+# ── Escaped notations: a mention, not a use ──────────────────────────────────
+
+@pytest.mark.parametrize('prompt', [
+    r'Talk about \ds:sales:sample please',
+    r'In `\ds:sales`, what does the colon do?',
+    r'(\ds:sales)',
+    r'\ds:sql`SELECT * FROM sales`',
+    r'\ds:sql`SELECT * FROM t WHERE x = ''ds:sales''`',
+])
+def test_an_escaped_notation_is_not_found(prompt):
+    assert find_notations(prompt, 'ds') == []
+
+
+def test_an_escaped_notation_sits_beside_a_real_one(backend):
+    assert notations(r'Compare \ds:sales with ds:shops') == ['ds:shops']
+    out = expand_prompt(r'What is \ds:sales:sample for? Also ds:shops.', backend)
+    assert out.count('<skill-notation ') == 1 and '<notation>ds:shops</notation>' in out
+
+
+def test_brace_placeholders_are_never_a_notation():
+    assert find_notations('Write ds:{table}:sample or ds:sql`{select}`', 'ds') == []

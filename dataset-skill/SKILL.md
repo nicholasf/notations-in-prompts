@@ -30,6 +30,10 @@ and offer the suggestions it gives; do not guess what the table contains.
 
 Views are described like tables. Table names match case-insensitively.
 
+A backslash before the key makes it a mention, not a use: `\ds:sales:sample` is someone talking
+about the notation, and gets no block. Forms written with brace placeholders (`ds:{table}`,
+``ds:sql`{select}` ``) are never resolved either.
+
 `ds:sql` takes one `SELECT` (or `WITH ... SELECT`) in backticks straight after it, on one line:
 ``ds:sql`SELECT shop, amount FROM sales WHERE shop = 'AAA'` ``. The query
 runs read-only, with a row limit and a time limit; a write, a second statement, a misspelt

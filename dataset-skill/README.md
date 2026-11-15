@@ -22,6 +22,11 @@ allows only reads, and is stopped after 2 seconds; anything else (a write, `ATTA
 second statement, a misspelt column) gives an `<error>` block instead. The SQL cannot contain a
 backtick: quote identifiers with double quotes.
 
+To talk about a notation without resolving it, escape it with a backslash: `\ds:sales:sample`
+is a mention, so the hook adds nothing for it (the model still sees the backslash, since a hook
+cannot change the prompt). Forms written with brace placeholders, such as `ds:{table}` and
+``ds:sql`{select}` ``, are never resolved, so documentation can show them freely.
+
 At the start of a session a second hook declares the notation key and its forms, once:
 
 ```xml

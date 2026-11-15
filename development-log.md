@@ -98,3 +98,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-15 — Test one approach only
 
 - One approach is tested: the <skill-notation-key> declaration at session start (with descriptions) and, in every block, the instruction line stating the link and the evaluator role. cases.toml has it as its one variant, approach. The 45 recordings of that form are kept, renamed, with only provenance.variant changed (bodies and hashes unchanged); the other 225 deleted. SUMMARY.md shows one column for the approach. README and eval/README describe one approach and the single-turn command (900 samples). The five cut-down forms are noted in the local TODO.md for later.
+
+## 2026-11-15 — Escaped notations are mentions
+
+- A backslash straight before the key (\ds:stations:sample) makes a notation a mention: the hook adds no block or error, and an escaped ds:sql's query is not scanned. It already held by accident (a notation must follow whitespace or an opening delimiter); now named (ESCAPE), documented and tested. Found while testing: ds:sql with a placeholder in its backticks was being run as SQL (an error block); a lone placeholder is now a documented form, like ds:{table}. Documented in SKILL.md, the skill README, README and AGENTS.md. New eval case escaped-mention (group ignore), recorded through pi, Claude Code and Hermes: the declaration and no block. record.py found no request for a prompt with a backslash (it compared unescaped text with JSON); fixed.

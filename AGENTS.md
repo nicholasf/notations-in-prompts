@@ -12,6 +12,10 @@ notations inside XML (`<skill-notation>` blocks), where `<table>` reads as a tag
 escaped as `&lt;table&gt;`. Braces mean nothing to XML, so a form reads the same in the docs, in
 SKILL.md, in hook output and inside a block.
 
+To write a concrete notation that must not be resolved (an example in a prompt, a mention), escape
+it with a backslash: `\ds:observations:sample`. Placeholder forms never resolve, so they need no
+escape.
+
 This applies everywhere a notation form is written: SKILL.md, READMEs, docstrings, hook and
 error text the model sees, cases and tests. Command-line usage (`--model <name>`) and paths
 (`results/<runner>/`) are not notation forms and keep the usual convention.

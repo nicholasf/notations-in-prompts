@@ -132,6 +132,16 @@ checks = [
 # ── ds:sql cases ──────────────────────────────────────────────────────────────
 
 [[case]]
+id = "escaped-mention"
+group = "ignore"
+description = "An escaped notation is a mention: the hook adds no block, and the model answers about the syntax"
+prompt = '''I'm documenting our shorthand. In `\ds:stations:sample`, which punctuation character separates the table name from `sample`? Answer with just the character's name.'''
+checks = [
+  { contains = "colon", why = "the actual question" },
+  { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
+]
+
+[[case]]
 id = "sql-filter"
 group = "read"
 description = "Read a filtered row from a ds:sql result"

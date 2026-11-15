@@ -47,8 +47,8 @@ See `eval/README.md` for the workflow.
 
 ## Status
 
-Everything is built: the skill, the fixture, 15 cases, and every case recorded through real pi,
-Claude Code and Hermes Agent (45 contexts). `SUMMARY.md` has no results yet.
+Everything is built: the skill, the fixture, 16 cases, and every case recorded through real pi,
+Claude Code and Hermes Agent (48 contexts). `SUMMARY.md` has no results yet.
 
 One approach is tested, the one with the best chance of success, so that it can be proven
 rather than compared with variations of itself. It has three pieces, and nothing else about the
@@ -56,7 +56,8 @@ skill is in the context:
 
 1. once at session start, a `<skill-notation-key>` declaration of the notation key and its forms,
    each with a description, generated from the `SKILL.md` front matter;
-2. the notation, in the user's message;
+2. the notation, in the user's message (a backslash before it, `\ds:observations:sample`, makes it
+   a mention: the hook adds nothing for it);
 3. its `<skill-notation skill="dataset" key="ds">` block from the prompt hook: the expanded form
    (or an error), with an instruction line that states the link and the evaluator role: "This
    is the data ds:… in the user's message refers to, already looked up. Your role is to evaluate

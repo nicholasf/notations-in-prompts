@@ -158,8 +158,9 @@ HARNESSES = {'claude-code': ('claude', setup_claude), 'pi': ('pi', setup_pi), 'h
 
 def main_request(requests: list[dict], prompt: str) -> dict | None:
     """The last model request whose messages include the user's prompt."""
+    escaped = json.dumps(prompt)[1:-1]   # compare in the same JSON-escaped form (a backslash is doubled)
     found = [r for r in requests if isinstance(r['body'], dict) and r['body'].get('messages')
-             and prompt in json.dumps(r['body']['messages'])]
+             and escaped in json.dumps(r['body']['messages'])]
     return found[-1] if found else None
 
 

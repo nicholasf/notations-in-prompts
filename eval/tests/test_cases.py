@@ -52,6 +52,10 @@ ANSWERS = {
         ['Colon.', 'A colon (:).'],
         ['Colon. The stations table has 4 rows: USW00024121, ...', 'A period.'],
     ),
+    'escaped-mention': (
+        ['Colon.', 'A colon (:).'],
+        ['Colon. The stations sample shows USW00024121 first.', 'A period.'],
+    ),
     'sql-filter': (
         ['The wettest day was 2019-02-13, with prcp 241.', 'February 13, 2019: prcp = 241 (24.1 mm).'],
         ['2019-02-02, with prcp 91.', 'The wettest day was 2019-02-13.', 'prcp 241, on 2019-02-07.'],
@@ -170,3 +174,9 @@ def test_the_declaration_case_has_no_notation_and_the_sample_cases_are_unambiguo
     assert find_notations(BOOK.case('declaration-read').prompt, 'ds') == []
     assert BOOK.case('sample').prompt.startswith('Among the rows `ds:observations:sample` shows')
     assert BOOK.case('counterfactual').prompt == BOOK.case('sample').prompt
+
+
+def test_the_escaped_mention_gets_no_block():
+    from dataset_skill.notation import find_notations
+    assert find_notations(BOOK.case('escaped-mention').prompt, 'ds') == []
+    assert '\\ds:stations:sample' in BOOK.case('escaped-mention').prompt

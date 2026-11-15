@@ -1,0 +1,38 @@
+title = "Escaped notations are mentions"
+goal = "A backslash before the key makes a notation a mention that the hook leaves alone, as part of the pattern, documented, tested and measured by an eval case."
+model = "claude-opus-5-5: change and review"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 01:46:07"
+short_code = "20261115014607"
+background = "User decision 2026-11-15: talking about a notation without invoking it uses an escape, built into the pattern."
+changes = ["notation.py: ESCAPE before the key, including ds:sql and its span; ds:sql`{select}` (a placeholder in the backticks) is a documented form, not a query", "SKILL.md, skill README, README, AGENTS.md: the escape", "eval: escaped-mention case (group ignore), recorded through the three harnesses", "record.py: find the prompt in its JSON-escaped form"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["escaped notations produce no block", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 282 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,282 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "243 pass, 0 fail"
+files_changed = "notation.py, SKILL.md, dataset-skill README and tests, README.md, AGENTS.md, eval/cases.toml, record.py, eval tests, 3 contexts"
+summary = "A backslash straight before the key (\\ds:stations:sample) makes a notation a mention: the hook adds no block or error, and an escaped ds:sql's query is not scanned. It already held by accident (a notation must follow whitespace or an opening delimiter); now named (ESCAPE), documented and tested. Found while testing: ds:sql with a placeholder in its backticks was being run as SQL (an error block); a lone placeholder is now a documented form, like ds:{table}. Documented in SKILL.md, the skill README, README and AGENTS.md. New eval case escaped-mention (group ignore), recorded through pi, Claude Code and Hermes: the declaration and no block. record.py found no request for a prompt with a backslash (it compared unescaped text with JSON); fixed."

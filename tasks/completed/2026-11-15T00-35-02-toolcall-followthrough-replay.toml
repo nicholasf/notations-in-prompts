@@ -1,0 +1,38 @@
+title = "Tool-call follow-through replay"
+goal = "run.py --follow-through continues past a tool-call attempt with the harness's own failure wording, and SUMMARY.md reports recovery, cost and persistence."
+model = "claude-opus-5-5: replay design and review; smoke-tested on qwen3.8-27b"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 00:35:02"
+short_code = "20261115003502"
+background = "Step 2 of the plan agreed 2026-11-15: the replay stopped at a tool call, so nothing showed what the model does after a failed one. Built now, run on the new form in Phase 1."
+changes = ["eval/harness/stub_model.py: a script of replies (text or tool calls) in both protocols", "eval/harness/record.py --tool-failures: what each harness sends back for a tool call with its tools disabled (built-in and unknown names), and its built-in tools, into eval/tool-failures/<harness>.json", "eval/run.py --follow-through: send the failure back as a tool message and carry on, at most MAX_STEPS = 5 replies; every step kept; scored on the last reply; kept apart from single-reply samples when resuming", "eval/summarise.py: follow-through runs reported apart, with recovery, cost and persistence", "eval/tests/test_follow_through.py"]
+files_to_read = []
+open_questions = []
+recommended_approach = "Capture the wording first, then the replay, then the report."
+done_when = ["eval/tool-failures/ holds both harnesses' wording with provenance", "run.py --follow-through works against a fake server and a smoke run on qwen3.8-27b", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 427 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,427 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "217 pass, 0 fail; CI checks and the scan pass"
+files_changed = "eval/harness/stub_model.py, eval/harness/record.py, eval/run.py, eval/summarise.py, eval/tool-failures/ (new, 2 files), eval/tests/test_follow_through.py (new)"
+summary = "run.py --follow-through: after a tool-call attempt the harness's own failure goes back as a tool message and the model carries on, at most 5 replies; every step kept, scored on the last reply. Wording recorded by record.py --tool-failures with tools disabled: pi 'Tool {tool} not found'; Claude Code '<tool_use_error>Error: No such tool available: {tool}. {tool} is disabled for this session, in subagents as well as here.</tool_use_error>' for its own tools and without the second sentence for unknown names. The stub plays scripted replies and tool calls. SUMMARY.md reports recovery, cost and persistence. Smoke run on qwen3.8-27b (pi, sample, instruction, 3 samples, scratchpad only): one sample called bash, then read, then answered 91 from the expanded form."

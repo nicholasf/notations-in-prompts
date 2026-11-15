@@ -70,3 +70,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-15 — Archive the first test run and start results from scratch
 
 - The 2026-11-14 qwen3.8-27b run (2,700 samples) is archived, self-contained, in archive/2026-11-14-first-run/: results, the contexts and cases.toml as they stood, the generated SUMMARY.md and a README. results/ is empty and SUMMARY.md has no results; README status points at the archive.
+
+## 2026-11-15 — Tool-call follow-through replay
+
+- run.py --follow-through: after a tool-call attempt the harness's own failure goes back as a tool message and the model carries on, at most 5 replies; every step kept, scored on the last reply. Wording recorded by record.py --tool-failures with tools disabled: pi 'Tool {tool} not found'; Claude Code '<tool_use_error>Error: No such tool available: {tool}. {tool} is disabled for this session, in subagents as well as here.</tool_use_error>' for its own tools and without the second sentence for unknown names. The stub plays scripted replies and tool calls. SUMMARY.md reports recovery, cost and persistence. Smoke run on qwen3.8-27b (pi, sample, instruction, 3 samples, scratchpad only): one sample called bash, then read, then answered 91 from the expanded form.

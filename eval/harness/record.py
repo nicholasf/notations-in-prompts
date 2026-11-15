@@ -18,6 +18,12 @@ For one prompt this:
      writes the request with its provenance,
   6. runs scan_personal.py on the result and deletes it if anything is found.
 
+With --tool-failures it records instead what the harness sends back when the model calls a tool
+while the harness's tools are disabled (the replay removes tools, so this is the failure the model
+would meet): the stub scripts one call to a built-in tool and one to an unknown name, and the
+harness's wording for each, with the built-in tool names, is written to
+eval/tool-failures/<harness>.json. run.py --follow-through sends that wording back.
+
 Your real HOME and harness config are never read or written. No real model is called.
 """
 
@@ -76,6 +82,13 @@ def hook_command(env: dict[str, str], event: str) -> str:
     return f'PYTHONPATH="{src}" python3 -m dataset_skill hook {event} --format claude'
 
 
+TOOL_FAILURES = HERE.parent / 'tool-failures'
+TOOL_PLACEHOLDER = '{tool}'
+SHELL_TOOL = {'claude-code': 'Bash', 'pi': 'bash'}
+UNKNOWN_TOOL = 'zz_no_such_tool'
+DISABLE_TOOLS = {'claude-code': ['--tools='], 'pi': ['--no-tools']}
+
+
 def setup_claude(root: Path, url: str, env: dict[str, str]):
     config = root / 'claude-config'
     config.mkdir()
@@ -90,7 +103,7 @@ def setup_claude(root: Path, url: str, env: dict[str, str]):
            'DISABLE_TELEMETRY': '1',
            'DISABLE_AUTOUPDATER': '1',
            'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1'}
-    return (lambda prompt: ['claude', '-p', prompt]), env
+    return (lambda prompt, *flags: ['claude', '-p', *flags, prompt]), env
 
 
 def setup_pi(root: Path, url: str, env: dict[str, str]):
@@ -110,8 +123,8 @@ def setup_pi(root: Path, url: str, env: dict[str, str]):
            'PI_OFFLINE': '1',
            'PI_SKIP_VERSION_CHECK': '1',
            'PI_TELEMETRY': '0'}
-    return (lambda prompt: ['pi', '-p', '--no-session', '--no-skills', '--no-context-files',
-                            '--provider', 'stub', '--model', MODEL, prompt]), env
+    return (lambda prompt, *flags: ['pi', '-p', '--no-session', '--no-skills', '--no-context-files',
+                                    '--provider', 'stub', '--model', MODEL, *flags, prompt]), env
 
 
 HARNESSES = {'claude-code': ('claude', setup_claude), 'pi': ('pi', setup_pi)}
@@ -253,6 +266,66 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
             shutil.rmtree(root, ignore_errors=True)
 
 
+def tool_result_text(body: dict) -> str | None:
+    """The text of the last tool result in a request, in either protocol."""
+    for message in reversed(body.get('messages', [])):
+        if message.get('role') == 'tool':
+            content = message.get('content')
+            return content if isinstance(content, str) else ''.join(p.get('text', '') for p in content or [])
+        for part in message.get('content') or [] if isinstance(message.get('content'), list) else []:
+            if isinstance(part, dict) and part.get('type') == 'tool_result':
+                content = part.get('content')
+                return content if isinstance(content, str) else ''.join(p.get('text', '') for p in content or [])
+    return None
+
+
+def tool_names(body: dict) -> list[str]:
+    return sorted(t.get('name') or (t.get('function') or {}).get('name', '') for t in body.get('tools') or [])
+
+
+def capture_tool_failures(harness: str, db: Path) -> dict:
+    """What the harness sends back for a tool call when its tools are disabled, and its built-in tools."""
+    binary, setup = HARNESSES[harness]
+    if shutil.which(binary) is None:
+        raise RecordError(f'{binary} not found on PATH')
+    prompt = 'What is in the working directory?'
+
+    versions = []
+
+    def run(script: list, flags: list[str]) -> list[dict]:
+        root = Path(tempfile.mkdtemp(prefix='dataset-world-', dir='/tmp'))
+        try:
+            env = build_world(root, db, hint=False, instruction=False)
+            with StubModel(str(root / 'requests.jsonl'), script=script) as stub:
+                command, env = setup(root, stub.url, env)
+                versions.append(harness_version(binary, env))
+                subprocess.run(command(prompt, *flags), cwd=root / 'work', env=env, stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=TIMEOUT)
+                return [r['body'] for r in stub.requests() if isinstance(r['body'], dict) and r['body'].get('messages')]
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    templates = {}
+    for kind, name in (('builtin', SHELL_TOOL[harness]), ('unknown', UNKNOWN_TOOL)):
+        bodies = run([{'tool': name, 'input': {'command': 'ls'}}, 'done'], DISABLE_TOOLS[harness])
+        text = tool_result_text(bodies[-1]) if len(bodies) > 1 else None
+        if not text or name not in text:
+            raise RecordError(f'{harness}: no tool result naming {name} came back')
+        templates[kind] = text.replace(name, TOOL_PLACEHOLDER)
+    builtin = tool_names(run(['done'], [])[0])
+    if SHELL_TOOL[harness] not in builtin:
+        raise RecordError(f'{harness}: {SHELL_TOOL[harness]} is not among its tools {builtin}')
+    return {
+        'provenance': {'harness': harness, 'harness_version': versions[0],
+                       'recorded_on': dt.date.today().isoformat(),
+                       'method': f'tools disabled ({" ".join(DISABLE_TOOLS[harness])}); the stub called '
+                                 f'{SHELL_TOOL[harness]} and {UNKNOWN_TOOL}; built-in tools from a run with tools on'},
+        'role': 'tool',
+        'templates': templates,
+        'builtin_tools': builtin,
+    }
+
+
 def write_recording(recording: dict, out: Path) -> None:
     """Write a recording, then scan it; a recording with personal details is deleted."""
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -290,6 +363,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--all', action='store_true',
                         help='record every case x variant in cases.toml into eval/contexts/<harness>/')
     parser.add_argument('--only', default='', help='with --all: comma-separated case ids or case--variant names')
+    parser.add_argument('--tool-failures', action='store_true',
+                        help='record what the harness sends back for a tool call when its tools are disabled')
     parser.add_argument('--prompt')
     parser.add_argument('--db', type=Path, default=REPO / 'data' / 'ghcn.sqlite')
     parser.add_argument('--no-hint', action='store_true')
@@ -301,6 +376,15 @@ def main(argv: list[str]) -> int:
     sys.path.insert(0, str(REPO / 'dataset-skill' / 'src'))
     if args.all:
         return record_all(args.harness, set(filter(None, args.only.split(','))) or None)
+    if args.tool_failures:
+        try:
+            out = TOOL_FAILURES / f'{args.harness}.json'
+            write_recording(capture_tool_failures(args.harness, args.db.resolve()), out)
+        except RecordError as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 1
+        print(out.relative_to(REPO))
+        return 0
     if not args.prompt or not args.out:
         parser.error('--prompt and --out are required without --all')
     try:

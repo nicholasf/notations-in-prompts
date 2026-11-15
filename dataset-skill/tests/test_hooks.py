@@ -22,6 +22,13 @@ def claude_input(prompt):
     return json.dumps({'hook_event_name': 'UserPromptSubmit', 'prompt': prompt, 'session_id': 'x'})
 
 
+
+def hermes_input(prompt, first_turn=True):
+    """What a Hermes Agent shell hook gets on stdin for pre_llm_call."""
+    return json.dumps({'hook_event_name': 'pre_llm_call', 'tool_name': None, 'session_id': 'x',
+                       'extra': {'user_message': prompt, 'is_first_turn': first_turn,
+                                 'conversation_history': [{'role': 'user', 'content': prompt}]}})
+
 # ── session-start ────────────────────────────────────────────────────────────
 
 def test_session_start_hint_is_on_by_default(env):
@@ -113,3 +120,24 @@ def test_module_entry_point(env, db):
                             env={'PYTHONPATH': str(SRC), 'DATASET_SKILL_DB': str(db)})
     assert result.returncode == 0
     assert 'Table sales' in json.loads(result.stdout)['hookSpecificOutput']['additionalContext']
+
+
+# ── hermes ───────────────────────────────────────────────────────────────────
+
+def test_hermes_prompt_reads_the_user_message_and_writes_context(env):
+    out = json.loads(run('prompt', 'hermes', hermes_input('How many rows are in `ds:sales`?')))
+    assert list(out) == ['context'] and 'Table sales: 7 rows.' in out['context']
+    assert run('prompt', 'hermes', hermes_input('just a question')) == ''
+
+
+def test_hermes_session_start_prints_on_the_first_turn_only(env):
+    assert json.loads(run('session-start', 'hermes', hermes_input('q')))['context'].startswith('[dataset]')
+    assert run('session-start', 'hermes', hermes_input('q', first_turn=False)) == ''
+    env.setenv('DATASET_SKILL_HINT', '0')
+    assert run('session-start', 'hermes', hermes_input('q')) == ''
+
+
+def test_hermes_session_start_reads_stdin(env, monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'stdin', __import__('io').StringIO(hermes_input('q', first_turn=False)))
+    assert main(['session-start', '--format', 'hermes']) == 0
+    assert capsys.readouterr().out == ''

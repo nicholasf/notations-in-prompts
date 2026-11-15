@@ -1,0 +1,10 @@
+# Add to ~/.hermes/config.yaml. Hermes asks once before running a new hook; pass --accept-hooks,
+# set HERMES_ACCEPT_HOOKS=1 or hooks_auto_accept: true to accept without a prompt.
+#
+# Both run on pre_llm_call, in this order: Hermes joins what they print with a blank line and
+# appends it to the API copy of the user's message. session-start prints only on the first turn.
+# DATASET_SKILL_DB (the SQLite file) must be set in the environment Hermes runs in.
+hooks:
+  pre_llm_call:
+    - command: ~/.agents/skills/dataset-skill/hooks/hermes/hook.sh session-start
+    - command: ~/.agents/skills/dataset-skill/hooks/hermes/hook.sh prompt

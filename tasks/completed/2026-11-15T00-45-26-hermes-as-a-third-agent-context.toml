@@ -1,0 +1,38 @@
+title = "Hermes as a third agent context"
+goal = "eval/contexts/hermes/ holds every cell recorded through real Hermes Agent with dataset-skill's hooks, and run.py and summarise.py treat hermes as a context like pi and claude-code."
+model = "claude-opus-5-5: harness investigation, wiring and review"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 00:45:26"
+short_code = "20261115004526"
+background = "Step 3 of the plan agreed 2026-11-15, with Hermes added by the user. Goose 1.59.0 was tried first: its plugin hooks (SessionStart, UserPromptSubmit) run but their output never reaches the request (its docs: most events are observation-only), so goose cannot deliver a <skill-notation> block and is not a context. Hermes Agent 0.19.0 shell hooks on pre_llm_call return {\"context\": ...}, which Hermes appends to the API copy of the current user message (several hooks joined by a blank line); no other target exists. So in hermes the block is in the same message as the notation, not a later one."
+changes = ["dataset-skill hooks.py: --format hermes reads Hermes's shell-hook JSON (extra.user_message, extra.is_first_turn) and writes {\"context\": ...}; session-start prints only on the first turn", "dataset-skill/hooks/hermes/config.example.yaml", "eval/harness/record.py: setup for hermes (config.yaml with a custom provider at the stub, hooks auto-accepted); tool failures with -t homeassistant, which leaves no tools", "eval/run.py, eval/summarise.py: hermes in LEVELS", "tests for the hook format and the recorder setup", "record eval/contexts/hermes/ and eval/tool-failures/hermes.json", "READMEs"]
+files_to_read = []
+open_questions = []
+recommended_approach = "Hook format first, then the recorder, then record everything and the tool failures."
+done_when = ["every cell recorded through hermes, checks pass, scan_personal clean", "eval/tool-failures/hermes.json recorded", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 510 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,510 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "223 pass, 0 fail"
+files_changed = "hooks.py, test_hooks.py, hooks/hermes/ (new), record.py, run.py, summarise.py, test_harness.py, test_follow_through.py, eval/contexts/hermes/ (37 new), eval/tool-failures/hermes.json (new), READMEs, SUMMARY.md"
+summary = "Hermes Agent 0.19.0 is a third agent context. dataset-skill: --format hermes (pre_llm_call JSON in, {\"context\": ...} out; session-start prints on the first turn only), hooks/hermes/hook.sh and config.example.yaml. record.py --harness hermes (custom provider at the stub, hooks auto-accepted); all 37 cells recorded: Hermes appends the hint and blocks to the user's own message, not a later one. Tool failures recorded with -t homeassistant (no tools): 'Tool {tool} does not exist. Available tools:' for built-in and unknown names alike. Goose 1.59.0 dropped: its hooks run but their output never reaches the request. Smoke replay on qwen3.8-27b (hermes, lookup and sample, instruction, 3 samples each, follow-through, scratchpad only): lookup 3/3; sample 2/3, every sample called tools first (tool_search, search_files, shell)."

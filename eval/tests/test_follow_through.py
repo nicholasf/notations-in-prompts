@@ -120,7 +120,7 @@ def test_tool_result_text_reads_either_protocol(body, expected):
 
 
 def test_recorded_tool_failures_name_the_tool_by_placeholder():
-    for level in ('pi', 'claude-code'):
+    for level in ('pi', 'claude-code', 'hermes'):
         data = run.load_tool_failures(level)
         assert set(data['templates']) == {'builtin', 'unknown'}
         assert all('{tool}' in t for t in data['templates'].values())

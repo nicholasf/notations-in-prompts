@@ -5,12 +5,16 @@ Fake secrets and addresses are built from pieces so that scanning the repository
 
 import json
 import os
+import subprocess
 import urllib.request
+from pathlib import Path
 
 import pytest
 
 from harness import record, scan_personal
 from harness.stub_model import REPLY, StubModel
+
+REPO = Path(__file__).resolve().parents[2]
 
 
 # ── Scanner ──────────────────────────────────────────────────────────────────
@@ -129,3 +133,24 @@ def test_per_run_ids_are_normalised():
     out = record.normalise_ids(body)
     assert out['metadata']['user_id'] == record.ZERO_USER_ID and body['metadata']['user_id'].startswith('{"device')
     assert record.normalise_ids({'messages': []}) == {'messages': []}
+
+
+def test_hermes_setup_points_at_the_stub_and_runs_both_hooks_on_pre_llm_call(tmp_path):
+    (tmp_path / 'w').mkdir()
+    env = record.build_world(tmp_path / 'w', REPO / 'data' / 'ghcn.sqlite', hint=True, instruction=False)
+    command, env = record.setup_hermes(tmp_path / 'w', 'http://127.0.0.1:9', env)
+    config = (Path(env['HOME']) / '.hermes' / 'config.yaml').read_text()
+    assert 'base_url: http://127.0.0.1:9/v1' in config and 'hooks_auto_accept: true' in config
+    hooks = [line.split('hook.sh ')[1] for line in config.splitlines() if 'hook.sh' in line]
+    assert hooks == ['session-start', 'prompt'] and env['HERMES_ACCEPT_HOOKS'] == '1'
+    assert command('q', '-t', 'x') == ['hermes', '-t', 'x', '-z', 'q']
+
+
+def test_hermes_hook_script_expands_a_notation(tmp_path):
+    hook = REPO / 'dataset-skill' / 'hooks' / 'hermes' / 'hook.sh'
+    stdin = json.dumps({'hook_event_name': 'pre_llm_call',
+                        'extra': {'user_message': 'How many rows in `ds:stations`?', 'is_first_turn': True}})
+    env = {'PATH': os.environ['PATH'], 'DATASET_SKILL_HOME': str(REPO / 'dataset-skill'),
+           'DATASET_SKILL_DB': str(REPO / 'data' / 'ghcn.sqlite')}
+    out = subprocess.run([str(hook), 'prompt'], input=stdin, capture_output=True, text=True, env=env, check=True)
+    assert '<notation>ds:stations</notation>' in json.loads(out.stdout)['context']

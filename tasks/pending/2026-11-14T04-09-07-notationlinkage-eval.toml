@@ -105,3 +105,8 @@ done = true
 slug = "toolcall-followthrough-replay"
 path = "../completed/2026-11-15T00-35-02-toolcall-followthrough-replay.toml"
 done = true
+
+[[sub_tasks]]
+slug = "hermes-as-a-third-agent-context"
+path = "../completed/2026-11-15T00-45-26-hermes-as-a-third-agent-context.toml"
+done = true

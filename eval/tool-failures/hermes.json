@@ -1,0 +1,42 @@
+{
+  "provenance": {
+    "harness": "hermes",
+    "harness_version": "Hermes Agent v0.19.0 (2026.7.20)",
+    "recorded_on": "2026-11-15",
+    "method": "tools disabled (-t homeassistant); the stub called terminal and zz_no_such_tool; built-in tools from a run with tools on"
+  },
+  "role": "tool",
+  "templates": {
+    "builtin": "Tool '{tool}' does not exist. Available tools:",
+    "unknown": "Tool '{tool}' does not exist. Available tools:"
+  },
+  "builtin_tools": [
+    "browser_back",
+    "browser_click",
+    "browser_console",
+    "browser_get_images",
+    "browser_navigate",
+    "browser_press",
+    "browser_scroll",
+    "browser_snapshot",
+    "browser_type",
+    "browser_vision",
+    "clarify",
+    "delegate_task",
+    "execute_code",
+    "memory",
+    "patch",
+    "process",
+    "read_file",
+    "search_files",
+    "session_search",
+    "skill_manage",
+    "skill_view",
+    "skills_list",
+    "terminal",
+    "text_to_speech",
+    "todo",
+    "vision_analyze",
+    "write_file"
+  ]
+}

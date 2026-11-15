@@ -43,6 +43,13 @@ hook (the expansions), both returning `additionalContext`.
 extension adds the hint with the first prompt and the expansions with every prompt, as a
 message rather than in the system prompt, so the cached prefix stays valid.
 
+**Hermes Agent.** Add the `hooks:` entry in `hooks/hermes/config.example.yaml` to
+`~/.hermes/config.yaml`, and set `DATASET_SKILL_DB` in the environment Hermes runs in. Both
+commands run `hooks/hermes/hook.sh` on `pre_llm_call`: one adds the hint on the first turn, the
+other the expansions. Hermes appends what they print to the user's message (the copy sent to the
+model, not the one it stores), so the blocks arrive in the same message as the notation rather
+than after it. Hermes asks once before running a new hook unless started with `--accept-hooks`.
+
 To try the hook by hand:
 
 ```

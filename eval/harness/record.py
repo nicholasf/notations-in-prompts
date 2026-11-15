@@ -3,13 +3,13 @@
 record.py — record the request a real harness sends for one prompt, with dataset-skill's hooks
 installed, against a stub model.
 
-    python3 eval/harness/record.py --harness pi|claude-code --prompt "..." \
+    python3 eval/harness/record.py --harness pi|claude-code|hermes --prompt "..." \
         [--db data/ghcn.sqlite] [--no-hint] [--instruction] --out eval/contexts/pi/x.json [--keep]
 
 For one prompt this:
   1. builds a throwaway world in a new directory under /tmp: its own HOME, the harness's own
      config dir, a copy of the database, and dataset-skill linked in from this repository,
-  2. installs the hooks there (Claude Code settings.json; the pi extension),
+  2. installs the hooks there (Claude Code settings.json; the pi extension; Hermes config.yaml),
   3. starts stub_model.py and runs the real harness, headless, against it,
   4. takes the request whose messages contain the prompt, checks that the hint and the expanded
      forms are where they should be (in the messages, never the system prompt),
@@ -54,7 +54,7 @@ HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, unde
 HINT_MARKER = '[dataset] ds:{table}'
 BLOCK_MARKER = '<skill-notation skill="dataset">'
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
-STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'DATASET_SKILL_', 'GIT_')
+STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'HERMES_', 'DATASET_SKILL_', 'GIT_')
 
 
 # ── World ────────────────────────────────────────────────────────────────────
@@ -84,9 +84,10 @@ def hook_command(env: dict[str, str], event: str) -> str:
 
 TOOL_FAILURES = HERE.parent / 'tool-failures'
 TOOL_PLACEHOLDER = '{tool}'
-SHELL_TOOL = {'claude-code': 'Bash', 'pi': 'bash'}
+SHELL_TOOL = {'claude-code': 'Bash', 'pi': 'bash', 'hermes': 'terminal'}
 UNKNOWN_TOOL = 'zz_no_such_tool'
-DISABLE_TOOLS = {'claude-code': ['--tools='], 'pi': ['--no-tools']}
+# Hermes has no switch for no tools; the homeassistant toolset is empty unless Home Assistant is set up
+DISABLE_TOOLS = {'claude-code': ['--tools='], 'pi': ['--no-tools'], 'hermes': ['-t', 'homeassistant']}
 
 
 def setup_claude(root: Path, url: str, env: dict[str, str]):
@@ -127,7 +128,28 @@ def setup_pi(root: Path, url: str, env: dict[str, str]):
                                     '--provider', 'stub', '--model', MODEL, *flags, prompt]), env
 
 
-HARNESSES = {'claude-code': ('claude', setup_claude), 'pi': ('pi', setup_pi)}
+def setup_hermes(root: Path, url: str, env: dict[str, str]):
+    """Hermes reads ~/.hermes/config.yaml: a custom provider at the stub, and the two hooks on
+    pre_llm_call, accepted without the first-use prompt."""
+    hermes_home = Path(env['HOME']) / '.hermes'
+    hermes_home.mkdir(parents=True, exist_ok=True)
+    hook = Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'hermes' / 'hook.sh'
+    (hermes_home / 'config.yaml').write_text(
+        'model:\n'
+        '  provider: custom\n'
+        f'  default: {MODEL}\n'
+        f'  base_url: {url}/v1\n'
+        '  api_key: stub-key\n'
+        'hooks_auto_accept: true\n'
+        'hooks:\n'
+        '  pre_llm_call:\n'
+        f'    - command: {hook} session-start\n'
+        f'    - command: {hook} prompt\n')
+    env = {**env, 'HERMES_ACCEPT_HOOKS': '1'}
+    return (lambda prompt, *flags: ['hermes', *flags, '-z', prompt]), env
+
+
+HARNESSES = {'claude-code': ('claude', setup_claude), 'pi': ('pi', setup_pi), 'hermes': ('hermes', setup_hermes)}
 
 
 # ── Inspecting the request ───────────────────────────────────────────────────

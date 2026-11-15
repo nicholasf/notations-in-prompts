@@ -13,6 +13,13 @@ rather than being cut short). A hyphen or a non-ASCII letter straight after a se
 colon followed by a digit, letter or hyphen that cannot start a segment, means it is not a
 notation. A bare `ds` is not one.
 
+A backslash straight before the key escapes it: `\\ds:sales:sample` is a mention of the notation,
+not a use, so the hook leaves it alone (no block, no error). That is how a prompt talks about a
+concrete notation, for example in documentation. A notation written with brace placeholders
+is never one either: `ds:{table}` because `{` cannot start a segment, and ds:sql`{select}`
+because a lone placeholder in the backticks documents the form rather than giving a query. The hook cannot remove the
+backslash from the user's message, so the model sees it as typed.
+
 `ds:sql` is the one notation with a parameter: a SELECT in backticks straight after it,
 
     ds:sql`SELECT shop, amount FROM sales WHERE shop = 'AAA'`
@@ -72,6 +79,7 @@ SQL = 'sql'
 SQL_USAGE = ('ds:sql needs a SELECT in backticks straight after it, for example '
              "ds:sql`SELECT * FROM sales LIMIT 3`.")
 OPENING = '`([{"\''
+ESCAPE = '\\'   # straight before the key: a mention, not a use
 
 
 # ── Front matter ─────────────────────────────────────────────────────────────
@@ -169,15 +177,22 @@ def declaration(descriptions: bool = True, skill_md: Path = SKILL_MD) -> str:
 # ── Finding notations ────────────────────────────────────────────────────────
 
 def notation_pattern(key: str) -> re.Pattern[str]:
-    before = r'(?<![^\s' + re.escape(OPENING) + r'])'
+    before = r'(?<!' + re.escape(ESCAPE) + r')(?<![^\s' + re.escape(OPENING) + r'])'
     after = r'(?![\w-])(?!:[\w-])'   # \w is Unicode: `ds:café` is not cut to `ds:caf`
+    after += r'(?!`\{[A-Za-z_]\w*\}`)'   # ds:sql`{select}`: a documented form
     return re.compile(before + re.escape(key) + r'((?::' + SEGMENT + r')+)' + after)
 
 
 def sql_pattern(key: str) -> re.Pattern[str]:
     """`ds:sql` and the backtick span straight after it; not when `ds:sql` itself follows a backtick."""
-    before = r'(?<![^\s' + re.escape(OPENING.replace('`', '')) + r'])'
-    return re.compile(before + re.escape(key) + r':((?i:sql)`[^`\n]*`)')
+    before = r'(?<!' + re.escape(ESCAPE) + r')(?<![^\s' + re.escape(OPENING.replace('`', '')) + r'])'
+    placeholder = r'(?!(?i:sql)`\{[A-Za-z_]\w*\}`)'   # ds:sql`{select}` documents the form; it is not a query
+    return re.compile(before + re.escape(key) + r':' + placeholder + r'((?i:sql)`[^`\n]*`)')
+
+
+def escaped_sql_pattern(key: str) -> re.Pattern[str]:
+    """An escaped `\\ds:sql` and its span: a mention, so nothing inside the span is read either."""
+    return re.compile(re.escape(ESCAPE + key) + r':(?i:sql)`[^`\n]*`')
 
 
 def is_sql(payload: str) -> bool:
@@ -191,7 +206,9 @@ def find_notations(prompt: str, key: str | None = None) -> list[tuple[str, str]]
     """
     key = key or read_notation_key()
     sql = [(m.start(), m.end(), m.group(0), m.group(1)) for m in sql_pattern(key).finditer(prompt)]
-    inside = lambda pos: any(start <= pos < end for start, end, _, _ in sql)  # noqa: E731
+    spans = [(start, end) for start, end, _, _ in sql]
+    spans += [(m.start(), m.end()) for m in escaped_sql_pattern(key).finditer(prompt)]
+    inside = lambda pos: any(start <= pos < end for start, end in spans)  # noqa: E731
     plain = [(m.start(), m.end(), m.group(0), m.group(1)[1:])
              for m in notation_pattern(key).finditer(prompt) if not inside(m.start())]
     found: list[tuple[str, str]] = []

@@ -159,3 +159,10 @@ def test_hermes_hook_script_expands_a_notation(tmp_path):
            'DATASET_SKILL_DB': str(REPO / 'data' / 'ghcn.sqlite')}
     out = subprocess.run([str(hook), 'prompt'], input=stdin, capture_output=True, text=True, env=env, check=True)
     assert '<notation>ds:stations</notation>' in json.loads(out.stdout)['context']
+
+
+
+def test_main_request_finds_a_prompt_with_a_backslash():
+    prompt = r'In `\ds:stations:sample`, which character?'
+    requests = [{'path': '/v1/chat/completions', 'body': {'messages': [{'role': 'user', 'content': prompt}]}}]
+    assert record.main_request(requests, prompt) is requests[0]

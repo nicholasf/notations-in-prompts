@@ -6,7 +6,7 @@ A notation is a short reference typed into a prompt, such as `ds:observations`. 
 hook finds it, resolves it, and adds its expanded form to the context after the prompt:
 
 ```xml
-<skill-notation skill="dataset">
+<skill-notation skill="dataset" key="ds">
   <notation>ds:observations</notation>
   <expanded>Table observations: ... rows. Columns: ...</expanded>
 </skill-notation>
@@ -35,7 +35,7 @@ nothing about the dataset it is pointed at.
 ```
 dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes
 data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
-eval/                 cases.toml, contexts (bare, pi, claude-code, hermes), run.py, summarise.py, the recording harness
+eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
 archive/              earlier test runs, each self-contained (results, contexts, cases, summary)

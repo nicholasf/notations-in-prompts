@@ -12,6 +12,8 @@ REPO = EVAL.parent
 CASES = EVAL / 'cases.toml'
 DATA = REPO / 'data'
 CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
+DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
+INSTRUCTIONS = ('off', 'link', 'role')           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
 
 
 class CaseError(Exception):
@@ -32,8 +34,8 @@ class Check:
 class Variant:
     id: str
     description: str
-    hint: bool
-    instruction: bool
+    declaration: str   # one of DECLARATIONS
+    instruction: str   # one of INSTRUCTIONS
 
 
 @dataclass(frozen=True)
@@ -95,7 +97,14 @@ def load(path: Path = CASES) -> Casebook:
 
     variants = []
     for v in raw.get('variant', []):
-        variants.append(Variant(v['id'], v.get('description', ''), bool(v['hint']), bool(v['instruction'])))
+        where = f"variant {v.get('id', '?')}"
+        extra = set(v) - {'id', 'description', 'declaration', 'instruction'}
+        if extra:
+            raise CaseError(f'{where}: unknown keys {sorted(extra)}')
+        for key, allowed in (('declaration', DECLARATIONS), ('instruction', INSTRUCTIONS)):
+            if v.get(key) not in allowed:
+                raise CaseError(f'{where}: {key} must be one of {", ".join(allowed)}')
+        variants.append(Variant(v['id'], v.get('description', ''), v['declaration'], v['instruction']))
 
     cases = []
     for c in raw.get('case', []):

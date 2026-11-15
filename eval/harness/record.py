@@ -4,15 +4,17 @@ record.py — record the request a real harness sends for one prompt, with datas
 installed, against a stub model.
 
     python3 eval/harness/record.py --harness pi|claude-code|hermes --prompt "..." \
-        [--db data/ghcn.sqlite] [--no-hint] [--instruction] --out eval/contexts/pi/x.json [--keep]
+        [--db data/ghcn.sqlite] [--declaration described|patterns|off] [--instruction off|link|role] \
+        --out eval/contexts/pi/x.json [--keep]
 
 For one prompt this:
   1. builds a throwaway world in a new directory under /tmp: its own HOME, the harness's own
      config dir, a copy of the database, and dataset-skill linked in from this repository,
   2. installs the hooks there (Claude Code settings.json; the pi extension; Hermes config.yaml),
   3. starts stub_model.py and runs the real harness, headless, against it,
-  4. takes the request whose messages contain the prompt, checks that the hint and the expanded
-     forms are where they should be (in the messages, never the system prompt),
+  4. takes the request whose messages contain the prompt, checks that the <skill-notation-key>
+     declaration and the <skill-notation> blocks are there exactly when they should be, and in
+     the messages, never the system prompt,
   5. replaces the world's path, this repository's path and the real home directory with fixed
      placeholders, so recordings are the same from run to run and carry no local path, and
      writes the request with its provenance,
@@ -51,15 +53,15 @@ from stub_model import MODEL, StubModel  # noqa: E402
 
 PLACEHOLDER = '/tmp/world'
 HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, under the real HOME
-HINT_MARKER = '[dataset] ds:{table}'
-BLOCK_MARKER = '<skill-notation skill="dataset">'
+DECLARATION_MARKER = '<skill-notation-key skill="dataset" key="ds">'
+BLOCK_MARKER = '<skill-notation skill="dataset" key="ds">'
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
 STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'HERMES_', 'DATASET_SKILL_', 'GIT_')
 
 
 # ── World ────────────────────────────────────────────────────────────────────
 
-def build_world(root: Path, db: Path, hint: bool, instruction: bool) -> dict[str, str]:
+def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dict[str, str]:
     """Create the world; return the environment every harness runs in."""
     for d in ('home', 'work', 'skills', 'data'):
         (root / d).mkdir()
@@ -71,8 +73,8 @@ def build_world(root: Path, db: Path, hint: bool, instruction: bool) -> dict[str
         'HOME': str(root / 'home'),
         'DATASET_SKILL_HOME': str(root / 'skills' / 'dataset-skill'),
         'DATASET_SKILL_DB': str(root / 'data' / db.name),
-        'DATASET_SKILL_HINT': '1' if hint else '0',
-        'DATASET_SKILL_INSTRUCTION': '1' if instruction else '0',
+        'DATASET_SKILL_DECLARATION': declaration,
+        'DATASET_SKILL_INSTRUCTION': instruction,
     })
     return env
 
@@ -177,15 +179,16 @@ def locate(body: dict, marker: str) -> list[str]:
     return places
 
 
-def check(body: dict, hint: bool, expect_blocks: bool) -> list[str]:
+def check(body: dict, declaration: bool, expect_blocks: bool) -> list[str]:
     problems = []
-    hint_at, blocks_at = locate(body, HINT_MARKER), locate(body, BLOCK_MARKER)
-    if bool(hint_at) != hint:
-        problems.append('hint ' + ('missing' if hint else 'present although switched off'))
+    declared_at, blocks_at = locate(body, DECLARATION_MARKER), locate(body, BLOCK_MARKER)
+    if bool(declared_at) != declaration:
+        problems.append('declaration ' + ('missing' if declaration else 'present although switched off'))
     if bool(blocks_at) != expect_blocks:
-        problems.append('expanded forms ' + ('missing' if expect_blocks else 'unexpected'))
-    if 'system' in blocks_at:
-        problems.append('expanded forms landed in the system prompt')
+        problems.append('blocks ' + ('missing' if expect_blocks else 'unexpected'))
+    for name, places in (('declaration', declared_at), ('blocks', blocks_at)):
+        if 'system' in places:
+            problems.append(f'{name} landed in the system prompt')
     return problems
 
 
@@ -224,7 +227,7 @@ class RecordError(Exception):
     pass
 
 
-def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, keep: bool = False) -> dict:
+def record(harness: str, prompt: str, db: Path, declaration: str, instruction: str, keep: bool = False) -> dict:
     binary, setup = HARNESSES[harness]
     if shutil.which(binary) is None:
         raise RecordError(f'{binary} not found on PATH')
@@ -234,7 +237,7 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
 
     root = Path(tempfile.mkdtemp(prefix='dataset-world-', dir='/tmp'))
     try:
-        env = build_world(root, db, hint, instruction)
+        env = build_world(root, db, declaration, instruction)
         with StubModel(str(root / 'requests.jsonl')) as stub:
             command, env = setup(root, stub.url, env)
             version = harness_version(binary, env)
@@ -254,7 +257,7 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
             paths = sorted({r['path'] for r in requests}) or ['none']
             raise RecordError(f'no request contained the prompt (requests: {", ".join(paths)}); '
                               f'exit {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-300:]}')
-        problems = check(request['body'], hint, expect_blocks)
+        problems = check(request['body'], declaration != 'off', expect_blocks)
         if problems:
             raise RecordError('; '.join(problems))
 
@@ -271,7 +274,7 @@ def record(harness: str, prompt: str, db: Path, hint: bool, instruction: bool, k
                 'harness_version': version,
                 'recorded_on': dt.date.today().isoformat(),
                 'prompt': prompt,
-                'hint': hint,
+                'declaration': declaration,
                 'instruction': instruction,
                 'database': db.name,
                 'database_content_sha256': database_sha256(db),
@@ -317,7 +320,7 @@ def capture_tool_failures(harness: str, db: Path) -> dict:
     def run(script: list, flags: list[str]) -> list[dict]:
         root = Path(tempfile.mkdtemp(prefix='dataset-world-', dir='/tmp'))
         try:
-            env = build_world(root, db, hint=False, instruction=False)
+            env = build_world(root, db, declaration='off', instruction='off')
             with StubModel(str(root / 'requests.jsonl'), script=script) as stub:
                 command, env = setup(root, stub.url, env)
                 versions.append(harness_version(binary, env))
@@ -368,7 +371,7 @@ def record_all(harness: str, only: set[str] | None = None) -> int:
             continue
         out = HERE.parent / 'contexts' / harness / f'{name}.json'
         try:
-            recording = record(harness, case.prompt, case.database_path, variant.hint, variant.instruction)
+            recording = record(harness, case.prompt, case.database_path, variant.declaration, variant.instruction)
             recording['provenance'] = {'context': harness, 'case': case.id, 'variant': variant.id,
                                        **recording['provenance']}
             write_recording(recording, out)
@@ -389,8 +392,8 @@ def main(argv: list[str]) -> int:
                         help='record what the harness sends back for a tool call when its tools are disabled')
     parser.add_argument('--prompt')
     parser.add_argument('--db', type=Path, default=REPO / 'data' / 'ghcn.sqlite')
-    parser.add_argument('--no-hint', action='store_true')
-    parser.add_argument('--instruction', action='store_true')
+    parser.add_argument('--declaration', choices=('described', 'patterns', 'off'), default='described')
+    parser.add_argument('--instruction', choices=('off', 'link', 'role'), default='off')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--keep', action='store_true', help='keep the world directory for inspection')
     args = parser.parse_args(argv)
@@ -410,7 +413,7 @@ def main(argv: list[str]) -> int:
     if not args.prompt or not args.out:
         parser.error('--prompt and --out are required without --all')
     try:
-        recording = record(args.harness, args.prompt, args.db.resolve(), not args.no_hint,
+        recording = record(args.harness, args.prompt, args.db.resolve(), args.declaration,
                            args.instruction, args.keep)
         write_recording(recording, args.out)
     except RecordError as e:

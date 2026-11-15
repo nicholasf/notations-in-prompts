@@ -1,14 +1,11 @@
-"""cases.toml, the scorer and the bare contexts.
+"""cases.toml and the scorer.
 
 Each case gets answers a model might give: ones that should pass and ones that should fail. That
 checks the checks do what their `why` says, before any model is run.
 """
 
-import json
-
 import pytest
 
-import bare
 import casebook
 from score import score
 
@@ -96,7 +93,7 @@ def test_failed_checks_are_described():
 
 def write(tmp_path, text):
     path = tmp_path / 'cases.toml'
-    path.write_text('database = "ghcn.sqlite"\n[[variant]]\nid = "v"\nhint = true\ninstruction = false\n' + text)
+    path.write_text('database = "ghcn.sqlite"\n[[variant]]\nid = "v"\ndeclaration = "off"\ninstruction = "off"\n' + text)
     return path
 
 
@@ -124,42 +121,26 @@ def test_cells_cover_every_case_in_its_variants():
 
 def test_a_case_can_only_name_known_variants(tmp_path):
     bad = tmp_path / 'cases.toml'
-    bad.write_text('[[variant]]\nid = "a"\nhint = true\ninstruction = false\n'
+    bad.write_text('[[variant]]\nid = "a"\ndeclaration = "off"\ninstruction = "off"\n'
                    '[[case]]\nid = "x"\nprompt = "p"\ndatabase = "ghcn.sqlite"\nvariants = ["b"]\n'
                    'checks = [{ contains = "y", why = "w" }]\n')
     with pytest.raises(casebook.CaseError, match='unknown variants'):
         casebook.load(bad)
 
 
-# ── bare contexts ────────────────────────────────────────────────────────────
-
-def test_committed_bare_contexts_are_up_to_date(capsys):
-    assert bare.main(['--check']) == 0, capsys.readouterr().out
-
-
-def test_bare_context_follows_the_variant():
-    case = BOOK.case('lookup')
-    on = bare.build(case, BOOK.variant('hint+instruction'))['request']['body']
-    off = bare.build(case, BOOK.variant('bare-blocks'))['request']['body']
-    assert '[dataset] ds:{table}' in on['system'] and '[dataset]' not in off['system']
-    assert '<instruction>' in on['messages'][0]['content']
-    assert '<instruction>' not in off['messages'][0]['content']
-    assert off['messages'][0]['content'].startswith(case.prompt + '\n\n<skill-notation skill="dataset">')
+@pytest.mark.parametrize('variant, message', [
+    ('declaration = "loud"\ninstruction = "off"\n', 'declaration must be one of'),
+    ('declaration = "off"\ninstruction = true\n', 'instruction must be one of'),
+    ('declaration = "off"\ninstruction = "off"\nhint = true\n', 'unknown keys'),
+])
+def test_invalid_variants_are_rejected(tmp_path, variant, message):
+    path = tmp_path / 'cases.toml'
+    path.write_text('[[variant]]\nid = "v"\n' + variant + '[[case]]\nid = "a"\nprompt = "p"\n'
+                    'database = "ghcn.sqlite"\nchecks = [{ contains = "x", why = "w" }]\n')
+    with pytest.raises(casebook.CaseError, match=message):
+        casebook.load(path)
 
 
-def test_counterfactual_context_shows_the_changed_value():
-    body = bare.build(BOOK.case('counterfactual'), BOOK.variant('hint'))['request']['body']
-    real = bare.build(BOOK.case('sample'), BOOK.variant('hint'))['request']['body']
-    assert '| 137 |' in body['messages'][0]['content'] and '| 91 |' not in body['messages'][0]['content']
-    assert '| 91 |' in real['messages'][0]['content']
-
-
-def test_error_context_carries_the_error():
-    body = bare.build(BOOK.case('error'), BOOK.variant('hint'))['request']['body']
-    assert '<error>' in body['messages'][0]['content']
-
-
-def test_provenance_hash_matches_body():
-    from provenance import body_sha256
-    context = json.loads((bare.CONTEXTS / 'lookup--hint.json').read_text())
-    assert context['provenance']['body_sha256'] == body_sha256(context['request']['body'])
+def test_the_variants_are_the_six_phase_1_forms():
+    assert [(v.declaration, v.instruction) for v in BOOK.variants] == [
+        (d, i) for d in ('off', 'described') for i in ('off', 'link', 'role')]

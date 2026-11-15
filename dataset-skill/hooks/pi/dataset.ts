@@ -4,15 +4,15 @@
  * All logic lives in Python (`python -m dataset_skill hook ...`); this file only wires pi's
  * lifecycle events to it.
  *
- * - session_start: fetch the one-line notation hint once.
- * - before_agent_start: on the first user prompt of a session, add the hint; on every user
- *   prompt, add the expanded forms of any notations (ds:sales).
+ * - session_start: fetch the <skill-notation-key> declaration once.
+ * - before_agent_start: on the first user prompt of a session, add the declaration; on every
+ *   user prompt, add a <skill-notation> block for each notation (ds:sales).
  *
  * Context is returned as a `message` (added at the end of the conversation), never by editing
  * the system prompt, so the cached prompt prefix stays valid.
  *
  * Configuration is read by the Python side from the environment pi runs in:
- * DATASET_SKILL_DB, DATASET_SKILL_HINT, DATASET_SKILL_INSTRUCTION. DATASET_SKILL_HOME is where
+ * DATASET_SKILL_DB, DATASET_SKILL_DECLARATION, DATASET_SKILL_INSTRUCTION. DATASET_SKILL_HOME is where
  * dataset-skill lives (default ~/.agents/skills/dataset-skill).
  *
  * Autocomplete (triggered by a `^` sigil) is deferred; see PROMPT.md.
@@ -41,21 +41,21 @@ function runHook(event: "session-start" | "prompt", input = ""): string {
 }
 
 export default function datasetExtension(pi: ExtensionAPI) {
-	let hint = "";
-	let hintSent = false;
+	let declaration = "";
+	let declarationSent = false;
 
 	pi.on("session_start", async () => {
-		hint = runHook("session-start");
-		hintSent = false;
+		declaration = runHook("session-start");
+		declarationSent = false;
 	});
 
 	pi.on("before_agent_start", async (event) => {
 		if (event.messageType !== "user") return;
 
 		const parts: string[] = [];
-		if (!hintSent && hint) {
-			parts.push(hint);
-			hintSent = true;
+		if (!declarationSent && declaration) {
+			parts.push(declaration);
+			declarationSent = true;
 		}
 		const expanded = runHook("prompt", event.prompt);
 		if (expanded) parts.push(expanded);

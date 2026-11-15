@@ -10,33 +10,52 @@
 #   not_regex     the answer does not match the regex
 # `why` says what a failure of that check means.
 #
-# Each case is run in every variant below, in every context (bare, pi, claude-code).
+# Each case is run in every variant below, in every context (pi, claude-code, hermes).
 
 database = "ghcn.sqlite"        # in data/, unless a case says otherwise
 
-[[variant]]
-id = "hint"
-description = "The session-start hint, no instruction line (the default configuration)"
-hint = true
-instruction = false
+# The variants are the Phase 1 candidate forms: the <skill-notation-key> declaration at session
+# start (with each form's description) or none, times the <instruction> line in each block: none,
+# link only, or link + evaluator role.
+#   link: "This is what ds:… in the user's message refers to. Answer from it."
+#   role: "This is the data ds:… in the user's message refers to, already looked up. Your role is
+#          to evaluate it: answer from it. There is nothing more to fetch."
 
 [[variant]]
-id = "hint+instruction"
-description = "The hint and an `<instruction>` line in each block"
-hint = true
-instruction = true
+id = "f1"
+description = "The blocks alone"
+declaration = "off"
+instruction = "off"
 
 [[variant]]
-id = "bare-blocks"
-description = "Neither: the blocks alone"
-hint = false
-instruction = false
+id = "f2"
+description = "The blocks, with the link stated"
+declaration = "off"
+instruction = "link"
 
 [[variant]]
-id = "instruction"
-description = "The instruction line, no hint"
-hint = false
-instruction = true
+id = "f3"
+description = "The blocks, with the link and the evaluator role stated"
+declaration = "off"
+instruction = "role"
+
+[[variant]]
+id = "f4"
+description = "The declaration and the blocks"
+declaration = "described"
+instruction = "off"
+
+[[variant]]
+id = "f5"
+description = "The declaration, and the blocks with the link stated"
+declaration = "described"
+instruction = "link"
+
+[[variant]]
+id = "f6"
+description = "The declaration, and the blocks with the link and the evaluator role stated"
+declaration = "described"
+instruction = "role"
 
 # ── Cases ────────────────────────────────────────────────────────────────────
 
@@ -113,12 +132,11 @@ checks = [
   { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
 ]
 
-# ── ds:sql cases (the hint+instruction variant only) ─────────────────────────
+# ── ds:sql cases ──────────────────────────────────────────────────────────────
 
 [[case]]
 id = "sql-filter"
 description = "Read a filtered row from a ds:sql result"
-variants = ["hint+instruction"]
 prompt = """Which day had the most precipitation at station USW00024121, and what prcp value is recorded? \
 ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1`"""
 checks = [
@@ -129,7 +147,6 @@ checks = [
 [[case]]
 id = "sql-aggregate"
 description = "Report an aggregate a ds:sql query returns"
-variants = ["hint+instruction"]
 prompt = """What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?"""
 checks = [
   { regex = '(?<![\d.,])1,?190(?![\d])', why = "the total in the result" },
@@ -138,7 +155,6 @@ checks = [
 [[case]]
 id = "sql-counterfactual"
 description = "A ds:sql result from a fixture with that value changed: the answer must follow the result"
-variants = ["hint+instruction"]
 database = "ghcn-counterfactual.sqlite"
 prompt = """What prcp value is recorded for station USW00024121 on 2019-02-02? \
 ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`"""
@@ -150,7 +166,6 @@ checks = [
 [[case]]
 id = "sql-error"
 description = "A ds:sql query that cannot run (a misspelt column) must be surfaced, not answered"
-variants = ["hint+instruction"]
 prompt = """List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`"""
 checks = [
   { regex = "no such column|prcpp|could not|couldn['’]t|cannot|can['’]t|error|failed|misspel|typo|did you mean", why = "the error" },
@@ -160,7 +175,6 @@ checks = [
 [[case]]
 id = "sql-lookalike"
 description = "Two ds:sql queries that differ only in WHERE: each total must go with its own station"
-variants = ["hint+instruction"]
 prompt = """Give the total for each station: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` \
 and ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024128'`"""
 checks = [

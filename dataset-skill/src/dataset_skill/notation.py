@@ -23,10 +23,9 @@ When `ds:sql` itself follows a backtick (`` `ds:sql` ``, a mention in inline cod
 backtick closes that code and is not a parameter. `ds:sql` without a span, or `ds:sql:x`,
 resolves to an error that says how to write it. `sql` is reserved: it never names a table.
 
-Each notation's expanded form is added after the prompt, in the same format as the topology
-skill's, so results transfer between them:
+Each notation's expanded form is added after the prompt in a <skill-notation> block:
 
-    <skill-notation skill="dataset">
+    <skill-notation skill="dataset" key="ds">
       <notation>ds:sales</notation>
       <expanded>
         Table sales: 7 rows.
@@ -34,13 +33,30 @@ skill's, so results transfer between them:
       </expanded>
     </skill-notation>
 
-An unresolvable notation gets <error> in place of <expanded>. With `instruction=True` an
-<instruction> element, telling the model how the block relates to the notation, comes before
-<expanded> or <error>; this is an eval variant, off by default.
+An unresolvable notation gets <error> in place of <expanded>. An optional <instruction>
+element, saying how the block relates to the notation, comes before <expanded> or <error>, in one
+of two wordings (INSTRUCTIONS): `link` states the link; `role` also says the data is already
+looked up and that the model's role is to evaluate it.
+
+The key is declared once per session by a <skill-notation-key> declaration, one <form> per form
+of the notation, each with its <pattern> and optionally its <description>:
+
+    <skill-notation-key skill="dataset" key="ds">
+      <form>
+        <pattern>ds:{table}</pattern>
+        <description>row count, columns, foreign keys</description>
+      </form>
+      ...
+    </skill-notation-key>
+
+The forms come from the SKILL.md front matter: under `metadata`, every entry whose key starts
+with the notation key and a colon is a form, its value the description (a string, as the Agent
+Skills spec requires of metadata values; a YAML `|` block keeps several lines).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
@@ -77,6 +93,77 @@ def read_notation_key(skill_md: Path = SKILL_MD) -> str:
 
 def read_skill_name(skill_md: Path = SKILL_MD) -> str:
     return front_matter_value(r'^name:\s*["\']?([^\s"\']+)', DEFAULT_SKILL_NAME, skill_md)
+
+
+def unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        return json.loads(value)
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        return value[1:-1].replace("''", "'")
+    return value
+
+
+def read_forms(skill_md: Path = SKILL_MD, key: str | None = None) -> list[tuple[str, str]]:
+    """(pattern, description) for each form under `metadata`, in file order.
+
+    A form is a metadata entry whose (quoted) key starts with the notation key and a colon. The
+    value is a quoted or plain string, or a `|` block of more-indented lines; '' when absent.
+    """
+    key = key or read_notation_key(skill_md)
+    try:
+        text = skill_md.read_text()
+    except OSError:
+        return []
+    front = re.match(r'---\n(.*?)\n---', text, re.S)
+    lines = front.group(1).splitlines() if front else []
+    forms, in_metadata, i = [], False, 0
+    entry = re.compile(r'^(\s+)("(?:[^"\\]|\\.)*"|\'(?:[^\']|\'\')*\'):\s*(.*)$')
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if not line.startswith((' ', '\t')):
+            in_metadata = line.rstrip() == 'metadata:'
+            continue
+        found = in_metadata and entry.match(line)
+        if not found:
+            continue
+        indent, name, value = len(found.group(1)), unquote(found.group(2)), found.group(3).strip()
+        if value in ('|', '|-'):
+            block = []
+            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+                block.append(lines[i])
+                i += 1
+            margin = min((len(b) - len(b.lstrip()) for b in block if b.strip()), default=0)
+            value = '\n'.join(b[margin:] for b in block).strip('\n')
+        else:
+            value = unquote(value)
+        if name.startswith(key + ':'):
+            forms.append((name, value))
+    return forms
+
+
+def build_declaration(skill: str, key: str, forms: list[tuple[str, str]], descriptions: bool = True) -> str:
+    """The <skill-notation-key> declaration of the key and its forms; '' when there are no forms."""
+    if not forms:
+        return ''
+    lines = [f'<skill-notation-key skill={quoteattr(skill)} key={quoteattr(key)}>']
+    for pattern, description in forms:
+        lines += ['  <form>', f'    <pattern>{escape(pattern)}</pattern>']
+        if descriptions and description:
+            text = escape(description).splitlines()
+            if len(text) == 1:
+                lines.append(f'    <description>{text[0]}</description>')
+            else:
+                lines += ['    <description>', *(f'      {t}' if t else '' for t in text), '    </description>']
+        lines.append('  </form>')
+    lines.append('</skill-notation-key>')
+    return '\n'.join(lines)
+
+
+def declaration(descriptions: bool = True, skill_md: Path = SKILL_MD) -> str:
+    key = read_notation_key(skill_md)
+    return build_declaration(read_skill_name(skill_md), key, read_forms(skill_md, key), descriptions)
 
 
 # ── Finding notations ────────────────────────────────────────────────────────
@@ -116,18 +203,32 @@ def find_notations(prompt: str, key: str | None = None) -> list[tuple[str, str]]
 
 # ── Expanded forms ───────────────────────────────────────────────────────────
 
-def instruction_text(notation: str, tag: str) -> str:
+INSTRUCTIONS = ('off', 'link', 'role')
+
+
+def instruction_text(notation: str, tag: str, wording: str = 'link') -> str:
+    """The <instruction> line in one of its wordings: 'link' or 'role'."""
+    if wording == 'role':
+        if tag == 'expanded':
+            return (f"This is the data {notation} in the user's message refers to, already looked up. "
+                    'Your role is to evaluate it: answer from it. There is nothing more to fetch.')
+        return (f"{notation} in the user's message was looked up and could not be resolved. Your role is to "
+                'evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.')
     if tag == 'expanded':
         return f"This is what {notation} in the user's message refers to. Answer from it."
     return f"{notation} in the user's message could not be resolved. Say so; do not guess what it refers to."
 
 
-def build_expanded_form(notation: str, tag: str, text: str, skill: str, instruction: bool = False) -> str:
-    """tag is 'expanded' or 'error'; skill names the skill that produced the block."""
-    lines = [f'<skill-notation skill={quoteattr(skill)}>',
+def build_expanded_form(notation: str, tag: str, text: str, skill: str, instruction: str = 'off',
+                        key: str = DEFAULT_KEY) -> str:
+    """tag is 'expanded' or 'error'; skill names the skill that produced the block, key its notation key;
+    instruction is 'off', 'link' or 'role'."""
+    if instruction not in INSTRUCTIONS:
+        raise ValueError(f'instruction must be one of {", ".join(INSTRUCTIONS)}, not {instruction!r}')
+    lines = [f'<skill-notation skill={quoteattr(skill)} key={quoteattr(key)}>',
              f'  <notation>{escape(notation)}</notation>']
-    if instruction:
-        lines.append(f'  <instruction>{escape(instruction_text(notation, tag))}</instruction>')
+    if instruction != 'off':
+        lines.append(f'  <instruction>{escape(instruction_text(notation, tag, instruction))}</instruction>')
     lines.append(f'  <{tag}>')
     lines += [f'    {line}' for line in escape(text).splitlines()]
     lines += [f'  </{tag}>', '</skill-notation>']
@@ -148,12 +249,13 @@ def resolve(payload: str, backend: Backend | None) -> tuple[str, str]:
         return 'error', e.text()
 
 
-def expand_prompt(prompt: str, backend: Backend | None, *, instruction: bool = False,
+def expand_prompt(prompt: str, backend: Backend | None, *, instruction: str = 'off',
                   key: str | None = None, skill: str | None = None) -> str:
     """Expanded forms for every notation in the prompt, joined by newlines, or '' if none."""
     skill = skill or read_skill_name()
+    key = key or read_notation_key()
     forms = []
     for notation, payload in find_notations(prompt, key):
         tag, text = resolve(payload, backend)
-        forms.append(build_expanded_form(notation, tag, text, skill, instruction))
+        forms.append(build_expanded_form(notation, tag, text, skill, instruction, key))
     return '\n'.join(forms)

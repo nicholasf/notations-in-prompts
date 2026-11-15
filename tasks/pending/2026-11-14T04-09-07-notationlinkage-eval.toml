@@ -88,8 +88,8 @@ done = true
 
 [[sub_tasks]]
 slug = "notationkey-declaration-at-session-start"
-path = "../pending/2026-11-14T23-02-38-notationkey-declaration-at-session-start.toml"
-done = false
+path = "../completed/2026-11-14T23-02-38-notationkey-declaration-at-session-start.toml"
+done = true
 
 [[sub_tasks]]
 slug = "toolcall-attempts-always-fail-and-are-reported-by-motive"

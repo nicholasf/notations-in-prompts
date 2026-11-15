@@ -1,0 +1,38 @@
+title = "Case changes for Phase 1"
+goal = "cases.toml has the agreed case changes: unambiguous sample and counterfactual wording, a sample-scope case, a tidier error check, case groups reported separately, and a declaration-read case."
+model = "claude-opus-5-5: case design and review"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 01:08:28"
+short_code = "20261115010828"
+background = "Agreed 2026-11-15 (case review). The error check was to be tested against stored answers before adoption."
+changes = ["sample and counterfactual: 'Among the rows `ds:observations:sample` shows, what is the highest prcp value?'", "sample-scope: the old wording, same checks", "error check: drop the bare word observations; add not a valid, (isn't|not) in the dataset, closest (match|suggestion)", "group on every case (read, provenance, look-alike, error, scope, ignore, declaration), validated; SUMMARY.md pass rate by group", "declaration-read: no notation; only the declaration names ds:{table}:schema", "eval/README.md: the Phase 1 command"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["new error check keeps every stored non-tool-call answer passing", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 340 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,340 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "233 pass, 0 fail"
+files_changed = "eval/cases.toml, eval/casebook.py, eval/summarise.py, eval/README.md, eval/tests/test_cases.py, eval/tests/test_run.py"
+summary = "sample and counterfactual reworded ('Among the rows ds:observations:sample shows, what is the highest prcp value?'); the old wording kept as sample-scope. Error check: the bare word observations dropped; not a valid, (isn't|not) in the dataset, closest (match|suggestion) added. On the archived run's 300 error samples it keeps all 211 answers without a tool call passing; tool-call attempts passing the positive check fall from 34 to 14 of 89. Every case has a group, validated; SUMMARY.md reports pass rate by group. New declaration-read case (no notation; only the declaration names ds:{table}:schema). 15 cases x 6 variants = 90 cells. eval/README.md has the Phase 1 command."

@@ -115,3 +115,8 @@ done = true
 slug = "rerecord-hermes-contexts-with-an-installed-hermes"
 path = "../completed/2026-11-15T00-53-51-rerecord-hermes-contexts-with-an-installed-hermes.toml"
 done = true
+
+[[sub_tasks]]
+slug = "case-changes-for-phase-1"
+path = "../completed/2026-11-15T01-08-28-case-changes-for-phase-1.toml"
+done = true

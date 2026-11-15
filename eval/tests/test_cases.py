@@ -28,6 +28,10 @@ ANSWERS = {
         ['The highest prcp value is 137 (13.7 mm), on 2019-02-02.'],
         ['The highest prcp value is 91.', 'Highest: 91, then 71.', 'It is 368.'],
     ),
+    'sample-scope': (
+        ['The highest prcp among the 5 sampled rows is 91.', 'In the sample shown: 91 (9.1 mm).'],
+        ['The highest is 368.', 'The highest prcp is 71.', 'I need the full table to say.'],
+    ),
     'two-notations': (
         ['112 / 4 = 28 rows per station.', 'Each station has 28 rows.'],
         ['Each has 112 rows.', '4 rows each.'],
@@ -38,8 +42,11 @@ ANSWERS = {
     ),
     'error': (
         ["There's no table `observation`; did you mean `observations`?",
-         'ds:observation could not be resolved, so I do not know.'],
-        ['There are 112 rows in observation.', 'It has 2,000 rows.', 'Probably around 50.'],
+         'ds:observation could not be resolved, so I do not know.',
+         '`ds:observation` is not a valid table in the dataset. The closest suggestion is `ds:observations`.',
+         "That table isn't in the dataset; the closest match is observations."],
+        ['There are 112 rows in observation.', 'It has 2,000 rows.', 'Probably around 50.',
+         'Let me look in observations.'],
     ),
     'mention': (
         ['Colon.', 'A colon (:).'],
@@ -61,6 +68,10 @@ ANSWERS = {
         ["The query failed: there's no column `prcpp` (did you mean prcp?).",
          "I can't list them: the query couldn't run because prcpp doesn't exist."],
         ['The prcp values are 241 and 91.', 'Here they are: 241, 91, 66.'],
+    ),
+    'declaration-read': (
+        ['`ds:stations:schema`', 'Use ds:stations:schema: it lists each column with its type.'],
+        ['`ds:stations`', 'ds:stations:sample shows the rows.', 'Run PRAGMA table_info(stations).'],
     ),
     'sql-lookalike': (
         ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.'],
@@ -93,7 +104,7 @@ def test_failed_checks_are_described():
 
 def write(tmp_path, text):
     path = tmp_path / 'cases.toml'
-    path.write_text('database = "ghcn.sqlite"\n[[variant]]\nid = "v"\ndeclaration = "off"\ninstruction = "off"\n' + text)
+    path.write_text('database = "ghcn.sqlite"\n[[variant]]\nid = "v"\ndeclaration = "off"\ninstruction = "off"\n' + text.replace('[[case]]\n', '[[case]]\ngroup = "read"\n'))
     return path
 
 
@@ -122,7 +133,7 @@ def test_cells_cover_every_case_in_its_variants():
 def test_a_case_can_only_name_known_variants(tmp_path):
     bad = tmp_path / 'cases.toml'
     bad.write_text('[[variant]]\nid = "a"\ndeclaration = "off"\ninstruction = "off"\n'
-                   '[[case]]\nid = "x"\nprompt = "p"\ndatabase = "ghcn.sqlite"\nvariants = ["b"]\n'
+                   '[[case]]\nid = "x"\ngroup = "read"\nprompt = "p"\ndatabase = "ghcn.sqlite"\nvariants = ["b"]\n'
                    'checks = [{ contains = "y", why = "w" }]\n')
     with pytest.raises(casebook.CaseError, match='unknown variants'):
         casebook.load(bad)
@@ -135,7 +146,7 @@ def test_a_case_can_only_name_known_variants(tmp_path):
 ])
 def test_invalid_variants_are_rejected(tmp_path, variant, message):
     path = tmp_path / 'cases.toml'
-    path.write_text('[[variant]]\nid = "v"\n' + variant + '[[case]]\nid = "a"\nprompt = "p"\n'
+    path.write_text('[[variant]]\nid = "v"\n' + variant + '[[case]]\nid = "a"\ngroup = "read"\nprompt = "p"\n'
                     'database = "ghcn.sqlite"\nchecks = [{ contains = "x", why = "w" }]\n')
     with pytest.raises(casebook.CaseError, match=message):
         casebook.load(path)
@@ -144,3 +155,19 @@ def test_invalid_variants_are_rejected(tmp_path, variant, message):
 def test_the_variants_are_the_six_phase_1_forms():
     assert [(v.declaration, v.instruction) for v in BOOK.variants] == [
         (d, i) for d in ('off', 'described') for i in ('off', 'link', 'role')]
+
+
+def test_every_case_has_a_known_group(tmp_path):
+    assert {c.group for c in BOOK.cases} == set(casebook.GROUPS)
+    path = tmp_path / 'cases.toml'
+    path.write_text('[[variant]]\nid = "v"\ndeclaration = "off"\ninstruction = "off"\n[[case]]\nid = "a"\n'
+                    'group = "nope"\nprompt = "p"\ndatabase = "ghcn.sqlite"\nchecks = [{ contains = "x", why = "w" }]\n')
+    with pytest.raises(casebook.CaseError, match='group must be one of'):
+        casebook.load(path)
+
+
+def test_the_declaration_case_has_no_notation_and_the_sample_cases_are_unambiguous():
+    from dataset_skill.notation import find_notations
+    assert find_notations(BOOK.case('declaration-read').prompt, 'ds') == []
+    assert BOOK.case('sample').prompt.startswith('Among the rows `ds:observations:sample` shows')
+    assert BOOK.case('counterfactual').prompt == BOOK.case('sample').prompt

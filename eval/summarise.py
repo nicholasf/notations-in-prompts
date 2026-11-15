@@ -314,6 +314,22 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     return out + ['</details>', '']
 
 
+def group_table(rs: list[dict], book: casebook.Casebook, variants: list[str], levels: list[str]) -> list[str]:
+    group_of = {c.id: c.group for c in book.cases}
+    out = ['Pass rate by case group (see `eval/cases.toml`): group, then context ↓, variant →', '',
+           '| group | context | ' + ' | '.join(f'`{v}`' for v in variants) + ' |',
+           '|---|---|' + '---|' * len(variants)]
+    for g in casebook.GROUPS:
+        for lvl in levels:
+            cell = [r for r in rs if group_of.get(r['case']) == g and r['context']['level'] == lvl and not r.get('error')]
+            if not cell:
+                continue
+            row = [rate(sum(bool(r['passed']) for r in cell if r['variant'] == v),
+                        sum(1 for r in cell if r['variant'] == v)) for v in variants]
+            out.append(f'| {g} | {LABELS.get(lvl, lvl)} | ' + ' | '.join(row) + ' |')
+    return out + ['']
+
+
 def case_tables(rs: list[dict], cases: list[str], variants: list[str], levels: list[str]) -> list[str]:
     cells: dict = defaultdict(lambda: [0, 0])
     for r in rs:
@@ -357,6 +373,7 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
             out += ['These samples were run against contexts that have since changed (their hash no longer '
                     'matches the committed context), so they are kept apart from current results.', '']
         out += pass_table(rs, variants, levels)
+        out += group_table(rs, book, variants, levels)
         out += failure_table(rs, levels)
         if follow_through:
             out += follow_through_section(rs, levels)

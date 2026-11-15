@@ -1,0 +1,38 @@
+title = "Re-record hermes contexts with an installed Hermes"
+goal = "eval/contexts/hermes/ and eval/tool-failures/hermes.json are recorded through Hermes Agent 0.19.0 installed on the machine, not a scratch venv."
+model = "claude-opus-5-5: recording and review"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 00:53:51"
+short_code = "20261115005351"
+background = "The first hermes recordings ran from a scratch venv put first on PATH, so Hermes's system prompt reported that venv's python3 (3.12.15) in its 'Python toolchain' line. Hermes is now installed with uv tool install (the user approved installing it on this machine); a re-recording differs only in that line (python3=3.14.7, the machine's own)."
+changes = ["re-record all 37 hermes cells and the tool failures"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["every cell re-recorded, checks pass, scan_personal clean", "only the Python toolchain line differs", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 289 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,289 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "223 pass, 0 fail"
+files_changed = "eval/contexts/hermes/*.json (37 re-recorded)"
+summary = "Hermes Agent 0.19.0 installed on this machine (uv tool install). All 37 hermes cells re-recorded through it; each differs from the first recording only in Hermes's 'Python toolchain' system-prompt line (python3=3.14.7, the machine's own, rather than the scratch venv's 3.12.15). Tool-failure wording unchanged."

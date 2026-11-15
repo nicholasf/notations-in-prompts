@@ -31,7 +31,7 @@ def ollama(tmp_path, monkeypatch, contexts):
         models.write_text(f'[runner]\nname = "test"\n[[model]]\nname = "fake"\nprovider = "ollama"\n'
                           f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
         return fake, ['--model', 'fake', '--models-file', str(models), '--cases', 'lookup',
-                      '--variants', 'f2', '-n', '1']
+                      '--variants', 'approach', '-n', '1']
     monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
     yield make, tmp_path / 'results'
     for fake in fakes:

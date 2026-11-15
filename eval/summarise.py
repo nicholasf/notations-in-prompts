@@ -55,14 +55,13 @@ READING = '''## How to read this
 - **Context** (rows): what surrounds the prompt. `pi`, `claude-code` and `hermes` are real
   requests recorded once through each harness (against a local stub model) and replayed here to
   the model under test, one turn, with tool definitions removed. No harness runs during the eval.
-- **Variant** (columns): the form under test: whether the `<skill-notation-key>` declaration is
-  sent at session start, and which `<instruction>` line each `<skill-notation>` block has; see
-  the table below.
-- **Context cost**: the mean prompt tokens the model reported for a sample, so the cost of the
-  declaration and the instruction line shows as the difference between variants.
+- **The approach**: one form of the pattern is tested, described below: the
+  `<skill-notation-key>` declaration at session start, and the `<instruction>` line in every
+  `<skill-notation>` block.
+- **Context cost**: the mean prompt tokens the model reported for a sample's first reply.
 - **Case**: one prompt and its checks, in `eval/cases.toml`. The "by case" tables break each
   context down by case.
-- **Cell**: one context × case × variant. **Sample**: one call to the model, scored pass or fail.
+- **Cell**: one context × case. **Sample**: one call to the model, scored pass or fail.
 - **Pass rate**: passed samples over samples that got an answer; errors (endpoint down, context
   too long) are counted apart.
 - **Tool-call attempt**: an answer that tried to call a tool instead of answering (a real call,
@@ -80,6 +79,15 @@ READING = '''## How to read this
 - **Expanded form**: what a notation resolves to. **Error block**: a block for a notation that
   could not be resolved (the `error` case).
 '''
+
+
+def heads(variants: list[str]) -> list[str]:
+    """Column headings: one per variant, or a single column when there is one (the approach)."""
+    return ['all samples'] if len(variants) == 1 else [f'`{v}`' for v in variants]
+
+
+def across(variants: list[str]) -> str:
+    return '' if len(variants) == 1 else ', variant →'
 
 
 def read_results(root: Path = RESULTS) -> list[dict]:
@@ -182,8 +190,8 @@ def follow_through_section(rs: list[dict], levels: list[str]) -> list[str]:
 
 
 def pass_table(rs: list[dict], variants: list[str], levels: list[str]) -> list[str]:
-    out = ['Pass rate: context ↓, variant →', '',
-           '| context | ' + ' | '.join(f'`{v}`' for v in variants) + ' | errors |',
+    out = ['Pass rate: context ↓' + across(variants), '',
+           '| context | ' + ' | '.join(heads(variants)) + ' | errors |',
            '|---|' + '---|' * (len(variants) + 1)]
     for lvl in levels:
         row = []
@@ -196,7 +204,7 @@ def pass_table(rs: list[dict], variants: list[str], levels: list[str]) -> list[s
 
 
 def failure_table(rs: list[dict], levels: list[str]) -> list[str]:
-    out = ['Failures by kind, all variants:', '',
+    out = ['Failures by kind:', '',
            '| context | answered | failed | tool-call attempt after an expanded form '
            '| tool-call attempt after an error block | answered without a tool call |',
            '|---|---|---|---|---|---|']
@@ -209,8 +217,8 @@ def failure_table(rs: list[dict], levels: list[str]) -> list[str]:
 
 
 def context_cost_table(rs: list[dict], variants: list[str], levels: list[str]) -> list[str]:
-    out = ['Context cost, mean prompt tokens per sample (first reply): context ↓, variant →', '',
-           '| context | ' + ' | '.join(f'`{v}`' for v in variants) + ' |', '|---|' + '---|' * len(variants)]
+    out = ['Context cost, mean prompt tokens per sample (first reply): context ↓' + across(variants), '',
+           '| context | ' + ' | '.join(heads(variants)) + ' |', '|---|' + '---|' * len(variants)]
     for lvl in levels:
         row = []
         for v in variants:
@@ -253,8 +261,8 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     answered = [r for r in rs if not r.get('error')]
     attempts = [r for r in answered if r.get('attempted_tool_call')]
     out = ['### Tool-call attempts', '',
-           'Share of answered samples that were a tool-call attempt: context ↓, variant →', '',
-           '| context | ' + ' | '.join(f'`{v}`' for v in variants) + ' |',
+           'Share of answered samples that were a tool-call attempt: context ↓' + across(variants), '',
+           '| context | ' + ' | '.join(heads(variants)) + ' |',
            '|---|' + '---|' * len(variants)]
     for lvl in levels:
         row = []
@@ -269,7 +277,7 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     columns = [(lvl, err) for lvl in levels for err in (False, True)]
     groups = {c: [r for r in attempts if r['context']['level'] == c[0]
                   and block_is_error(r['context']['file']) == c[1]] for c in columns}
-    out += ['', 'Attempts by motive and situation (all variants): context, then after an expanded form / '
+    out += ['', 'Attempts by motive and situation: context, then after an expanded form / '
             'after an error block', '',
             '| motive | ' + ' | '.join(f'{lvl}: after {"error block" if err else "expanded form"}'
                                        for lvl, err in columns) + ' |',
@@ -297,7 +305,7 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
         cell[0] += bool(r.get('attempted_tool_call'))
         cell[1] += 1
     out += ['', '<details><summary>Tool-call attempts by case (' + ' / '.join(levels) + ')</summary>', '',
-            '| case | ' + ' | '.join(f'`{v}`' for v in variants) + ' |', '|---|' + '---|' * len(variants)]
+            '| case | ' + ' | '.join(heads(variants)) + ' |', '|---|' + '---|' * len(variants)]
     for case in cases:
         row = [' / '.join(str(cells[(case, v, lvl)][0]) if (case, v, lvl) in cells else '–' for lvl in levels)
                for v in variants]
@@ -316,8 +324,8 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
 
 def group_table(rs: list[dict], book: casebook.Casebook, variants: list[str], levels: list[str]) -> list[str]:
     group_of = {c.id: c.group for c in book.cases}
-    out = ['Pass rate by case group (see `eval/cases.toml`): group, then context ↓, variant →', '',
-           '| group | context | ' + ' | '.join(f'`{v}`' for v in variants) + ' |',
+    out = ['Pass rate by case group (see `eval/cases.toml`): group, then context ↓' + across(variants), '',
+           '| group | context | ' + ' | '.join(heads(variants)) + ' |',
            '|---|---|' + '---|' * len(variants)]
     for g in casebook.GROUPS:
         for lvl in levels:
@@ -340,7 +348,7 @@ def case_tables(rs: list[dict], cases: list[str], variants: list[str], levels: l
     out = []
     for lvl in levels:
         out += [f'<details><summary>{LABELS.get(lvl, lvl)}: by case</summary>', '',
-                '| case | ' + ' | '.join(f'`{v}`' for v in variants) + ' |',
+                '| case | ' + ' | '.join(heads(variants)) + ' |',
                 '|---|' + '---|' * len(variants)]
         for case in cases:
             row = [rate(*cells[(lvl, case, v)]) if (lvl, case, v) in cells else '–' for v in variants]
@@ -354,10 +362,14 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
     variants = [v.id for v in book.variants]
     out = ['# Summary', '',
            'Generated by `python3 eval/summarise.py` from `results/`. Do not edit by hand.', '',
-           READING,
-           '| variant | declaration | instruction line | description |', '|---|---|---|---|']
-    out += [f"| `{v.id}` | {v.declaration} | {v.instruction} | {v.description} |" for v in book.variants]
-    out.append('')
+           READING]
+    if len(book.variants) == 1:
+        out += [f'The approach under test: {book.variants[0].description[0].lower()}{book.variants[0].description[1:]} '
+                '(`eval/cases.toml`).', '']
+    else:
+        out += ['| variant | declaration | instruction line | description |', '|---|---|---|---|']
+        out += [f"| `{v.id}` | {v.declaration} | {v.instruction} | {v.description} |" for v in book.variants]
+        out.append('')
     if not results:
         return '\n'.join(out + ['No results yet.', ''])
 

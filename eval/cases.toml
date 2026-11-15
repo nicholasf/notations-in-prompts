@@ -19,50 +19,20 @@
 #   ignore       the block must not be used: the question is about the notation itself
 #   declaration  no notation in the prompt: only the <skill-notation-key> declaration has the answer
 #
-# Each case is run in every variant below, in every context (pi, claude-code, hermes).
+# Each case is run in the approach below, in every context (pi, claude-code, hermes).
 
 database = "ghcn.sqlite"        # in data/, unless a case says otherwise
 
-# The variants are the Phase 1 candidate forms: the <skill-notation-key> declaration at session
-# start (with each form's description) or none, times the <instruction> line in each block: none,
-# link only, or link + evaluator role.
-#   link: "This is what ds:… in the user's message refers to. Answer from it."
-#   role: "This is the data ds:… in the user's message refers to, already looked up. Your role is
-#          to evaluate it: answer from it. There is nothing more to fetch."
+# The approach under test, the one variant: the <skill-notation-key> declaration at session start
+# (each form with its description), and in every block the instruction line that states the link
+# and the evaluator role:
+#   "This is the data ds:… in the user's message refers to, already looked up. Your role is to
+#    evaluate it: answer from it. There is nothing more to fetch."
+# (Other forms are switches in the skill; they are not tested here.)
 
 [[variant]]
-id = "f1"
-description = "The blocks alone"
-declaration = "off"
-instruction = "off"
-
-[[variant]]
-id = "f2"
-description = "The blocks, with the link stated"
-declaration = "off"
-instruction = "link"
-
-[[variant]]
-id = "f3"
-description = "The blocks, with the link and the evaluator role stated"
-declaration = "off"
-instruction = "role"
-
-[[variant]]
-id = "f4"
-description = "The declaration and the blocks"
-declaration = "described"
-instruction = "off"
-
-[[variant]]
-id = "f5"
-description = "The declaration, and the blocks with the link stated"
-declaration = "described"
-instruction = "link"
-
-[[variant]]
-id = "f6"
-description = "The declaration, and the blocks with the link and the evaluator role stated"
+id = "approach"
+description = "The declaration at session start, and the instruction line stating the link and the evaluator role in every block"
 declaration = "described"
 instruction = "role"
 

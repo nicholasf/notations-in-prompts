@@ -47,26 +47,23 @@ See `eval/README.md` for the workflow.
 
 ## Status
 
-Everything is built for Phase 1: the skill, the fixture, 15 cases, and every case recorded in
-every variant through real pi, Claude Code and Hermes Agent (270 contexts). `SUMMARY.md` has no
-results yet.
+Everything is built: the skill, the fixture, 15 cases, and every case recorded through real pi,
+Claude Code and Hermes Agent (45 contexts). `SUMMARY.md` has no results yet.
 
-The pattern under test has three pieces, and nothing else about the skill is in the context:
+One approach is tested, the one with the best chance of success, so that it can be proven
+rather than compared with variations of itself. It has three pieces, and nothing else about the
+skill is in the context:
 
-1. the notation, in the user's message;
-2. its `<skill-notation skill="dataset" key="ds">` block from the prompt hook: the expanded form
-   (or an error), optionally with an `<instruction>` line;
-3. optionally, a `<skill-notation-key>` declaration of the key and its forms from the
-   session-start hook, once, generated from the `SKILL.md` front matter.
+1. once at session start, a `<skill-notation-key>` declaration of the notation key and its forms,
+   each with a description, generated from the `SKILL.md` front matter;
+2. the notation, in the user's message;
+3. its `<skill-notation skill="dataset" key="ds">` block from the prompt hook: the expanded form
+   (or an error), with an instruction line that states the link and the evaluator role: "This
+   is the data ds:… in the user's message refers to, already looked up. Your role is to evaluate
+   it: answer from it. There is nothing more to fetch."
 
-**Phase 1** chooses one exact form of that pattern. The six candidates (`f1`–`f6` in
-`eval/cases.toml`) are the declaration absent or present, times the instruction line absent,
-stating the link ("This is what ds:… in the user's message refers to. Answer from it."), or
-stating the link and an evaluator role ("…already looked up. Your role is to evaluate it: answer
-from it. There is nothing more to fetch."). Each is run on the seven cases that separate them
-best, in all three contexts, 20 samples each (2,520). The form is judged on tool-call rate first
-(a tool-call attempt always fails, and lowering their rate is a goal in itself), then pass rate,
-then context cost. **Phase 2** runs every case in the chosen form, then multi-turn sessions.
+A tool-call attempt always fails, and lowering their rate is a goal in itself; `SUMMARY.md`
+reports them by motive. Next: every case in a single turn, then multi-turn sessions.
 
 The first test run (`qwen3.8-27b`, 14 November 2026, 2,700 samples, an earlier form with a
 session-start hint) is archived in `archive/2026-11-14-first-run/`. Every failure there was a

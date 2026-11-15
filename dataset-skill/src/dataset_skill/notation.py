@@ -1,26 +1,27 @@
 """Finding ds notations in a prompt and building their expanded forms.
 
-A notation is the key (`ds`, from SKILL.md front matter) followed by one or more `:identifier`
-segments, where an identifier is [A-Za-z_][A-Za-z0-9_]*:
+A notation is the key (`ds`, from SKILL.md front matter) followed by an `:identifier` segment,
+where an identifier is [A-Za-z_][A-Za-z0-9_]*, then any number of segments that are identifiers
+or numbers (a number is a parameter, such as a count):
 
-    ds:sales   ds:sales:schema   ds:sales:sample
+    ds:sales   ds:sales:schema   ds:sales:first   ds:sales:first:10
 
 It starts at the start of the prompt, after whitespace, or after an opening delimiter
 (` ( [ { " '), so `ids:x` is not one but `ds:x` in backticks is. It ends at the first
 character that cannot continue an identifier, so closing backticks and sentence punctuation
 are never part of it. Every segment is captured (`ds:a:b:c` is resolved, and fails, as typed
 rather than being cut short). A hyphen or a non-ASCII letter straight after a segment, or a
-colon followed by a digit, letter or hyphen that cannot start a segment, means it is not a
-notation. A bare `ds` is not one.
+colon followed by a letter or hyphen that cannot start a segment, means it is not a
+notation; so does a number as the first segment (`ds:10`). A bare `ds` is not one.
 
-A backslash straight before the key escapes it: `\\ds:sales:sample` is a mention of the notation,
+A backslash straight before the key escapes it: `\\ds:sales:first` is a mention of the notation,
 not a use, so the hook leaves it alone (no block, no error). That is how a prompt talks about a
 concrete notation, for example in documentation. A notation written with brace placeholders
 is never one either: `ds:{table}` because `{` cannot start a segment, and ds:sql`{select}`
 because a lone placeholder in the backticks documents the form rather than giving a query. The hook cannot remove the
 backslash from the user's message, so the model sees it as typed.
 
-`ds:sql` is the one notation with a parameter: a SELECT in backticks straight after it,
+`ds:sql` takes its parameter differently: a SELECT in backticks straight after it,
 
     ds:sql`SELECT shop, amount FROM sales WHERE shop = 'AAA'`
 
@@ -75,6 +76,7 @@ DEFAULT_KEY = 'ds'
 DEFAULT_SKILL_NAME = 'dataset'
 
 SEGMENT = r'[A-Za-z_][A-Za-z0-9_]*'
+PARAMETER = r'[0-9]+'   # a later segment may be a number
 SQL = 'sql'
 SQL_USAGE = ('ds:sql needs a SELECT in backticks straight after it, for example '
              "ds:sql`SELECT * FROM sales LIMIT 3`.")
@@ -180,7 +182,7 @@ def notation_pattern(key: str) -> re.Pattern[str]:
     before = r'(?<!' + re.escape(ESCAPE) + r')(?<![^\s' + re.escape(OPENING) + r'])'
     after = r'(?![\w-])(?!:[\w-])'   # \w is Unicode: `ds:café` is not cut to `ds:caf`
     after += r'(?!`\{[A-Za-z_]\w*\}`)'   # ds:sql`{select}`: a documented form
-    return re.compile(before + re.escape(key) + r'((?::' + SEGMENT + r')+)' + after)
+    return re.compile(before + re.escape(key) + r'(:' + SEGMENT + r'(?::(?:' + SEGMENT + '|' + PARAMETER + r'))*)' + after)
 
 
 def sql_pattern(key: str) -> re.Pattern[str]:

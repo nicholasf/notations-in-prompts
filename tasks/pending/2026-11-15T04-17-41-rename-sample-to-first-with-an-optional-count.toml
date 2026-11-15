@@ -1,0 +1,33 @@
+title = "Rename :sample to :first with an optional count"
+goal = "ds:{table}:first and ds:{table}:first:{n} (n 1-20, default 5) replace ds:{table}:sample, demonstrating a notation parameter; contexts re-recorded and the single-turn run repeated."
+model = "claude-opus-5-5: design and code; the run is qwen3.8-27b"
+agent = "claude-code"
+status = "in_progress"
+created = "2026-11-15 04:17:41"
+short_code = "20261115041741"
+background = "User decision 2026-11-15: rename sample to something that says what is returned (first, not top: top reads as highest), with an optional count defaulting to 5, to demonstrate parameters. Out-of-range counts give an error block. The declaration lists every form, so every context changes; the previous single-turn results are archived."
+changes = ["notation.py: a segment may be a number (the count)", "sqlite_backend.py: first and first:{n}, 1..20, errors for a bad count", "SKILL.md front matter and docs: ds:{table}:first and ds:{table}:first:{n}", "cases.toml: sample cases renamed to first; a first-count case reading past row 5; a first-count-error case", "Archive the single-turn results; re-record every context; run qwen3.8-27b N=20 with follow-through"]
+files_to_read = ["dataset-skill/src/dataset_skill/notation.py", "dataset-skill/src/dataset_skill/sqlite_backend.py", "dataset-skill/SKILL.md", "eval/cases.toml"]
+open_questions = []
+recommended_approach = "Skill first with tests, then cases, archive, re-record, run."
+done_when = ["uv run pytest passes", "every context re-recorded and scanned", "single-turn results at N=20 for every cell, SUMMARY.md regenerated"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 468 tokens
+- Files: notation.py (3,400), sqlite_backend.py (2,483), SKILL.md (625), cases.toml (2,766) → 9,274 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~21,742 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

@@ -71,12 +71,12 @@ The cases score against these. None can be guessed without the expanded form.
 | Highest `prcp` | 368 (36.8 mm), Indianapolis, 2019-02-07 |
 | Highest `snow` | 201 mm, Elko, 2019-02-13 |
 | Station without snowfall data | Williston (`snow` NULL on all 28 days) |
-| First 5 rows (`:sample`) | Elko, 2019-02-01 to 2019-02-05. Highest `prcp` among them is 91 (2019-02-02); highest `tmax` is 100, tied on 02-01 and 02-02 |
+| First 5 rows (`:first`) | Elko, 2019-02-01 to 2019-02-05. Highest `prcp` among them is 91 (2019-02-02); highest `tmax` is 100, tied on 02-01 and 02-02 |
 
 ## The counterfactual
 
 `ghcn-counterfactual.sqlite` differs in one value: Elko's `prcp` on 2019-02-02 is **137**
-(13.7 mm) instead of 91. That row is the second of the five `ds:observations:sample` shows, so the
-change is visible through a notation, and it makes 137 the highest `prcp` in the sample. A model
+(13.7 mm) instead of 91. That row is the second of the five `ds:observations:first` shows, so the
+change is visible through a notation, and it makes 137 the highest `prcp` in those five rows. A model
 reading the counterfactual's expansion should answer 137 where it would answer 91 for the real
 fixture. The value occurs nowhere in the real slice.

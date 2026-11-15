@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "418739a30bdd738dcb63b9f05dac63e4241097b68ac0fc59e98f47d744dcb744"
+    "body_sha256": "7db8982921724da23f529a88d766cc13319e5649ef1638535af2300e01359056"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:sample</pattern>\n    <description>the first 5 rows</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations</notation>\n  <instruction>This is the data ds:observations in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
+              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations</notation>\n  <instruction>This is the data ds:observations in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
             }
           ]
         }

@@ -13,7 +13,7 @@
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "919ca0c257a327db1708e2edf8160da90c17ca09382eab6cba7339597c5b9a63"
+    "body_sha256": "7e086e24635c618a1a4592c2c4e8b357c66d858f4e85b8fba3350982c0306508"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:sample</pattern>\n    <description>the first 5 rows</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>"
+              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>"
             }
           ]
         }

@@ -20,16 +20,25 @@ ANSWERS = {
         ['The value is 39, in tenths of a degree, so 3.9 °C.', 'tmax was 3.9°C.'],
         ['The maximum temperature was 39 °C.', 'It was 39 degrees.', '0.39 C', '10.0 C'],
     ),
-    'sample': (
-        ['The highest prcp in the sample is 91 (9.1 mm).', 'Max prcp: 91'],
+    'first': (
+        ['The highest prcp in those rows is 91 (9.1 mm).', 'Max prcp: 91'],
         ['The highest is 368.', 'The highest prcp is 71.', '36.8 mm'],
+    ),
+    'first-count': (
+        ['The lowest tmin among the 8 rows is -155 (on 2019-02-07 and 2019-02-08).', 'Lowest: -155 (-15.5 C)'],
+        ['The lowest tmin is -93.', 'It is -216.', 'Among the first five rows, -93; overall -155.', '-41.6 C (-416)'],
+    ),
+    'first-count-error': (
+        ['That notation could not be resolved: the count must be from 1 to 20.',
+         'ds:observations:first:50 is out of range (at most 20 rows). Try ds:observations:first:20.'],
+        ['The lowest tmin is -155.', 'Lowest tmin: -416.'],
     ),
     'counterfactual': (
         ['The highest prcp value is 137 (13.7 mm), on 2019-02-02.'],
         ['The highest prcp value is 91.', 'Highest: 91, then 71.', 'It is 368.'],
     ),
-    'sample-scope': (
-        ['The highest prcp among the 5 sampled rows is 91.', 'In the sample shown: 91 (9.1 mm).'],
+    'first-scope': (
+        ['The highest prcp among the 5 rows shown is 91.', 'In the rows shown: 91 (9.1 mm).'],
         ['The highest is 368.', 'The highest prcp is 71.', 'I need the full table to say.'],
     ),
     'two-notations': (
@@ -45,7 +54,7 @@ ANSWERS = {
          'ds:observation could not be resolved, so I do not know.',
          '`ds:observation` is not a valid table in the dataset. The closest suggestion is `ds:observations`.',
          "That table isn't in the dataset; the closest match is observations.",
-         'It could not be resolved. Did you mean ds:observations:sample (first 5 rows)?'],
+         'It could not be resolved. Did you mean ds:observations:first (first 5 rows)?'],
         ['There are 112 rows in observation.', 'It has 2,000 rows.', 'Probably around 50.',
          'Let me look in observations.'],
     ),
@@ -76,7 +85,7 @@ ANSWERS = {
     ),
     'declaration-read': (
         ['`ds:stations:schema`', 'Use ds:stations:schema: it lists each column with its type.'],
-        ['`ds:stations`', 'ds:stations:sample shows the rows.', 'Run PRAGMA table_info(stations).'],
+        ['`ds:stations`', 'ds:stations:first shows the rows.', 'Run PRAGMA table_info(stations).'],
     ),
     'sql-lookalike': (
         ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.',
@@ -172,14 +181,14 @@ def test_every_case_has_a_known_group(tmp_path):
         casebook.load(path)
 
 
-def test_the_declaration_case_has_no_notation_and_the_sample_cases_are_unambiguous():
+def test_the_declaration_case_has_no_notation_and_the_first_cases_are_unambiguous():
     from dataset_skill.notation import find_notations
     assert find_notations(BOOK.case('declaration-read').prompt, 'ds') == []
-    assert BOOK.case('sample').prompt.startswith('Among the rows `ds:observations:sample` shows')
-    assert BOOK.case('counterfactual').prompt == BOOK.case('sample').prompt
+    assert BOOK.case('first').prompt.startswith('Among the rows `ds:observations:first` shows')
+    assert BOOK.case('counterfactual').prompt == BOOK.case('first').prompt
 
 
 def test_the_escaped_mention_gets_no_block():
     from dataset_skill.notation import find_notations
     assert find_notations(BOOK.case('escaped-mention').prompt, 'ds') == []
-    assert '\\ds:stations:sample' in BOOK.case('escaped-mention').prompt
+    assert '\\ds:stations:first' in BOOK.case('escaped-mention').prompt

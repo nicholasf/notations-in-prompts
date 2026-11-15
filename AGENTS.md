@@ -5,7 +5,7 @@ Notes for agents working in this repository. The plan and working rules are in `
 ## Writing placeholders in notation forms
 
 Write a placeholder in a notation form with braces: `ds:{table}`, `ds:{table}:schema`,
-`ds:{table}:sample`, ``ds:sql`{select}` ``. Never with angle brackets (`ds:<table>`).
+`ds:{table}:first`, `ds:{table}:first:{n}`, ``ds:sql`{select}` ``. Never with angle brackets (`ds:<table>`).
 
 Angle brackets are the usual documentation convention for a placeholder, but this project puts
 notations inside XML (`<skill-notation>` blocks), where `<table>` reads as a tag and has to be
@@ -13,7 +13,7 @@ escaped as `&lt;table&gt;`. Braces mean nothing to XML, so a form reads the same
 SKILL.md, in hook output and inside a block.
 
 To write a concrete notation that must not be resolved (an example in a prompt, a mention), escape
-it with a backslash: `\ds:observations:sample`. Placeholder forms never resolve, so they need no
+it with a backslash: `\ds:observations:first`. Placeholder forms never resolve, so they need no
 escape.
 
 This applies everywhere a notation form is written: SKILL.md, READMEs, docstrings, hook and

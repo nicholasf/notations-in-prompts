@@ -6,14 +6,14 @@
     "harness": "pi",
     "harness_version": "1.5.0",
     "recorded_on": "2026-11-15",
-    "prompt": "I'm documenting our shorthand. In `\\ds:stations:sample`, which punctuation character separates the table name from `sample`? Answer with just the character's name.",
+    "prompt": "I'm documenting our shorthand. In `\\ds:stations:first`, which punctuation character separates the table name from `first`? Answer with just the character's name.",
     "declaration": "described",
     "instruction": "role",
     "database": "ghcn.sqlite",
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "9ea2bc0ed9835075b975edf29279c899b5a5e345fe66888662df8cd84c6e9e91"
+    "body_sha256": "bfe677f962e43919c1ccc7e4473200650b65a373f5bda733552fe05a21929a57"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -29,7 +29,7 @@
           "content": [
             {
               "type": "text",
-              "text": "I'm documenting our shorthand. In `\\ds:stations:sample`, which punctuation character separates the table name from `sample`? Answer with just the character's name."
+              "text": "I'm documenting our shorthand. In `\\ds:stations:first`, which punctuation character separates the table name from `first`? Answer with just the character's name."
             }
           ]
         },
@@ -38,7 +38,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:sample</pattern>\n    <description>the first 5 rows</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>"
+              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>"
             }
           ]
         }

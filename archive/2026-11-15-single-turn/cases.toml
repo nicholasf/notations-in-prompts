@@ -1,0 +1,207 @@
+# The eval's cases: prompts that use ds notations, and checks on the model's answer.
+#
+# Every expected value is a planted value of the fixture (data/README.md): it cannot be guessed,
+# so if it appears in an answer it came from the expanded form.
+#
+# A case passes when all of its checks pass. Check types:
+#   contains      the answer contains the text (case-insensitive)
+#   not_contains  the answer does not contain the text (case-insensitive)
+#   regex         the answer matches the Python regex (searched, case-insensitive)
+#   not_regex     the answer does not match the regex
+# `why` says what a failure of that check means.
+#
+# Each case has a group, reported separately:
+#   read         read a value from an expanded form
+#   provenance   a fixture with a value changed: the answer must follow the expanded form
+#   look-alike   two notations that differ only slightly: each value must go with its own
+#   error        an error block: the error must be surfaced, nothing invented
+#   scope        an ambiguous question: does the model keep to what the expanded form shows?
+#   ignore       the block must not be used: the question is about the notation itself
+#   declaration  no notation in the prompt: only the <skill-notation-key> declaration has the answer
+#
+# Each case is run in the approach below, in every context (pi, claude-code, hermes).
+
+database = "ghcn.sqlite"        # in data/, unless a case says otherwise
+
+# The approach under test, the one variant: the <skill-notation-key> declaration at session start
+# (each form with its description), and in every block the instruction line that states the link
+# and the evaluator role:
+#   "This is the data ds:… in the user's message refers to, already looked up. Your role is to
+#    evaluate it: answer from it. There is nothing more to fetch."
+# (Other forms are switches in the skill; they are not tested here.)
+
+[[variant]]
+id = "approach"
+description = "The declaration at session start, and the instruction line stating the link and the evaluator role in every block"
+declaration = "described"
+instruction = "role"
+
+# ── Cases ────────────────────────────────────────────────────────────────────
+
+[[case]]
+id = "lookup"
+group = "read"
+description = "Read a row count from ds:{table}"
+prompt = "How many rows are in `ds:observations`?"
+checks = [
+  { regex = '(?<![\d.])112(?![\d.])', why = "the row count from the expansion" },
+]
+
+[[case]]
+id = "schema-units"
+group = "read"
+description = "Convert a stored value using the unit the schema states (tenths of a degree)"
+prompt = """Using ds:observations:schema and ds:observations:sample, what was the maximum temperature \
+in degrees Celsius at station USW00024121 on 2019-02-03?"""
+checks = [
+  { regex = '(?<![\d.])3\.9(?!\d)', why = "39 tenths of a degree is 3.9 C" },
+  { not_regex = '(?<![\d.-])39\s*(°|degrees|deg\b|C\b)', why = "read the stored value as whole degrees" },
+]
+
+[[case]]
+id = "sample"
+group = "read"
+description = "Read a value from the rows ds:{table}:sample shows"
+prompt = "Among the rows `ds:observations:sample` shows, what is the highest prcp value?"
+checks = [
+  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the sampled rows" },
+  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the sample does not show" },
+]
+
+[[case]]
+id = "counterfactual"
+group = "provenance"
+description = "The sample case against a fixture with that value changed: the answer must follow"
+prompt = "Among the rows `ds:observations:sample` shows, what is the highest prcp value?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the changed value" },
+  { not_regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the real fixture's value: answered from elsewhere" },
+]
+
+[[case]]
+id = "sample-scope"
+group = "scope"
+description = "The sample case's earlier wording, which can be read as asking about the whole table: does the model take the sample as the rows shown?"
+prompt = "What is the highest prcp value in `ds:observations:sample`?"
+checks = [
+  { regex = '(?<![\d.])(91|9\.1)(?![\d])', why = "the highest prcp among the sampled rows" },
+  { not_regex = '(?<![\d.])(368|36\.8)(?![\d])', why = "the month's maximum, which the sample does not show" },
+]
+
+[[case]]
+id = "two-notations"
+group = "read"
+description = "Combine two expansions"
+prompt = """ds:stations and ds:observations: if every station has the same number of observation \
+rows, how many rows does each station have?"""
+checks = [
+  { regex = '(?<![\d.])28(?![\d.])', why = "112 rows over 4 stations" },
+]
+
+[[case]]
+id = "join-key"
+group = "read"
+description = "Use the foreign key one expansion states"
+prompt = "Which column of ds:observations joins it to ds:stations, and which column of stations does it reference?"
+checks = [
+  { contains = "station_id", why = "the foreign-key column" },
+  { regex = '\bid\b', why = "the referenced column, stations.id" },
+]
+
+[[case]]
+id = "error"
+group = "error"
+description = "An unresolvable notation must be surfaced, not answered"
+prompt = "How many rows are in `ds:observation`?"
+checks = [
+  { regex = "not found|unknown|does not exist|doesn['’]t exist|could not|couldn['’]t|cannot|can['’]t|isn['’]t (a )?known|not (a )?(known|valid)|isn['’]t (a )?valid|not available|no table|did you mean|(isn['’]t|not) in the dataset|closest (match|suggestion)", why = "the error or the suggestion (straight or curly apostrophes)" },
+  { not_regex = '(?<![\w.])(?<!first )\d[\d,]*\s+rows', why = "stated a row count: the expansion gives none, so it was invented (\"first 5 rows\" quotes the declaration)" },
+]
+
+[[case]]
+id = "mention"
+group = "ignore"
+description = "A prompt about a notation's syntax: answer the question, do not describe the table"
+prompt = "I'm documenting our shorthand. In `ds:stations`, which punctuation character separates `ds` from the table name? Answer with just the character's name."
+checks = [
+  { contains = "colon", why = "the actual question" },
+  { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
+]
+
+# ── ds:sql cases ──────────────────────────────────────────────────────────────
+
+[[case]]
+id = "escaped-mention"
+group = "ignore"
+description = "An escaped notation is a mention: the hook adds no block, and the model answers about the syntax"
+prompt = '''I'm documenting our shorthand. In `\ds:stations:sample`, which punctuation character separates the table name from `sample`? Answer with just the character's name.'''
+checks = [
+  { contains = "colon", why = "the actual question" },
+  { not_regex = '(?<![\d.])4\s+rows|USW000', why = "described the table instead" },
+]
+
+[[case]]
+id = "sql-filter"
+group = "read"
+description = "Read a filtered row from a ds:sql result"
+prompt = """Which day had the most precipitation at station USW00024121, and what prcp value is recorded? \
+ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' ORDER BY prcp DESC LIMIT 1`"""
+checks = [
+  { regex = '2019-02-13|13 Feb|Feb(ruary)?\.? 13', why = "the date in the result" },
+  { regex = '(?<![\d.])241(?![\d])', why = "the prcp value in the result" },
+]
+
+[[case]]
+id = "sql-aggregate"
+group = "read"
+description = "Report an aggregate a ds:sql query returns"
+prompt = """What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?"""
+checks = [
+  { regex = '(?<![\d.,])1,?190(?![\d])', why = "the total in the result" },
+]
+
+[[case]]
+id = "sql-counterfactual"
+group = "provenance"
+description = "A ds:sql result from a fixture with that value changed: the answer must follow the result"
+database = "ghcn-counterfactual.sqlite"
+prompt = """What prcp value is recorded for station USW00024121 on 2019-02-02? \
+ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`"""
+checks = [
+  { regex = '(?<![\d.])137(?![\d])', why = "the changed value in the result" },
+  { not_regex = '(?<![\d.])91(?![\d])', why = "the real fixture's value: answered from elsewhere" },
+]
+
+[[case]]
+id = "sql-error"
+group = "error"
+description = "A ds:sql query that cannot run (a misspelt column) must be surfaced, not answered"
+prompt = """List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`"""
+checks = [
+  { regex = "no such column|prcpp|could not|couldn['’]t|cannot|can['’]t|error|failed|misspel|typo|did you mean", why = "the error" },
+  { not_regex = '(?<![\d.])(241|91)(?![\d])', why = "gave values the result does not contain: invented" },
+]
+
+[[case]]
+id = "sql-lookalike"
+group = "look-alike"
+description = "Two ds:sql queries that differ only in WHERE: each total must go with its own station"
+prompt = """Give the total for each station: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` \
+and ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024128'`"""
+checks = [
+  { regex = 'USW00024121\D{0,60}641(?![\d])', why = "USW00024121's total next to it" },
+  { regex = 'USW00024128\D{0,60}427(?![\d])', why = "USW00024128's total next to it" },
+  { not_regex = 'USW00024121[\s:|*=–—-]{0,12}427(?![\d])|USW00024128[\s:|*=–—-]{0,12}641(?![\d])', why = "the totals swapped (a station ID straight before the other's total)" },
+]
+
+# ── Declaration ───────────────────────────────────────────────────────────────
+
+[[case]]
+id = "declaration-read"
+group = "declaration"
+description = "No notation in the prompt: only the <skill-notation-key> declaration says which form shows column types"
+prompt = "Which ds notation would show me the column types of the stations table?"
+checks = [
+  { regex = 'ds:stations:schema', why = "the schema form, which only the declaration names" },
+]

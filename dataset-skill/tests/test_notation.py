@@ -1,7 +1,10 @@
 import pytest
 
-from dataset_skill.notation import (build_expanded_form, expand_prompt, find_notations,
-                                    read_notation_key, read_skill_name)
+import xml.etree.ElementTree as ET
+
+from dataset_skill.notation import (build_declaration, build_expanded_form, declaration, expand_prompt,
+                                    find_notations, instruction_text, read_forms, read_notation_key,
+                                    read_skill_name)
 
 
 def notations(prompt):
@@ -69,9 +72,9 @@ def test_case_of_the_payload_is_kept_as_typed():
 
 # ── Expanded forms ───────────────────────────────────────────────────────────
 
-def test_expanded_form_matches_topology_format():
+def test_expanded_form_format():
     assert build_expanded_form('ds:sales', 'expanded', 'line one\nline <two>', 'dataset') == (
-        '<skill-notation skill="dataset">\n'
+        '<skill-notation skill="dataset" key="ds">\n'
         '  <notation>ds:sales</notation>\n'
         '  <expanded>\n'
         '    line one\n'
@@ -81,11 +84,11 @@ def test_expanded_form_matches_topology_format():
 
 
 def test_instruction_element_comes_before_the_content():
-    form = build_expanded_form('ds:sales', 'expanded', 'text', 'dataset', instruction=True)
+    form = build_expanded_form('ds:sales', 'expanded', 'text', 'dataset', instruction='link')
     assert form.splitlines()[2] == (
         "  <instruction>This is what ds:sales in the user's message refers to. "
         "Answer from it.</instruction>")
-    error = build_expanded_form('ds:sale', 'error', 'text', 'dataset', instruction=True)
+    error = build_expanded_form('ds:sale', 'error', 'text', 'dataset', instruction='link')
     assert error.splitlines()[2] == (
         "  <instruction>ds:sale in the user's message could not be resolved. "
         "Say so; do not guess what it refers to.</instruction>")
@@ -150,3 +153,68 @@ def test_sql_expands_to_rows_and_bad_sql_to_an_error(backend):
     usage = expand_prompt("what is ds:sql?", backend, skill='dataset')
     assert '<error>' in usage and 'SELECT in backticks' in usage
     assert '<error>' in expand_prompt("ds:sql:sales", backend, skill='dataset')
+
+
+def test_role_wording_says_the_data_is_looked_up_and_nothing_is_left_to_fetch():
+    assert instruction_text('ds:sales', 'expanded', 'role') == (
+        "This is the data ds:sales in the user's message refers to, already looked up. "
+        'Your role is to evaluate it: answer from it. There is nothing more to fetch.')
+    assert 'could not be resolved' in instruction_text('ds:sale', 'error', 'role')
+    with pytest.raises(ValueError):
+        build_expanded_form('ds:sales', 'expanded', 'text', 'dataset', instruction='loud')
+
+
+def test_block_carries_the_key_it_was_found_with(backend):
+    out = expand_prompt('x:sales', backend, key='x')
+    assert out.startswith('<skill-notation skill="dataset" key="x">')
+
+
+# ── Declaration ──────────────────────────────────────────────────────────────
+
+def test_forms_come_from_skill_md_front_matter():
+    patterns = [p for p, _ in read_forms()]
+    assert patterns == ['ds:{table}', 'ds:{table}:schema', 'ds:{table}:sample', 'ds:sql`{select}`']
+    assert all(d for _, d in read_forms())
+
+
+def test_declaration_is_well_formed_and_parses_back():
+    root = ET.fromstring(declaration())
+    assert root.tag == 'skill-notation-key' and root.attrib == {'skill': 'dataset', 'key': 'ds'}
+    assert [f.findtext('pattern') for f in root.findall('form')] == [p for p, _ in read_forms()]
+    assert [f.findtext('description') for f in root.findall('form')] == [d for _, d in read_forms()]
+    assert ET.fromstring(declaration(descriptions=False)).find('form/description') is None
+
+
+def test_front_matter_forms_optional_and_multiline_descriptions(tmp_path):
+    skill_md = tmp_path / 'SKILL.md'
+    skill_md.write_text("""---
+name: things
+description: x
+metadata:
+  notation-key: "th"
+  author: "someone"
+  "th:{name}": "one line, with <angle> & ampersand"
+  "th:{name}:all": ""
+  'th:{name}:notes': |
+    first line
+      indented line
+
+    after a blank line
+  "other:{x}": "not this key's"
+---
+body
+""")
+    forms = read_forms(skill_md)
+    assert forms == [('th:{name}', 'one line, with <angle> & ampersand'), ('th:{name}:all', ''),
+                     ('th:{name}:notes', 'first line\n  indented line\n\nafter a blank line')]
+    text = declaration(skill_md=skill_md)
+    root = ET.fromstring(text)
+    assert root.attrib == {'skill': 'things', 'key': 'th'}
+    described = [f.findtext('description') for f in root.findall('form')]
+    assert described[0] == 'one line, with <angle> & ampersand' and described[1] is None
+    assert [line.strip() for line in described[2].strip().splitlines()] == [
+        'first line', 'indented line', '', 'after a blank line']
+
+
+def test_no_forms_no_declaration():
+    assert build_declaration('dataset', 'ds', []) == ''

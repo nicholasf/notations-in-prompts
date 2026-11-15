@@ -21,7 +21,7 @@ def scripted(*replies):
 
 
 @pytest.fixture
-def ollama(tmp_path, monkeypatch):
+def ollama(tmp_path, monkeypatch, contexts):
     fakes = []
 
     def make(*replies):
@@ -31,7 +31,7 @@ def ollama(tmp_path, monkeypatch):
         models.write_text(f'[runner]\nname = "test"\n[[model]]\nname = "fake"\nprovider = "ollama"\n'
                           f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
         return fake, ['--model', 'fake', '--models-file', str(models), '--cases', 'lookup',
-                      '--variants', 'instruction', '-n', '1']
+                      '--variants', 'f2', '-n', '1']
     monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
     yield make, tmp_path / 'results'
     for fake in fakes:
@@ -89,10 +89,11 @@ def test_follow_through_samples_are_kept_apart_from_single_reply_samples(ollama)
     assert len(fake.requests) == 2
 
 
-def test_a_level_without_recorded_tool_failures_is_refused(ollama, capsys):
+def test_a_level_without_recorded_tool_failures_is_refused(ollama, capsys, monkeypatch, tmp_path):
     make, _ = ollama
     _, argv = make('There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'bare', '--follow-through']) == 1
+    monkeypatch.setattr(run, 'TOOL_FAILURES', tmp_path / 'none')
+    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 1
     assert '--tool-failures' in capsys.readouterr().err
 
 

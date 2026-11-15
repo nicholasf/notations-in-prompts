@@ -2,7 +2,7 @@
 """
 run.py — replay recorded contexts against real models, score the answers, keep every sample.
 
-    python3 eval/run.py --model <name> [--model ...] [--contexts bare,pi,claude-code,hermes]
+    python3 eval/run.py --model <name> [--model ...] [--contexts pi,claude-code,hermes]
                         [--cases a,b] [--variants a,b] [-n 20] [--tools] [--follow-through]
                         [--max-requests N] [--dry-run]
 
@@ -59,7 +59,7 @@ RESULTS = REPO / 'results'
 MODELS = REPO / 'models.toml'
 TOOL_FAILURES = EVAL / 'tool-failures'
 MAX_STEPS = 5
-LEVELS = ('bare', 'pi', 'claude-code', 'hermes')
+LEVELS = ('pi', 'claude-code', 'hermes')
 CHARS_PER_TOKEN_LOWER_BOUND = 3      # for refusing contexts that cannot fit; real ratios are higher
 PAID_PROVIDERS = {'anthropic'}
 TIMEOUT = 900
@@ -144,14 +144,19 @@ def request_format(request: dict) -> str:
     raise RunError(f'cannot tell the format of a request to {path!r}')
 
 
+def shown(path: Path) -> str:
+    """A path relative to the repository when it is inside it (always, outside the tests)."""
+    return str(path.relative_to(REPO)) if path.is_relative_to(REPO) else str(path)
+
+
 def load_context(level: str, path: Path) -> Context:
     data = json.loads(path.read_text())
     prov, request = data['provenance'], data['request']
     for key in ('case', 'variant', 'body_sha256'):
         if key not in prov:
-            raise RunError(f'{path.relative_to(REPO)}: provenance has no {key}')
+            raise RunError(f'{shown(path)}: provenance has no {key}')
     if body_sha256(request['body']) != prov['body_sha256']:
-        raise RunError(f'{path.relative_to(REPO)}: body does not match its recorded hash (edited?)')
+        raise RunError(f'{shown(path)}: body does not match its recorded hash (edited?)')
     return Context(level, path, prov['case'], prov['variant'], request_format(request), request['body'], prov)
 
 
@@ -376,7 +381,7 @@ def done_counts(path: Path) -> dict[tuple, int]:
 def load_tool_failures(level: str) -> dict:
     path = TOOL_FAILURES / f'{level}.json'
     if not path.is_file():
-        raise RunError(f'no {path.relative_to(REPO)}: run record.py --harness {level} --tool-failures')
+        raise RunError(f'no {shown(path)}: run record.py --harness {level} --tool-failures')
     return json.loads(path.read_text())
 
 
@@ -407,7 +412,7 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         'runner': runner,
         'model': model.identity(),
         'settings': model.settings(seed=sample),
-        'context': {'level': context.level, 'file': str(context.path.relative_to(REPO)),
+        'context': {'level': context.level, 'file': shown(context.path),
                     'body_sha256': context.body_sha256,
                     'database_content_sha256': context.provenance.get('database_content_sha256', '')},
         'case': context.case,

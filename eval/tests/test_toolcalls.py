@@ -77,11 +77,11 @@ def test_rescore_marks_and_fails_tool_call_attempts():
     assert new['failed_checks'] == [TOOL_CALL_FAILURE]
 
 
-def test_summary_reports_tool_call_attempts_by_motive_and_situation():
+def test_summary_reports_tool_call_attempts_by_motive_and_situation(contexts):
     base = {'run_id': 'r', 'runner': 'local', 'model': {'name': 'm', 'digest': 'd' * 64}, 'tools': False,
-            'error': None, 'sample': 0, 'duration_s': 1.0, 'output_tokens': 1, 'variant': 'instruction'}
-    ctx = {'level': 'pi', 'file': 'eval/contexts/pi/lookup--instruction.json',
-           'body_sha256': summarise.current_hash('eval/contexts/pi/lookup--instruction.json')}
+            'error': None, 'sample': 0, 'duration_s': 1.0, 'output_tokens': 1, 'variant': 'f2'}
+    file = str(contexts / 'pi' / 'lookup--f2.json')
+    ctx = {'level': 'pi', 'file': file, 'body_sha256': summarise.current_hash(file)}
     results = [
         {**base, 'case': 'lookup', 'context': ctx, 'answer': '112 rows.', 'passed': True, 'attempted_tool_call': False},
         {**base, 'case': 'lookup', 'context': ctx, 'answer': CALL, 'passed': False, 'attempted_tool_call': True,

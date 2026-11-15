@@ -52,7 +52,7 @@ class FakeOllama:
 
 
 @pytest.fixture
-def world(tmp_path, monkeypatch):
+def world(tmp_path, monkeypatch, contexts):
     """A fake Ollama that answers 112, a models.toml pointing at it, and results in tmp."""
     fake = FakeOllama(lambda messages: 'There are 112 rows.')
     models = tmp_path / 'models.toml'
@@ -69,15 +69,17 @@ def results(root):
 
 # ── Converting contexts ──────────────────────────────────────────────────────
 
-def test_neutral_context():
-    context = run.load_context('bare', run.CONTEXTS / 'bare' / 'lookup--hint.json')
+def test_neutral_context(contexts):
+    context = run.load_context('pi', contexts / 'pi' / 'lookup--f5.json')
     messages, tools = run.to_chat(context, keep_tools=True)
     assert [m['role'] for m in messages] == ['system', 'user']
-    assert '<skill-notation skill="dataset">' in messages[1]['content'] and tools == []
+    content = messages[1]['content']
+    assert content.index('<skill-notation-key') < content.index('<skill-notation skill="dataset" key="ds">')
+    assert tools == []
 
 
 def make_context(fmt, body):
-    return run.Context('x', Path('x'), 'lookup', 'hint', fmt, body, {'body_sha256': ''})
+    return run.Context('x', Path('x'), 'lookup', 'f1', fmt, body, {'body_sha256': ''})
 
 
 def test_openai_context_joins_parts_and_strips_tools():
@@ -110,16 +112,13 @@ def test_request_format_from_recorded_path():
     assert run.request_format({'format': 'neutral'}) == 'neutral'
 
 
-def test_edited_context_is_refused(tmp_path):
-    data = json.loads((run.CONTEXTS / 'bare' / 'lookup--hint.json').read_text())
+def test_edited_context_is_refused(contexts):
+    path = contexts / 'pi' / 'lookup--f1.json'
+    data = json.loads(path.read_text())
     data['request']['body']['messages'][0]['content'] += ' (edited)'
-    path = run.REPO / 'eval' / 'contexts' / 'bare' / 'zz-test-edited.json'
-    try:
-        path.write_text(json.dumps(data))
-        with pytest.raises(run.RunError, match='does not match its recorded hash'):
-            run.load_context('bare', path)
-    finally:
-        path.unlink()
+    path.write_text(json.dumps(data))
+    with pytest.raises(run.RunError, match='does not match its recorded hash'):
+        run.load_context('pi', path)
 
 
 # ── Models file ──────────────────────────────────────────────────────────────
@@ -146,10 +145,10 @@ def test_example_models_file_is_valid():
 
 def test_end_to_end_records_scores_and_resumes(world):
     fake, models, root = world
-    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup,sample', '-n', '2']
+    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,sample', '-n', '2']
     assert run.main(argv) == 0
     lines = results(root)
-    assert len(lines) == 2 * 4 * 2                       # 2 cases x 4 variants x 2 samples
+    assert len(lines) == 2 * 6 * 2                       # 2 cases x 6 variants x 2 samples
     lookup = [r for r in lines if r['case'] == 'lookup']
     assert all(r['passed'] for r in lookup) and not any(r['passed'] for r in lines if r['case'] == 'sample')
     assert lines[0]['model'] == {'name': 'fake', 'provider': 'ollama', 'model': 'fake:1b', 'digest': DIGEST}
@@ -162,33 +161,33 @@ def test_end_to_end_records_scores_and_resumes(world):
     assert run.main(argv) == 0                           # resume: nothing left to do
     assert len(fake.requests) == sent
     assert run.main(argv[:-1] + ['3']) == 0              # raising n runs only the new samples
-    assert len(fake.requests) == sent + 8
+    assert len(fake.requests) == sent + 12
 
 
 def test_digest_pin_mismatch_is_refused(world, capsys):
     fake, models, root = world
     models.write_text(models.read_text().replace('num_ctx = 32768', f'num_ctx = 32768\ndigest = "{"0" * 64}"'))
-    assert run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '-n', '1']) == 1
+    assert run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '-n', '1']) == 1
     assert 'digest on the endpoint' in capsys.readouterr().err
 
 
 def test_context_too_long_for_num_ctx_is_an_error_not_a_truncation(world):
     fake, models, root = world
     models.write_text(models.read_text().replace('num_ctx = 32768', 'num_ctx = 512'))
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup', '-n', '1'])
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup', '-n', '1'])
     lines = results(root)
     assert lines and all('may not fit' in r['error'] for r in lines) and not fake.requests
 
 
-def test_a_full_context_window_is_an_error(tmp_path, monkeypatch):
+def test_a_full_context_window_is_an_error(tmp_path, monkeypatch, contexts):
     fake = FakeOllama(lambda m: '112', prompt_tokens=32768)
     try:
         models = tmp_path / 'models.toml'
         models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\nendpoint = "{fake.url}"\n'
                           f'model = "fake:1b"\n')
         monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
-        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup',
-                  '--variants', 'hint', '-n', '1'])
+        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+                  '--variants', 'f1', '-n', '1'])
         (line,) = results(tmp_path / 'results')
         assert 'filled num_ctx' in line['error']
     finally:
@@ -197,15 +196,15 @@ def test_a_full_context_window_is_an_error(tmp_path, monkeypatch):
 
 def test_max_requests_stops_the_run(world):
     fake, models, root = world
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '-n', '5', '--max-requests', '3'])
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '-n', '5', '--max-requests', '3'])
     assert len(fake.requests) == 3
 
 
-def test_paid_provider_needs_max_requests(tmp_path, capsys):
+def test_paid_provider_needs_max_requests(tmp_path, capsys, contexts):
     models = tmp_path / 'models.toml'
     models.write_text('[runner]\nname = "t"\n[[model]]\nname = "c"\nprovider = "anthropic"\n'
                       'endpoint = "https://example.invalid"\nmodel = "claude-x"\n')
-    assert run.main(['--model', 'c', '--models-file', str(models), '--contexts', 'bare']) == 1
+    assert run.main(['--model', 'c', '--models-file', str(models), '--contexts', 'pi']) == 1
     assert '--max-requests' in capsys.readouterr().err
 
 
@@ -226,20 +225,21 @@ def test_openai_compatible_and_anthropic_providers_against_the_stub(tmp_path):
 
 def test_summary_counts_errors_apart_and_separates_digests(world):
     fake, models, root = world
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'bare', '--cases', 'lookup', '-n', '2'])
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup', '-n', '2'])
     lines = results(root)
     lines.append({**lines[0], 'error': 'endpoint down', 'passed': None})
     lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})
     text = summarise.render(lines, run.casebook.load())
     assert '## test / fake `ffffffffffff`' in text and '## test / fake `aaaaaaaaaaaa`' in text
-    assert '| bare | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
-    assert '| bare | 8 | 0 | 0 | 0 | 0 |' in text          # failures by kind: none
+    assert '| pi (recorded context) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
+    assert '| pi (recorded context) | 12 | 0 | 0 | 0 | 0 |' in text   # failures by kind: none
+    assert 'Context cost' in text and '| pi (recorded context) | 100 |' in text
     assert '| lookup | 100% (2/2) |' in text
 
 
-def test_failures_are_split_by_kind():
-    expanded = {'file': 'eval/contexts/bare/lookup--hint.json'}
-    error = {'file': 'eval/contexts/bare/error--hint.json'}
+def test_failures_are_split_by_kind(contexts):
+    expanded = {'file': str(contexts / 'pi' / 'lookup--f1.json')}
+    error = {'file': str(contexts / 'pi' / 'error--f1.json')}
     base = {'error': None, 'passed': False, 'attempted_tool_call': False}
     assert summarise.failure_kind({**base, 'context': expanded, 'attempted_tool_call': True}) == 'tool-expanded'
     assert summarise.failure_kind({**base, 'context': error, 'attempted_tool_call': True}) == 'tool-error'
@@ -278,11 +278,12 @@ def test_attempted_tool_call(content, calls, expected):
     assert run.attempted_tool_call(run.Reply(content, tool_calls=calls)) is expected
 
 
-def test_results_from_an_earlier_version_of_a_context_are_kept_apart():
-    current = summarise.current_hash('eval/contexts/bare/lookup--hint.json')
+def test_results_from_an_earlier_version_of_a_context_are_kept_apart(contexts):
+    file = str(contexts / 'pi' / 'lookup--f1.json')
+    current = summarise.current_hash(file)
     line = {'runner': 'test', 'model': {'name': 'm', 'digest': 'd' * 64}, 'tools': False, 'case': 'lookup',
-            'variant': 'hint', 'passed': True, 'error': None, 'attempted_tool_call': False, 'duration_s': 1.0,
-            'output_tokens': 1, 'context': {'level': 'bare', 'file': 'eval/contexts/bare/lookup--hint.json',
+            'variant': 'f1', 'passed': True, 'error': None, 'attempted_tool_call': False, 'duration_s': 1.0,
+            'output_tokens': 1, 'context': {'level': 'pi', 'file': file,
                                             'body_sha256': current}}
     old = {**line, 'context': {**line['context'], 'body_sha256': '0' * 64}}
     assert summarise.is_current(line) and not summarise.is_current(old)

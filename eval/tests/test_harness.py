@@ -72,23 +72,28 @@ BODY = {
     'system': [{'type': 'text', 'text': 'You are a harness.'}],
     'messages': [
         {'role': 'user', 'content': 'How many rows in ds:t?'},
-        {'role': 'system', 'content': '[dataset] ds:{table} hint\n<skill-notation skill="dataset">...'},
+        {'role': 'system', 'content': '<skill-notation-key skill="dataset" key="ds">...</skill-notation-key>\n'
+                                      '<skill-notation skill="dataset" key="ds">...'},
     ],
 }
 
 
 def test_locate_distinguishes_the_system_prompt_from_later_system_messages():
-    assert record.locate(BODY, '<skill-notation skill="dataset">') == ['messages[1]:system']
+    assert record.locate(BODY, record.BLOCK_MARKER) == ['messages[1]:system']
     assert record.locate(BODY, 'You are a harness') == ['system']
-    leading = {'messages': [{'role': 'system', 'content': 'x [dataset] ds:{table}'}, {'role': 'user', 'content': 'q'}]}
-    assert record.locate(leading, '[dataset] ds:{table}') == ['system']
+    leading = {'messages': [{'role': 'system', 'content': 'x ' + record.DECLARATION_MARKER}, {'role': 'user', 'content': 'q'}]}
+    assert record.locate(leading, record.DECLARATION_MARKER) == ['system']
 
 
 def test_check():
-    assert record.check(BODY, hint=True, expect_blocks=True) == []
-    assert record.check(BODY, hint=False, expect_blocks=True) == ['hint present although switched off']
-    in_system = {'system': '<skill-notation skill="dataset">', 'messages': [{'role': 'user', 'content': 'q'}]}
-    assert 'expanded forms landed in the system prompt' in record.check(in_system, False, True)
+    assert record.check(BODY, declaration=True, expect_blocks=True) == []
+    assert record.check(BODY, declaration=False, expect_blocks=True) == ['declaration present although switched off']
+    assert record.check(BODY, declaration=True, expect_blocks=False) == ['blocks unexpected']
+    in_system = {'system': record.DECLARATION_MARKER + record.BLOCK_MARKER, 'messages': [{'role': 'user', 'content': 'q'}]}
+    assert record.check(in_system, True, True) == ['declaration landed in the system prompt',
+                                                    'blocks landed in the system prompt']
+    old_block = {'messages': [{'role': 'user', 'content': '<skill-notation skill="dataset">'}]}
+    assert record.check(old_block, False, True) == ['blocks missing']   # a block without key= is not one
 
 
 def test_main_request_is_the_last_one_containing_the_prompt():
@@ -137,7 +142,7 @@ def test_per_run_ids_are_normalised():
 
 def test_hermes_setup_points_at_the_stub_and_runs_both_hooks_on_pre_llm_call(tmp_path):
     (tmp_path / 'w').mkdir()
-    env = record.build_world(tmp_path / 'w', REPO / 'data' / 'ghcn.sqlite', hint=True, instruction=False)
+    env = record.build_world(tmp_path / 'w', REPO / 'data' / 'ghcn.sqlite', declaration='described', instruction='off')
     command, env = record.setup_hermes(tmp_path / 'w', 'http://127.0.0.1:9', env)
     config = (Path(env['HOME']) / '.hermes' / 'config.yaml').read_text()
     assert 'base_url: http://127.0.0.1:9/v1' in config and 'hooks_auto_accept: true' in config

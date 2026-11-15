@@ -23,8 +23,6 @@ jobs:
         run: python -m pip install "pytest>=8"
       - name: Tests (skill, data, eval; no network beyond localhost)
         run: python -m pytest -q
-      - name: Bare contexts match cases.toml and dataset-skill
-        run: python eval/bare.py --check
       - name: Stored scores match the checks in cases.toml
         run: python eval/rescore.py --check
       - name: SUMMARY.md matches results/

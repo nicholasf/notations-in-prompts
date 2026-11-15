@@ -3,8 +3,9 @@
     python -m dataset_skill hook session-start [--format text|claude|hermes]
     python -m dataset_skill hook prompt        [--format text|claude|hermes]   (prompt on stdin)
 
-session-start prints the one-line notation hint, once per session. prompt reads the user's
-prompt and prints the expanded forms of any ds notations in it, or nothing.
+session-start prints the <skill-notation-key> declaration of the notation key and its forms,
+once per session. prompt reads the user's prompt and prints a <skill-notation> block for each ds
+notation in it, or nothing.
 
 --format claude reads Claude Code's hook JSON on stdin and writes
 {"hookSpecificOutput": {...additionalContext}}; --format text reads and writes plain text
@@ -16,10 +17,11 @@ prints only when extra.is_first_turn is true.
 Configuration, from the environment:
 
     DATASET_SKILL_DB           the SQLite database to describe (required for expansions)
-    DATASET_SKILL_HINT         1 (default) or 0: whether session-start prints the hint
-    DATASET_SKILL_INSTRUCTION  0 (default) or 1: whether each expanded form has <instruction>
+    DATASET_SKILL_DECLARATION  described (default), patterns or off: what session-start prints
+                               (the declaration with each form's description, without, or nothing)
+    DATASET_SKILL_INSTRUCTION  off (default), link or role: the <instruction> line in each block
 
-The two switches are eval variants. A hook runs on every prompt, so it never fails loudly: an
+The two switches are eval variants; an unknown value is reported on stderr and the default used. A hook runs on every prompt, so it never fails loudly: an
 unusable database becomes an <error> block for each notation, and any other failure is reported
 on stderr with exit status 0 and no output, leaving the prompt untouched.
 """
@@ -31,7 +33,7 @@ import os
 import sys
 
 from .backend import Backend, NotFound
-from .notation import expand_prompt, read_notation_key
+from .notation import INSTRUCTIONS, declaration, expand_prompt
 from .sqlite_backend import SQLiteBackend
 
 CLAUDE_EVENT_NAMES = {'session-start': 'SessionStart', 'prompt': 'UserPromptSubmit'}
@@ -58,13 +60,18 @@ class UnavailableBackend:
         raise NotFound(self.reason)
 
 
-def switch(name: str, default: bool) -> bool:
+DECLARATIONS = ('described', 'patterns', 'off')
+
+
+def choice(name: str, choices: tuple[str, ...], default: str) -> str:
     value = os.environ.get(name, '').strip().lower()
-    if value in ('1', 'true', 'yes', 'on'):
-        return True
-    if value in ('0', 'false', 'no', 'off'):
-        return False
-    return default
+    if not value:
+        return default
+    if value not in choices:
+        print(f'dataset hook: {name}={value!r} is not one of {", ".join(choices)}; using {default}',
+              file=sys.stderr)
+        return default
+    return value
 
 
 def load_backend() -> Backend:
@@ -77,11 +84,9 @@ def load_backend() -> Backend:
         return UnavailableBackend(f'The dataset could not be opened: {e}')
 
 
-def session_hint() -> str:
-    key = read_notation_key()
-    return (f"[dataset] {key}:{{table}}, {key}:{{table}}:schema, {key}:{{table}}:sample or "
-            f"{key}:sql`{{select}}` in the user's message is followed by <skill-notation> blocks, "
-            'each pairing the notation with its expanded form.')
+def session_start_text() -> str:
+    setting = choice('DATASET_SKILL_DECLARATION', DECLARATIONS, 'described')
+    return '' if setting == 'off' else declaration(descriptions=setting == 'described')
 
 
 # ── Entry point ──────────────────────────────────────────────────────────────
@@ -124,12 +129,12 @@ def run(event: str, fmt: str, stdin_text: str) -> str:
     if event == 'session-start':
         if fmt == 'hermes' and not hermes_extra(stdin_text).get('is_first_turn'):
             return ''
-        return format_output(session_hint() if switch('DATASET_SKILL_HINT', True) else '', event, fmt)
+        return format_output(session_start_text(), event, fmt)
 
     prompt = read_prompt(stdin_text, fmt)
     backend = load_backend()
     try:
-        text = expand_prompt(prompt, backend, instruction=switch('DATASET_SKILL_INSTRUCTION', False))
+        text = expand_prompt(prompt, backend, instruction=choice('DATASET_SKILL_INSTRUCTION', INSTRUCTIONS, 'off'))
     finally:
         close = getattr(backend, 'close', None)
         if close:

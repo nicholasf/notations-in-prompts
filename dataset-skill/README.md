@@ -5,7 +5,7 @@ Skill notations for any SQLite database. Type `ds:{table}`, `ds:{table}:schema`,
 database, after your prompt:
 
 ```xml
-<skill-notation skill="dataset">
+<skill-notation skill="dataset" key="ds">
   <notation>ds:sales</notation>
   <expanded>
     Table sales: 7 rows.
@@ -22,6 +22,27 @@ allows only reads, and is stopped after 2 seconds; anything else (a write, `ATTA
 second statement, a misspelt column) gives an `<error>` block instead. The SQL cannot contain a
 backtick: quote identifiers with double quotes.
 
+At the start of a session a second hook declares the notation key and its forms, once:
+
+```xml
+<skill-notation-key skill="dataset" key="ds">
+  <form>
+    <pattern>ds:{table}</pattern>
+    <description>row count, columns, foreign keys</description>
+  </form>
+  <form>
+    <pattern>ds:{table}:sample</pattern>
+    <description>the first 5 rows</description>
+  </form>
+  ...
+</skill-notation-key>
+```
+
+The declaration is generated from the front matter of `SKILL.md`: `metadata.notation-key` is the
+key, and every other `metadata` entry whose key starts with `ds:` is a form, its value the
+description (metadata values are strings, as the Agent Skills spec requires; a YAML `|` block
+keeps several lines). The front matter itself never reaches the model.
+
 Standard library only. Nothing about any particular database is built in.
 
 ## Configuration
@@ -29,24 +50,24 @@ Standard library only. Nothing about any particular database is built in.
 | Variable | Meaning |
 |---|---|
 | `DATASET_SKILL_DB` | the SQLite file to describe (opened read-only) |
-| `DATASET_SKILL_HINT` | `1` (default) or `0`: add a one-line notation hint at session start |
-| `DATASET_SKILL_INSTRUCTION` | `0` (default) or `1`: add an `<instruction>` line to each block |
+| `DATASET_SKILL_DECLARATION` | `described` (default), `patterns` or `off`: the declaration at session start, with each form's description, without, or none |
+| `DATASET_SKILL_INSTRUCTION` | `off` (default), `link` or `role`: an `<instruction>` line in each block, stating the link to the notation (`link`) or also that the data is already looked up and the model's role is to evaluate it (`role`) |
 | `DATASET_SKILL_HOME` | where this directory lives, for the hook commands (default `~/.agents/skills/dataset-skill`) |
 
 ## Installing the hooks
 
 **Claude Code.** Merge `hooks/claude-code/settings.example.json` into your `settings.json`,
-setting `DATASET_SKILL_DB`. It adds a `SessionStart` hook (the hint) and a `UserPromptSubmit`
-hook (the expansions), both returning `additionalContext`.
+setting `DATASET_SKILL_DB`. It adds a `SessionStart` hook (the declaration) and a `UserPromptSubmit`
+hook (the blocks), both returning `additionalContext`.
 
 **pi.** Symlink `hooks/pi/dataset.ts` into pi's extensions directory and run `/reload`. The
-extension adds the hint with the first prompt and the expansions with every prompt, as a
+extension adds the declaration with the first prompt and the blocks with every prompt, as a
 message rather than in the system prompt, so the cached prefix stays valid.
 
 **Hermes Agent.** Add the `hooks:` entry in `hooks/hermes/config.example.yaml` to
 `~/.hermes/config.yaml`, and set `DATASET_SKILL_DB` in the environment Hermes runs in. Both
-commands run `hooks/hermes/hook.sh` on `pre_llm_call`: one adds the hint on the first turn, the
-other the expansions. Hermes appends what they print to the user's message (the copy sent to the
+commands run `hooks/hermes/hook.sh` on `pre_llm_call`: one adds the declaration on the first turn,
+the other the blocks. Hermes appends what they print to the user's message (the copy sent to the
 model, not the one it stores), so the blocks arrive in the same message as the notation rather
 than after it. Hermes asks once before running a new hook unless started with `--accept-hooks`.
 

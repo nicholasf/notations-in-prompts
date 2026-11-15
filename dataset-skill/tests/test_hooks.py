@@ -13,7 +13,7 @@ SRC = Path(__file__).resolve().parents[1] / 'src'
 @pytest.fixture
 def env(monkeypatch, db):
     monkeypatch.setenv('DATASET_SKILL_DB', str(db))
-    monkeypatch.delenv('DATASET_SKILL_HINT', raising=False)
+    monkeypatch.delenv('DATASET_SKILL_DECLARATION', raising=False)
     monkeypatch.delenv('DATASET_SKILL_INSTRUCTION', raising=False)
     return monkeypatch
 
@@ -31,27 +31,36 @@ def hermes_input(prompt, first_turn=True):
 
 # ── session-start ────────────────────────────────────────────────────────────
 
-def test_session_start_hint_is_on_by_default(env):
+def test_session_start_prints_the_declaration_with_descriptions_by_default(env):
     out = run('session-start', 'text', '')
-    assert out.startswith('[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}`')
-    assert 'each pairing the notation with its expanded form' in out
+    assert out.startswith('<skill-notation-key skill="dataset" key="ds">')
+    assert '<pattern>ds:{table}:sample</pattern>' in out and '<description>the first 5 rows</description>' in out
 
 
-def test_session_start_hint_can_be_switched_off(env):
-    env.setenv('DATASET_SKILL_HINT', '0')
+def test_session_start_declaration_without_descriptions_or_off(env):
+    env.setenv('DATASET_SKILL_DECLARATION', 'patterns')
+    out = run('session-start', 'text', '')
+    assert '<pattern>ds:{table}</pattern>' in out and '<description>' not in out
+    env.setenv('DATASET_SKILL_DECLARATION', 'off')
     assert run('session-start', 'text', '') == ''
     assert run('session-start', 'claude', '') == ''
+
+
+def test_an_unknown_setting_falls_back_to_the_default(env, capsys):
+    env.setenv('DATASET_SKILL_DECLARATION', 'loud')
+    assert '<description>' in run('session-start', 'text', '')
+    assert 'DATASET_SKILL_DECLARATION' in capsys.readouterr().err
 
 
 def test_session_start_claude_format(env):
     out = json.loads(run('session-start', 'claude', ''))
     assert out['hookSpecificOutput']['hookEventName'] == 'SessionStart'
-    assert out['hookSpecificOutput']['additionalContext'].startswith('[dataset]')
+    assert out['hookSpecificOutput']['additionalContext'].startswith('<skill-notation-key')
 
 
 def test_session_start_needs_no_database(env):
     env.delenv('DATASET_SKILL_DB')
-    assert run('session-start', 'text', '').startswith('[dataset]')
+    assert run('session-start', 'text', '').startswith('<skill-notation-key')
 
 
 # ── prompt ───────────────────────────────────────────────────────────────────
@@ -74,8 +83,10 @@ def test_prompt_without_notations_prints_nothing(env):
 
 def test_instruction_is_off_by_default_and_can_be_switched_on(env):
     assert '<instruction>' not in run('prompt', 'text', 'ds:sales')
-    env.setenv('DATASET_SKILL_INSTRUCTION', '1')
-    assert '<instruction>' in run('prompt', 'text', 'ds:sales')
+    env.setenv('DATASET_SKILL_INSTRUCTION', 'link')
+    assert "refers to. Answer from it.</instruction>" in run('prompt', 'text', 'ds:sales')
+    env.setenv('DATASET_SKILL_INSTRUCTION', 'role')
+    assert 'There is nothing more to fetch.</instruction>' in run('prompt', 'text', 'ds:sales')
 
 
 def test_unset_database_gives_an_error_block(env):
@@ -131,9 +142,9 @@ def test_hermes_prompt_reads_the_user_message_and_writes_context(env):
 
 
 def test_hermes_session_start_prints_on_the_first_turn_only(env):
-    assert json.loads(run('session-start', 'hermes', hermes_input('q')))['context'].startswith('[dataset]')
+    assert json.loads(run('session-start', 'hermes', hermes_input('q')))['context'].startswith('<skill-notation-key')
     assert run('session-start', 'hermes', hermes_input('q', first_turn=False)) == ''
-    env.setenv('DATASET_SKILL_HINT', '0')
+    env.setenv('DATASET_SKILL_DECLARATION', 'off')
     assert run('session-start', 'hermes', hermes_input('q')) == ''
 
 

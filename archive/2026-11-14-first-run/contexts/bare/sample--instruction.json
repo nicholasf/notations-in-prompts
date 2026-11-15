@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "sample",
+    "variant": "instruction",
+    "prompt": "What is the highest prcp value in `ds:observations:sample`?",
+    "hint": false,
+    "instruction": true,
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "body_sha256": "411f2e21a19d4c55438eddd16cb544eca33606849be249638222a2c7944fb6ba"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the highest prcp value in `ds:observations:sample`?\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations:sample</notation>\n  <instruction>This is what ds:observations:sample in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 91 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

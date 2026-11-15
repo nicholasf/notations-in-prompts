@@ -95,3 +95,8 @@ done = false
 slug = "toolcall-attempts-always-fail-and-are-reported-by-motive"
 path = "../completed/2026-11-15T00-14-05-toolcall-attempts-always-fail-and-are-reported-by-motive.toml"
 done = true
+
+[[sub_tasks]]
+slug = "archive-the-first-test-run-and-start-results-from-scratch"
+path = "../completed/2026-11-15T00-26-13-archive-the-first-test-run-and-start-results-from-scratch.toml"
+done = true

@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "mention",
+    "variant": "hint",
+    "prompt": "I'm documenting our shorthand. In `ds:stations`, which punctuation character separates `ds` from the table name? Answer with just the character's name.",
+    "hint": true,
+    "instruction": false,
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "body_sha256": "60937d55966f66481e169d03e364bb04bd39f3944a923a5d31cfff6df1c7ab7d"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.\n\n[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "I'm documenting our shorthand. In `ds:stations`, which punctuation character separates `ds` from the table name? Answer with just the character's name.\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

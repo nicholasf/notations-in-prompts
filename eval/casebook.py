@@ -14,6 +14,7 @@ DATA = REPO / 'data'
 CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
 INSTRUCTIONS = ('off', 'link', 'role')           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
+GROUPS = ('read', 'provenance', 'look-alike', 'error', 'scope', 'ignore', 'declaration')
 
 
 class CaseError(Exception):
@@ -44,6 +45,7 @@ class Case:
     description: str
     prompt: str
     database: str
+    group: str
     checks: tuple[Check, ...] = field(default_factory=tuple)
     variants: tuple[str, ...] = ()      # empty: every variant
 
@@ -109,14 +111,16 @@ def load(path: Path = CASES) -> Casebook:
     cases = []
     for c in raw.get('case', []):
         where = f"case {c.get('id', '?')}"
-        extra = set(c) - {'id', 'description', 'prompt', 'database', 'checks', 'variants'}
+        extra = set(c) - {'id', 'description', 'prompt', 'database', 'group', 'checks', 'variants'}
         if extra:
             raise CaseError(f'{where}: unknown keys {sorted(extra)}')
+        if c.get('group') not in GROUPS:
+            raise CaseError(f'{where}: group must be one of {", ".join(GROUPS)}')
         checks = tuple(parse_check(k, f'{where} check {i + 1}') for i, k in enumerate(c.get('checks', [])))
         if not checks:
             raise CaseError(f'{where}: no checks')
-        cases.append(Case(c['id'], c.get('description', ''), c['prompt'], c.get('database', default_db), checks,
-                          tuple(c.get('variants', ()))))
+        cases.append(Case(c['id'], c.get('description', ''), c['prompt'], c.get('database', default_db),
+                          c['group'], checks, tuple(c.get('variants', ()))))
 
     for kind, items in (('case', cases), ('variant', variants)):
         ids = [i.id for i in items]

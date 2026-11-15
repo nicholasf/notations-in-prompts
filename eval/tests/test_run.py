@@ -234,6 +234,7 @@ def test_summary_counts_errors_apart_and_separates_digests(world):
     assert '| pi (recorded context) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
     assert '| pi (recorded context) | 12 | 0 | 0 | 0 | 0 |' in text   # failures by kind: none
     assert 'Context cost' in text and '| pi (recorded context) | 100 |' in text
+    assert '| read | pi (recorded context) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) |' in text and '| error | pi' not in text
     assert '| lookup | 100% (2/2) |' in text
 
 

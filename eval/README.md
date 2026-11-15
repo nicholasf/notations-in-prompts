@@ -49,6 +49,17 @@ python3 eval/summarise.py                              # regenerate SUMMARY.md
 python3 eval/harness/scan_personal.py results/*/*.jsonl eval/contexts/*/*.json   # before committing
 ```
 
+Phase 1 (choosing the form) runs seven cases in all six variants, with follow-through so a
+tool-call attempt is followed to the end:
+
+```
+python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through \
+    --cases sample,sample-scope,counterfactual,error,sql-error,sql-lookalike,declaration-read
+```
+
+That is 7 cases × 6 variants × 3 contexts × 20 = 2,520 samples. Phase 2 runs every case in the
+chosen variant (`--variants f…`).
+
 `run.py` records the model's digest or exact ID, the decoding settings and the context's hash
 with every sample, and never the endpoint. Samples are seeded by their index, so a cell's
 samples are the same requests on every run; raising `-n` adds samples rather than repeating them.

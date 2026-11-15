@@ -78,3 +78,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-15 — Hermes as a third agent context
 
 - Hermes Agent 0.19.0 is a third agent context. dataset-skill: --format hermes (pre_llm_call JSON in, {"context": ...} out; session-start prints on the first turn only), hooks/hermes/hook.sh and config.example.yaml. record.py --harness hermes (custom provider at the stub, hooks auto-accepted); all 37 cells recorded: Hermes appends the hint and blocks to the user's own message, not a later one. Tool failures recorded with -t homeassistant (no tools): 'Tool {tool} does not exist. Available tools:' for built-in and unknown names alike. Goose 1.59.0 dropped: its hooks run but their output never reaches the request. Smoke replay on qwen3.8-27b (hermes, lookup and sample, instruction, 3 samples each, follow-through, scratchpad only): lookup 3/3; sample 2/3, every sample called tools first (tool_search, search_files, shell).
+
+## 2026-11-15 — Re-record hermes contexts with an installed Hermes
+
+- Hermes Agent 0.19.0 installed on this machine (uv tool install). All 37 hermes cells re-recorded through it; each differs from the first recording only in Hermes's 'Python toolchain' system-prompt line (python3=3.14.7, the machine's own, rather than the scratch venv's 3.12.15). Tool-failure wording unchanged.

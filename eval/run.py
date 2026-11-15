@@ -2,7 +2,7 @@
 """
 run.py — replay recorded contexts against real models, score the answers, keep every sample.
 
-    python3 eval/run.py --model <name> [--model ...] [--contexts bare,pi,claude-code]
+    python3 eval/run.py --model <name> [--model ...] [--contexts bare,pi,claude-code,hermes]
                         [--cases a,b] [--variants a,b] [-n 20] [--tools] [--follow-through]
                         [--max-requests N] [--dry-run]
 
@@ -59,7 +59,7 @@ RESULTS = REPO / 'results'
 MODELS = REPO / 'models.toml'
 TOOL_FAILURES = EVAL / 'tool-failures'
 MAX_STEPS = 5
-LEVELS = ('bare', 'pi', 'claude-code')
+LEVELS = ('bare', 'pi', 'claude-code', 'hermes')
 CHARS_PER_TOKEN_LOWER_BOUND = 3      # for refusing contexts that cannot fit; real ratios are higher
 PAID_PROVIDERS = {'anthropic'}
 TIMEOUT = 900

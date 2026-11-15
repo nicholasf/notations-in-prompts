@@ -33,9 +33,9 @@ nothing about the dataset it is pointed at.
 ## Layout
 
 ```
-dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code and pi
+dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes
 data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
-eval/                 cases.toml, contexts (bare, pi, claude-code), run.py, summarise.py, the recording harness
+eval/                 cases.toml, contexts (bare, pi, claude-code, hermes), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
 archive/              earlier test runs, each self-contained (results, contexts, cases, summary)
@@ -47,8 +47,8 @@ See `eval/README.md` for the workflow.
 
 ## Status
 
-Everything is built: the skill, the fixture, 13 cases, contexts recorded through real pi and
-Claude Code, and the runner. Results start again from scratch for the new baseline, so
+Everything is built: the skill, the fixture, 13 cases, contexts recorded through real pi,
+Claude Code and Hermes Agent, and the runner. Results start again from scratch for the new baseline, so
 `SUMMARY.md` has none yet.
 
 The pattern under test is the notation in the user's message, followed in a later message by its
@@ -62,8 +62,9 @@ The first test run (`qwen3.8-27b`, 14 November 2026, 2,700 samples) is archived 
 in both agent contexts and the two `:sample` cases failed; every failure was a tool-call
 attempt, mostly the model looking for the data itself after an expanded form.
 
-Next (`tasks/pending/`): what the model does after a failed tool call (a replay that sends the
-failure back and lets it carry on); goose as a third agent context; then choosing the leanest
+A replay that sends a failed tool call's error back and lets the model carry on
+(`run.py --follow-through`) is built. Goose was tried as an agent context and dropped: its hooks
+run but cannot add anything to the request. Next (`tasks/pending/`): choosing the leanest
 form of the notation, with or without a `<skill-notation-key>` declaration at session start
 (generated from the front matter) and with or without the `<instruction>` line; then every case,
 and multi-turn sessions, in that one form. Not yet run: hosted models (Claude), and the deferred

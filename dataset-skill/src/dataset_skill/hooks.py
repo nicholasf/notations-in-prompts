@@ -1,14 +1,17 @@
 """Hooks that agent harnesses run so ds notations are expanded without the model asking.
 
-    python -m dataset_skill hook session-start [--format text|claude]
-    python -m dataset_skill hook prompt        [--format text|claude]   (prompt on stdin)
+    python -m dataset_skill hook session-start [--format text|claude|hermes]
+    python -m dataset_skill hook prompt        [--format text|claude|hermes]   (prompt on stdin)
 
 session-start prints the one-line notation hint, once per session. prompt reads the user's
 prompt and prints the expanded forms of any ds notations in it, or nothing.
 
 --format claude reads Claude Code's hook JSON on stdin and writes
 {"hookSpecificOutput": {...additionalContext}}; --format text reads and writes plain text
-(the pi extension, manual testing).
+(the pi extension, manual testing). --format hermes reads the JSON a Hermes Agent shell hook gets
+on pre_llm_call (the prompt in extra.user_message) and writes {"context": ...}; Hermes has no
+session-start event that can add context, so session-start runs on pre_llm_call as well and
+prints only when extra.is_first_turn is true.
 
 Configuration, from the environment:
 
@@ -32,7 +35,8 @@ from .notation import expand_prompt, read_notation_key
 from .sqlite_backend import SQLiteBackend
 
 CLAUDE_EVENT_NAMES = {'session-start': 'SessionStart', 'prompt': 'UserPromptSubmit'}
-USAGE = 'usage: python -m dataset_skill hook session-start|prompt [--format text|claude]'
+FORMATS = ('text', 'claude', 'hermes')
+USAGE = 'usage: python -m dataset_skill hook session-start|prompt [--format text|claude|hermes]'
 
 
 class UnavailableBackend:
@@ -85,7 +89,13 @@ def session_hint() -> str:
 def read_prompt(stdin_text: str, fmt: str) -> str:
     if fmt == 'claude':
         return json.loads(stdin_text or '{}').get('prompt', '')
+    if fmt == 'hermes':
+        return hermes_extra(stdin_text).get('user_message') or ''
     return stdin_text
+
+
+def hermes_extra(stdin_text: str) -> dict:
+    return json.loads(stdin_text or '{}').get('extra') or {}
 
 
 def format_output(text: str, event: str, fmt: str) -> str:
@@ -94,6 +104,8 @@ def format_output(text: str, event: str, fmt: str) -> str:
     if fmt == 'claude':
         return json.dumps({'hookSpecificOutput': {'hookEventName': CLAUDE_EVENT_NAMES[event],
                                                   'additionalContext': text}})
+    if fmt == 'hermes':
+        return json.dumps({'context': text})
     return text
 
 
@@ -103,13 +115,15 @@ def parse_argv(argv: list[str]) -> tuple[str, str]:
     event, rest = argv[0], argv[1:]
     if not rest:
         return event, 'text'
-    if rest[0] == '--format' and len(rest) == 2 and rest[1] in ('text', 'claude'):
+    if rest[0] == '--format' and len(rest) == 2 and rest[1] in FORMATS:
         return event, rest[1]
     raise ValueError(f'unexpected arguments: {" ".join(rest)}\n{USAGE}')
 
 
 def run(event: str, fmt: str, stdin_text: str) -> str:
     if event == 'session-start':
+        if fmt == 'hermes' and not hermes_extra(stdin_text).get('is_first_turn'):
+            return ''
         return format_output(session_hint() if switch('DATASET_SKILL_HINT', True) else '', event, fmt)
 
     prompt = read_prompt(stdin_text, fmt)
@@ -130,7 +144,7 @@ def main(argv: list[str]) -> int:
         print(e, file=sys.stderr)
         return 2
     try:
-        stdin_text = sys.stdin.read() if event == 'prompt' else ''
+        stdin_text = sys.stdin.read() if event == 'prompt' or fmt == 'hermes' else ''
         output = run(event, fmt, stdin_text)
     except Exception as e:  # noqa: BLE001 - a hook must never block the user's prompt
         print(f'dataset hook {event}: {e}', file=sys.stderr)

@@ -46,13 +46,14 @@ import toolcalls  # noqa: E402
 
 RESULTS = REPO / 'results'
 SUMMARY = REPO / 'SUMMARY.md'
-LEVELS = ('bare', 'pi', 'claude-code')
-LABELS = {'bare': 'bare', 'pi': 'pi (recorded context)', 'claude-code': 'claude-code (recorded context)'}
+LEVELS = ('bare', 'pi', 'claude-code', 'hermes')
+LABELS = {'bare': 'bare', 'pi': 'pi (recorded context)', 'claude-code': 'claude-code (recorded context)',
+          'hermes': 'hermes (recorded context)'}
 
 READING = '''## How to read this
 
-- **Context** (rows): what surrounds the prompt. `bare` is a minimal system prompt. `pi` and
-  `claude-code` are real requests recorded once through each harness (against a local stub
+- **Context** (rows): what surrounds the prompt. `bare` is a minimal system prompt. `pi`,
+  `claude-code` and `hermes` are real requests recorded once through each harness (against a local stub
   model) and replayed here to the model under test, one turn, with tool definitions removed. No
   harness runs during the eval.
 - **Variant** (columns): how the `<skill-notation>` blocks are introduced; see the table below.

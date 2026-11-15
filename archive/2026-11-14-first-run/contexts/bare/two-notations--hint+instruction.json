@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "two-notations",
+    "variant": "hint+instruction",
+    "prompt": "ds:stations and ds:observations: if every station has the same number of observation rows, how many rows does each station have?",
+    "hint": true,
+    "instruction": true,
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "body_sha256": "44ee63f933baedefcc187aef7e8c5034a39a232ba1ea8fcdfa40d907eada075c"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.\n\n[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "ds:stations and ds:observations: if every station has the same number of observation rows, how many rows does each station have?\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:stations</notation>\n  <instruction>This is what ds:stations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table stations: 4 rows.\n    Columns: id, name, state, latitude, longitude, elevation.\n  </expanded>\n</skill-notation>\n<skill-notation skill=\"dataset\">\n  <notation>ds:observations</notation>\n  <instruction>This is what ds:observations in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Table observations: 112 rows.\n    Columns: station_id, date, tmax, tmin, prcp, snow.\n    Foreign keys: station_id references stations(id).\n  </expanded>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

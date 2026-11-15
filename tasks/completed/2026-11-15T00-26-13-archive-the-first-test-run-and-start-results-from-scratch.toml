@@ -1,0 +1,38 @@
+title = "Archive the first test run and start results from scratch"
+goal = "The 2026-11-14 qwen3.8-27b run is kept, self-contained, under archive/, and results/ and SUMMARY.md start empty for the new baseline."
+model = "claude-opus-5-5: file moves and docs; no model calls"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 00:26:13"
+short_code = "20261115002613"
+background = "User decision 2026-11-15: the baseline changes (the <skill-notation-key> XML declaration, key= on blocks, no hint, no bare context), so start from scratch and keep the old data where it can be revisited. The archive must stand on its own: results point at context files by path and hash, and those contexts will be re-recorded or removed."
+changes = ["archive/2026-11-14-first-run/: results (moved), the contexts they ran against, cases.toml, the generated SUMMARY.md, and a README saying what the run was and how to read it", "results/: emptied; SUMMARY.md regenerated (no results yet)", "README.md: status points at the archive"]
+files_to_read = []
+open_questions = []
+recommended_approach = "Snapshot the summary, copy contexts and cases, git mv the results, regenerate, update the README."
+done_when = ["archive/2026-11-14-first-run/ holds results, contexts, cases.toml, SUMMARY.md and a README", "results/ is empty and SUMMARY.md says there are no results", "CI checks pass"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 387 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,387 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "205 pass, 0 fail; CI checks and the scan pass"
+files_changed = "archive/2026-11-14-first-run/ (new: results moved, 111 contexts, cases.toml, SUMMARY.md, README.md), SUMMARY.md, README.md"
+summary = "The 2026-11-14 qwen3.8-27b run (2,700 samples) is archived, self-contained, in archive/2026-11-14-first-run/: results, the contexts and cases.toml as they stood, the generated SUMMARY.md and a README. results/ is empty and SUMMARY.md has no results; README status points at the archive."

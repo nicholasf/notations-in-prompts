@@ -38,6 +38,7 @@ data/                 a public-domain GHCN-Daily slice (four US stations, Februa
 eval/                 cases.toml, contexts (bare, pi, claude-code), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
+archive/              earlier test runs, each self-contained (results, contexts, cases, summary)
 SUMMARY.md            pass rates, generated from results/
 AGENTS.md             conventions for agents working here (placeholders are written {table})
 ```
@@ -46,22 +47,20 @@ See `eval/README.md` for the workflow.
 
 ## Status
 
-Everything is built: the skill, the fixture, 8 cases x 4 variants plus 5 `ds:sql` cases, contexts
-recorded through real pi and Claude Code, and the runner. `SUMMARY.md` has the results so far:
-`qwen3.8-27b`, run locally, 20 samples per cell.
+Everything is built: the skill, the fixture, 13 cases, contexts recorded through real pi and
+Claude Code, and the runner. Results start again from scratch for the new baseline, so
+`SUMMARY.md` has none yet.
 
 The pattern under test is the notation in the user's message, followed in a later message by its
-`<skill-notation>` block: the expanded form and an `<instruction>` line. Nothing else about the
-skill is in the context. That is the `instruction` variant. In it, 5 of the 8 cases pass 95-100%
-of samples in both agent contexts, and `error` passes 100% in pi and 85% in claude-code. The two
-`:sample` cases fail in the agent contexts (pi 9/20 and 6/20, claude-code 3/20 and 2/20).
+`<skill-notation>` block (the expanded form, and optionally an `<instruction>` line), with
+optionally a `<skill-notation-key>` declaration of the notation key at session start. Nothing
+else about the skill is in the context. Tool-call attempts always fail, and lowering their rate
+is a goal in itself; `SUMMARY.md` reports them by motive.
 
-Every failure is a tool-call attempt (16% of samples in pi, 24% in claude-code), and a
-tool-call attempt always fails. Most attempts look for the data itself: the model reads the five
-rows, then goes to look for the whole table. Across all variants, about a third of the attempts
-after an expanded form came after the model had already worked out the answer.
-Lowering the tool-call rate is a goal in itself; `SUMMARY.md` reports attempts by motive. The
-session-start hint is measured as a separate variant; the pattern is not meant to rely on it.
+The first test run (`qwen3.8-27b`, 14 November 2026, 2,700 samples) is archived in
+`archive/2026-11-14-first-run/`. Without any session-start text, 5 of 8 cases passed 95-100%
+in both agent contexts and the two `:sample` cases failed; every failure was a tool-call
+attempt, mostly the model looking for the data itself after an expanded form.
 
 Next (`tasks/pending/`): what the model does after a failed tool call (a replay that sends the
 failure back and lets it carry on); goose as a third agent context; then choosing the leanest

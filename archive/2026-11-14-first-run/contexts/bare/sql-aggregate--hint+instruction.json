@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "context": "bare",
+    "case": "sql-aggregate",
+    "variant": "hint+instruction",
+    "prompt": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?",
+    "hint": true,
+    "instruction": true,
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "body_sha256": "2419930dfc75935dbf0bbb8fd17c23d6269eef1a2fc3561ecb0410d0131ee210"
+  },
+  "request": {
+    "format": "neutral",
+    "body": {
+      "system": "You are a helpful assistant.\n\n[dataset] ds:{table}, ds:{table}:schema, ds:{table}:sample or ds:sql`{select}` in the user's message is followed by <skill-notation> blocks, each pairing the notation with its expanded form.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` give?\n\n<skill-notation skill=\"dataset\">\n  <notation>ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'`</notation>\n  <instruction>This is what ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'` in the user's message refers to. Answer from it.</instruction>\n  <expanded>\n    Query: SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819'\n    1 row:\n    total\n    1190\n  </expanded>\n</skill-notation>"
+        }
+      ]
+    }
+  }
+}

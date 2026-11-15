@@ -79,8 +79,8 @@ def test_rescore_marks_and_fails_tool_call_attempts():
 
 def test_summary_reports_tool_call_attempts_by_motive_and_situation(contexts):
     base = {'run_id': 'r', 'runner': 'local', 'model': {'name': 'm', 'digest': 'd' * 64}, 'tools': False,
-            'error': None, 'sample': 0, 'duration_s': 1.0, 'output_tokens': 1, 'variant': 'f2'}
-    file = str(contexts / 'pi' / 'lookup--f2.json')
+            'error': None, 'sample': 0, 'duration_s': 1.0, 'output_tokens': 1, 'variant': 'approach'}
+    file = str(contexts / 'pi' / 'lookup--approach.json')
     ctx = {'level': 'pi', 'file': file, 'body_sha256': summarise.current_hash(file)}
     results = [
         {**base, 'case': 'lookup', 'context': ctx, 'answer': '112 rows.', 'passed': True, 'attempted_tool_call': False},

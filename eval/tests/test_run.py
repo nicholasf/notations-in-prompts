@@ -70,7 +70,7 @@ def results(root):
 # ── Converting contexts ──────────────────────────────────────────────────────
 
 def test_neutral_context(contexts):
-    context = run.load_context('pi', contexts / 'pi' / 'lookup--f5.json')
+    context = run.load_context('pi', contexts / 'pi' / 'lookup--approach.json')
     messages, tools = run.to_chat(context, keep_tools=True)
     assert [m['role'] for m in messages] == ['system', 'user']
     content = messages[1]['content']
@@ -79,7 +79,7 @@ def test_neutral_context(contexts):
 
 
 def make_context(fmt, body):
-    return run.Context('x', Path('x'), 'lookup', 'f1', fmt, body, {'body_sha256': ''})
+    return run.Context('x', Path('x'), 'lookup', 'approach', fmt, body, {'body_sha256': ''})
 
 
 def test_openai_context_joins_parts_and_strips_tools():
@@ -113,7 +113,7 @@ def test_request_format_from_recorded_path():
 
 
 def test_edited_context_is_refused(contexts):
-    path = contexts / 'pi' / 'lookup--f1.json'
+    path = contexts / 'pi' / 'lookup--approach.json'
     data = json.loads(path.read_text())
     data['request']['body']['messages'][0]['content'] += ' (edited)'
     path.write_text(json.dumps(data))
@@ -148,7 +148,7 @@ def test_end_to_end_records_scores_and_resumes(world):
     argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,sample', '-n', '2']
     assert run.main(argv) == 0
     lines = results(root)
-    assert len(lines) == 2 * 6 * 2                       # 2 cases x 6 variants x 2 samples
+    assert len(lines) == 2 * 2                           # 2 cases x 2 samples
     lookup = [r for r in lines if r['case'] == 'lookup']
     assert all(r['passed'] for r in lookup) and not any(r['passed'] for r in lines if r['case'] == 'sample')
     assert lines[0]['model'] == {'name': 'fake', 'provider': 'ollama', 'model': 'fake:1b', 'digest': DIGEST}
@@ -161,7 +161,7 @@ def test_end_to_end_records_scores_and_resumes(world):
     assert run.main(argv) == 0                           # resume: nothing left to do
     assert len(fake.requests) == sent
     assert run.main(argv[:-1] + ['3']) == 0              # raising n runs only the new samples
-    assert len(fake.requests) == sent + 12
+    assert len(fake.requests) == sent + 2
 
 
 def test_digest_pin_mismatch_is_refused(world, capsys):
@@ -187,7 +187,7 @@ def test_a_full_context_window_is_an_error(tmp_path, monkeypatch, contexts):
                           f'model = "fake:1b"\n')
         monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
         run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
-                  '--variants', 'f1', '-n', '1'])
+                  '--variants', 'approach', '-n', '1'])
         (line,) = results(tmp_path / 'results')
         assert 'filled num_ctx' in line['error']
     finally:
@@ -231,16 +231,16 @@ def test_summary_counts_errors_apart_and_separates_digests(world):
     lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})
     text = summarise.render(lines, run.casebook.load())
     assert '## test / fake `ffffffffffff`' in text and '## test / fake `aaaaaaaaaaaa`' in text
-    assert '| pi (recorded context) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 1 |' in text
-    assert '| pi (recorded context) | 12 | 0 | 0 | 0 | 0 |' in text   # failures by kind: none
+    assert '| context | all samples | errors |' in text and '| pi (recorded context) | 100% (2/2) | 1 |' in text
+    assert '| pi (recorded context) | 2 | 0 | 0 | 0 | 0 |' in text   # failures by kind: none
     assert 'Context cost' in text and '| pi (recorded context) | 100 |' in text
-    assert '| read | pi (recorded context) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) | 100% (2/2) |' in text and '| error | pi' not in text
+    assert '| read | pi (recorded context) | 100% (2/2) |' in text and '| error | pi' not in text
     assert '| lookup | 100% (2/2) |' in text
 
 
 def test_failures_are_split_by_kind(contexts):
-    expanded = {'file': str(contexts / 'pi' / 'lookup--f1.json')}
-    error = {'file': str(contexts / 'pi' / 'error--f1.json')}
+    expanded = {'file': str(contexts / 'pi' / 'lookup--approach.json')}
+    error = {'file': str(contexts / 'pi' / 'error--approach.json')}
     base = {'error': None, 'passed': False, 'attempted_tool_call': False}
     assert summarise.failure_kind({**base, 'context': expanded, 'attempted_tool_call': True}) == 'tool-expanded'
     assert summarise.failure_kind({**base, 'context': error, 'attempted_tool_call': True}) == 'tool-error'
@@ -280,10 +280,10 @@ def test_attempted_tool_call(content, calls, expected):
 
 
 def test_results_from_an_earlier_version_of_a_context_are_kept_apart(contexts):
-    file = str(contexts / 'pi' / 'lookup--f1.json')
+    file = str(contexts / 'pi' / 'lookup--approach.json')
     current = summarise.current_hash(file)
     line = {'runner': 'test', 'model': {'name': 'm', 'digest': 'd' * 64}, 'tools': False, 'case': 'lookup',
-            'variant': 'f1', 'passed': True, 'error': None, 'attempted_tool_call': False, 'duration_s': 1.0,
+            'variant': 'approach', 'passed': True, 'error': None, 'attempted_tool_call': False, 'duration_s': 1.0,
             'output_tokens': 1, 'context': {'level': 'pi', 'file': file,
                                             'body_sha256': current}}
     old = {**line, 'context': {**line['context'], 'body_sha256': '0' * 64}}

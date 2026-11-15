@@ -125,3 +125,8 @@ done = true
 slug = "record-the-phase-1-contexts"
 path = "../completed/2026-11-15T01-21-07-record-the-phase-1-contexts.toml"
 done = true
+
+[[sub_tasks]]
+slug = "test-one-approach-only"
+path = "../completed/2026-11-15T01-37-46-test-one-approach-only.toml"
+done = true

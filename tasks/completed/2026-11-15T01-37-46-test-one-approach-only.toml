@@ -1,0 +1,38 @@
+title = "Test one approach only"
+goal = "The eval tests one approach (the declaration and the link-and-role instruction line), with no variants."
+model = "claude-opus-5-5: change and review"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 01:37:46"
+short_code = "20261115013746"
+background = "User decision 2026-11-15: 'I am trying to prove how to do something, not variations of how to do it.' Phase 1 is dropped; the five cut-down forms are noted in the local TODO.md for later."
+changes = ["eval/cases.toml: one variant, approach (declaration described, instruction role)", "keep the 45 recordings of that form, renamed (bodies and hashes unchanged); delete the other 225", "summarise.py: one column for the approach", "README.md, eval/README.md: one approach; the single-turn command"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["45 contexts, all the approach", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 271 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,271 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "233 pass, 0 fail"
+files_changed = "eval/cases.toml, eval/summarise.py, eval/contexts (45 kept, 225 removed), eval tests, README.md, eval/README.md, SUMMARY.md"
+summary = "One approach is tested: the <skill-notation-key> declaration at session start (with descriptions) and, in every block, the instruction line stating the link and the evaluator role. cases.toml has it as its one variant, approach. The 45 recordings of that form are kept, renamed, with only provenance.variant changed (bodies and hashes unchanged); the other 225 deleted. SUMMARY.md shows one column for the approach. README and eval/README describe one approach and the single-turn command (900 samples). The five cut-down forms are noted in the local TODO.md for later."

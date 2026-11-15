@@ -152,9 +152,8 @@ def test_invalid_variants_are_rejected(tmp_path, variant, message):
         casebook.load(path)
 
 
-def test_the_variants_are_the_six_phase_1_forms():
-    assert [(v.declaration, v.instruction) for v in BOOK.variants] == [
-        (d, i) for d in ('off', 'described') for i in ('off', 'link', 'role')]
+def test_one_approach_is_tested_the_declaration_and_the_role_line():
+    assert [(v.id, v.declaration, v.instruction) for v in BOOK.variants] == [('approach', 'described', 'role')]
 
 
 def test_every_case_has_a_known_group(tmp_path):

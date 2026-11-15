@@ -62,3 +62,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-15 — Brace placeholders in notation forms
 
 - Notation forms use brace placeholders (ds:{table}, ds:sql`{select}`) everywhere, recorded in a new AGENTS.md; the hint and the malformed-handle error now say {table}. 21 hint-bearing bare contexts regenerated and the same 21 cells re-recorded through pi and Claude Code (only the hint text changed). README: ds:sql row, AGENTS.md, status rewritten around the instruction variant.
+
+## 2026-11-15 — Tool-call attempts always fail and are reported by motive
+
+- A tool-call attempt (a real call, one written as text, or the model writing its own <skill-notation> block) always fails, as its own kind. 42 stored tool-call attempts had been scored as passes; re-scored (the only pass flips). New eval/toolcalls.py: detection, tools named, motive from the end of the reasoning (imitated the hook, calling the notation as a tool, looking for the data itself, verifying the expanded form, other), whether the answer was already in the reasoning. SUMMARY.md has a tool-call section per model (rate by context and variant, motive by situation, tools named, by case, one example per motive). README status corrected: in instruction every failure is a tool-call attempt (pi 16%, claude-code 24% of samples), mostly looking for the data itself.

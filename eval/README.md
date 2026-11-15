@@ -27,7 +27,10 @@ the prompt, per model, context, case and variant.
 - **Notation**: `ds:observations` as typed. **Expanded form**: what it resolves to.
   **`<skill-notation>` block**: the notation and its expanded form (plus the `<instruction>`
   line in some variants). **Error block**: a block for a notation that could not be resolved.
-- **Tool-call attempt**: an answer that tries to call a tool instead of answering.
+- **Tool-call attempt**: an answer that tries to call a tool instead of answering: a real call,
+  one written out as text, or the model writing its own `<skill-notation>` block. Tools are
+  removed on replay, so it never answered: a tool-call attempt always fails, and is reported
+  apart, with its motive (`eval/toolcalls.py`).
 
 ## Workflow
 

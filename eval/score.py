@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 from casebook import Case, Check
 
+TOOL_CALL_FAILURE = 'tool-call attempt (tools are removed, so the model never answered)'
+
 
 @dataclass(frozen=True)
 class Score:
@@ -23,6 +25,8 @@ def check_passes(check: Check, answer: str) -> bool:
     return found if check.type == 'regex' else not found
 
 
-def score(case: Case, answer: str) -> Score:
-    failed = tuple(c.describe() for c in case.checks if not check_passes(c, answer))
+def score(case: Case, answer: str, tool_call: bool = False) -> Score:
+    """A tool-call attempt always fails, whatever its text happens to contain."""
+    failed = ((TOOL_CALL_FAILURE,) if tool_call else ()) + tuple(
+        c.describe() for c in case.checks if not check_passes(c, answer))
     return Score(not failed, failed)

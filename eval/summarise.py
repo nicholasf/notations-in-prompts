@@ -14,6 +14,10 @@ Failures are split by kind: a tool-call attempt after an expanded form (the mode
 and went looking instead), a tool-call attempt after an error block, and an answer with no tool
 call that failed its checks. A context file's block kind is read from the file itself.
 
+Tool-call attempts always fail, and get their own section: their rate, their motive (read from
+the reasoning by keyword rules in toolcalls.py, so approximate), whether the reasoning already
+held the answer, the tools named, and one short example of each motive.
+
 A sample whose context hash is not the committed context's current hash was run against an
 earlier version of that context (the hint's wording changed, say). Those samples are reported
 in their own section, never averaged in with current ones.
@@ -33,6 +37,7 @@ REPO = EVAL.parent
 sys.path.insert(0, str(EVAL))
 
 import casebook  # noqa: E402
+import toolcalls  # noqa: E402
 
 RESULTS = REPO / 'results'
 SUMMARY = REPO / 'SUMMARY.md'
@@ -51,8 +56,18 @@ READING = '''## How to read this
 - **Cell**: one context × case × variant. **Sample**: one call to the model, scored pass or fail.
 - **Pass rate**: passed samples over samples that got an answer; errors (endpoint down, context
   too long) are counted apart.
-- **Tool-call attempt**: an answer that tried to call a tool instead of answering. Tools are
-  removed from the request, so the call never runs and the answer fails.
+- **Tool-call attempt**: an answer that tried to call a tool instead of answering (a real call,
+  one written out as text, or the model writing its own `<skill-notation>` block). Tools are
+  removed from the request, so the call never runs: a tool-call attempt always fails, whatever
+  else its text contains. Lowering their rate is a goal in itself, so they are reported apart.
+- **Motive** of an attempt, read from its reasoning and the call by keyword rules in
+  `eval/toolcalls.py` (approximate): *imitated the hook* (wrote its own `<skill-notation>`
+  block), *calling the notation as a tool* (a Skill or ToolSearch call, or running `ds:…` as a
+  command), *looking for the data itself* (more than the block gave: the whole table, a file, the
+  right table after an error block), *verifying the expanded form* (had the answer, checked it
+  anyway), or *other*. Attempts are also split by situation: after an expanded form or after an
+  error block. **Answer already in its reasoning**: the case's
+  positive checks pass on the reasoning, so the model had worked out the answer before the call.
 - **Expanded form**: what a notation resolves to. **Error block**: a block for a notation that
   could not be resolved (the `error` case).
 '''
@@ -156,6 +171,76 @@ def timing_table(rs: list[dict], levels: list[str]) -> list[str]:
     return out + ['']
 
 
+def one_line(text: str, limit: int) -> str:
+    text = ' '.join(text.split()).replace('|', '\\|')
+    return text if len(text) <= limit else '…' + text[-limit:]
+
+
+def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: list[str]) -> list[str]:
+    answered = [r for r in rs if not r.get('error')]
+    attempts = [r for r in answered if r.get('attempted_tool_call')]
+    out = ['### Tool-call attempts', '',
+           'Share of answered samples that were a tool-call attempt: context ↓, variant →', '',
+           '| context | ' + ' | '.join(f'`{v}`' for v in variants) + ' |',
+           '|---|' + '---|' * len(variants)]
+    for lvl in levels:
+        row = []
+        for v in variants:
+            cell = [r for r in answered if r['context']['level'] == lvl and r['variant'] == v]
+            row.append(rate(sum(bool(r.get('attempted_tool_call')) for r in cell), len(cell)))
+        out.append(f'| {LABELS.get(lvl, lvl)} | ' + ' | '.join(row) + ' |')
+    if not attempts:
+        return out + ['', 'No tool-call attempts.', '']
+
+    motives = {id(r): toolcalls.motive(r['answer'], r.get('thinking') or '', r.get('tool_calls')) for r in attempts}
+    columns = [(lvl, err) for lvl in levels for err in (False, True)]
+    groups = {c: [r for r in attempts if r['context']['level'] == c[0]
+                  and block_is_error(r['context']['file']) == c[1]] for c in columns}
+    out += ['', 'Attempts by motive and situation (all variants): context, then after an expanded form / '
+            'after an error block', '',
+            '| motive | ' + ' | '.join(f'{lvl}: after {"error block" if err else "expanded form"}'
+                                       for lvl, err in columns) + ' |',
+            '|---|' + '---|' * len(columns)]
+    for m in toolcalls.MOTIVES:
+        out.append(f'| {m} | ' + ' | '.join(str(sum(motives[id(r)] == m for r in groups[c])) for c in columns) + ' |')
+    out.append('| **all attempts** | ' + ' | '.join(str(len(groups[c])) for c in columns) + ' |')
+    out.append('| of which the answer was already in its reasoning | ' + ' | '.join(
+        str(sum(toolcalls.answer_in_reasoning(cases[r['case']], r.get('thinking') or '')
+                for r in groups[c] if r['case'] in cases)) for c in columns) + ' |')
+    by_level = {lvl: [r for r in attempts if r['context']['level'] == lvl] for lvl in levels}
+    out += ['', 'Tools named in attempts (an attempt can name several; "none" is a call with no readable name):', '',
+            '| context | tools |', '|---|---|']
+    for lvl in levels:
+        counts: dict = defaultdict(int)
+        for r in by_level[lvl]:
+            for name in toolcalls.tools_named(r['answer'], r.get('tool_calls')) or ['none']:
+                counts[name] += 1
+        out.append(f'| {LABELS.get(lvl, lvl)} | ' + ', '.join(
+            f'`{n}` {c}' for n, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))) + ' |')
+
+    cells: dict = defaultdict(lambda: [0, 0])
+    for r in answered:
+        cell = cells[(r['case'], r['variant'], r['context']['level'])]
+        cell[0] += bool(r.get('attempted_tool_call'))
+        cell[1] += 1
+    out += ['', '<details><summary>Tool-call attempts by case (' + ' / '.join(levels) + ')</summary>', '',
+            '| case | ' + ' | '.join(f'`{v}`' for v in variants) + ' |', '|---|' + '---|' * len(variants)]
+    for case in cases:
+        row = [' / '.join(str(cells[(case, v, lvl)][0]) if (case, v, lvl) in cells else '–' for lvl in levels)
+               for v in variants]
+        if any(c != ' / '.join(['–'] * len(levels)) for c in row):
+            out.append(f'| {case} | ' + ' | '.join(row) + ' |')
+    out += ['', '</details>', '', '<details><summary>One example of each motive</summary>', '']
+    for m in toolcalls.MOTIVES:
+        example = next((r for r in sorted(attempts, key=lambda r: (r['context']['file'], r['sample']))
+                        if motives[id(r)] == m), None)
+        if example:
+            out += [f"**{m}** ({example['context']['level']}, `{example['case']}`, `{example['variant']}`)", '',
+                    f"> reasoning: {one_line(example.get('thinking') or '(none)', 300)}", '>',
+                    f"> answer: {one_line(example['answer'], 300)}", '']
+    return out + ['</details>', '']
+
+
 def case_tables(rs: list[dict], cases: list[str], variants: list[str], levels: list[str]) -> list[str]:
     cells: dict = defaultdict(lambda: [0, 0])
     for r in rs:
@@ -199,6 +284,7 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
                     'matches the committed context), so they are kept apart from current results.', '']
         out += pass_table(rs, variants, levels)
         out += failure_table(rs, levels)
+        out += tool_call_section(rs, {c.id: c for c in book.cases}, variants, levels)
         out += timing_table(rs, levels)
         out += case_tables(rs, cases, variants, levels)
     return '\n'.join(out)

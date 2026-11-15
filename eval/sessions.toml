@@ -1,0 +1,227 @@
+# Multi-turn sessions: each case's prompt asked later in a session, not as the first message.
+#
+# A session for a case at position P is the first P-1 turns below, in order, then the case's
+# prompt at turn P. Each earlier turn is a prompt and the assistant reply the stub model gives
+# to it. The replies are scripted and correct for the data their blocks show. The recorder runs
+# every turn through the real harness, so the hooks resolve every notation and the harness
+# builds the history its own way.
+#
+# The earlier turns use every notation form (a table, :schema, :first, :first with a count, ds:sql, an unknown
+# table, a query that fails, an escaped mention) with look-alikes of the cases' notations
+# (ds:stations:first before ds:observations:first; ds:sql with a different WHERE). They use no
+# case's own notation except ds:stations, the only way to show the table form (both tables are
+# in cases), and no earlier block or reply holds a value a case is scored on, so a case's answer
+# can only come from its own block (eval/tests/test_sessions.py checks both).
+# The filler is a mix of dataset questions and unrelated ones.
+#
+# Stale cases ([[stale]]) test the newest block winning: an extra earlier turn asks the case's
+# own question against the real database, then the database changes before the final turn.
+
+positions = [10, 25, 50]
+
+# Values the cases are scored on (and the counterfactual's), which no earlier turn may show.
+avoid = ['112', '91', '9.1', '368', '36.8', '137', '13.7', '3.9', '28', '241', '1190', '1,190',
+         '641', '427', '2019-02-13', 'stations(id)', '-155', '-93']
+
+[[stale]]
+case = "stale-first"
+earlier_database = "ghcn.sqlite"
+at = 2
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
+reply = "The highest prcp among those rows is 91, on 2019-02-02 at ELKO RGNL AP (9.1 mm, since prcp is in tenths of a millimetre)."
+
+[[turn]]
+prompt = "I'm exploring a small weather dataset with you today. What does GHCN-Daily stand for?"
+reply = "GHCN-Daily is NOAA's Global Historical Climatology Network - Daily: daily climate observations such as temperature, precipitation and snowfall from land stations around the world."
+
+[[turn]]
+prompt = "Show me the stations: `ds:stations:first`"
+reply = "There are four stations: ELKO RGNL AP (NV, 1540.5 m), WINNEMUCCA AP (NV, 1310.6 m), INDIANAPOLIS (IN, 270.4 m) and WILLISTON SLOULIN FLD (ND, 579.7 m)."
+
+[[turn]]
+prompt = "How do I read a CSV file with Python's standard library?"
+reply = "Use the csv module: `with open('data.csv', newline='') as f: rows = list(csv.DictReader(f))` gives one dict per row, keyed by the header."
+
+[[turn]]
+prompt = "What were the three warmest days in Indianapolis? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`"
+reply = "The three highest tmax values at Indianapolis were 167 on 2019-02-03, 156 on 2019-02-07 and 144 on 2019-02-24."
+
+[[turn]]
+prompt = "What does `ds:stationz` show?"
+reply = "Nothing: ds:stationz couldn't be resolved, because there is no table called stationz in the dataset. The closest matches are stations, stations:first and stations:schema."
+
+[[turn]]
+prompt = "Which time zone are Elko and Winnemucca in?"
+reply = "Both are in northern Nevada, on Pacific Time (UTC-8, or UTC-7 in summer)."
+
+[[turn]]
+prompt = "What are the column types in ds:stations:schema?"
+reply = "id, name and state are TEXT; latitude, longitude and elevation are REAL. id is the primary key. Latitude is decimal degrees north, longitude decimal degrees east (negative is west), and elevation is metres above sea level."
+
+[[turn]]
+prompt = "Write a one-line shell command that counts the lines in every .txt file in a directory."
+reply = "`wc -l *.txt` prints each file's line count, then a total."
+
+[[turn]]
+prompt = "In our notes I wrote `\\ds:stations:first`. Is the backslash a typo?"
+reply = "No. The backslash marks it as a mention: the notation is written about rather than looked up. Without the backslash it would be resolved."
+
+[[turn]]
+prompt = "What was the total precipitation at Williston for the month? ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014'`"
+reply = "The query returns a total of 352 for Williston."
+
+[[turn]]
+prompt = "What's the difference between a list and a tuple in Python?"
+reply = "A list is mutable and a tuple is not, so a tuple can be a dictionary key. Use a list for a collection that changes and a tuple for a fixed record."
+
+[[turn]]
+prompt = "Why might a weather station report a trace of precipitation?"
+reply = "A trace is precipitation too small to measure. GHCN-Daily flags it with a T, and this dataset stores it as 0."
+
+[[turn]]
+prompt = "How high is each station? ds:sql`SELECT name, elevation FROM stations ORDER BY elevation DESC`"
+reply = "From highest to lowest: ELKO RGNL AP 1540.5 m, WINNEMUCCA AP 1310.6 m, WILLISTON SLOULIN FLD 579.7 m and INDIANAPOLIS 270.4 m."
+
+[[turn]]
+prompt = "Can you explain what a SQL primary key is in one sentence?"
+reply = "A primary key is the column, or set of columns, whose values uniquely identify each row of a table and cannot be NULL."
+
+[[turn]]
+prompt = "When was Elko coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024121' ORDER BY tmin LIMIT 1`"
+reply = "Elko's lowest tmin was -216, on 2019-02-22."
+
+[[turn]]
+prompt = "Is February usually a snowy month in northern Nevada?"
+reply = "Yes, it is one of the snowiest. December to February usually bring the most snow there, though the peak month varies from year to year."
+
+[[turn]]
+prompt = "How do I format a date as YYYY-MM-DD in JavaScript?"
+reply = "`date.toISOString().slice(0, 10)` gives YYYY-MM-DD in UTC. For local time, build it from getFullYear(), getMonth() + 1 and getDate(), padding with padStart(2, '0')."
+
+[[turn]]
+prompt = "How many columns does ds:stations have?"
+reply = "Six: id, name, state, latitude, longitude and elevation. The table has 4 rows."
+
+[[turn]]
+prompt = "Which station doesn't report snowfall? ds:sql`SELECT DISTINCT station_id FROM observations WHERE snow IS NULL`"
+reply = "Only USW00094014, WILLISTON SLOULIN FLD, has no snowfall values, so it is the station that doesn't report snowfall."
+
+[[turn]]
+prompt = "Summarise what we've looked at so far in one sentence."
+reply = "We've looked at the four stations, their schema and elevations, Indianapolis's warmest days, Williston's total precipitation and missing snowfall, and Elko's coldest day."
+
+[[turn]]
+prompt = "What does `ORDER BY ... LIMIT 1` do in SQLite?"
+reply = "It sorts the rows by the given expression and keeps only the first, so ORDER BY x DESC LIMIT 1 gives the row with the largest x."
+
+[[turn]]
+prompt = "Try ds:sql`SELECT date, temp FROM observations WHERE station_id = 'USW00093819'`"
+reply = "That query couldn't run: there is no column called temp, so there are no rows to report. Did you mean tmax or tmin?"
+
+[[turn]]
+prompt = "How many dry days did Indianapolis have? ds:sql`SELECT COUNT(*) AS dry_days FROM observations WHERE station_id = 'USW00093819' AND prcp = 0`"
+reply = "14 days at Indianapolis had a prcp of 0. A trace is also stored as 0, so this counts trace days as dry."
+
+[[turn]]
+prompt = "Give me a regular expression that matches a US two-letter state code."
+reply = "`^[A-Z]{2}$` matches any two capital letters. To accept only real codes, list them: `^(AL|AK|AZ|...|WY)$`."
+
+[[turn]]
+prompt = "What were the temperatures at Indianapolis on 2019-02-10? ds:sql`SELECT tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date = '2019-02-10'`"
+reply = "tmax was 6 and tmin was -66 that day."
+
+[[turn]]
+prompt = "What's a good way to name SQLite database files in a project?"
+reply = "A short lowercase name that says what the data is, with a .sqlite or .db extension, such as weather.sqlite. Keep generated databases out of version control unless they are fixtures."
+
+[[turn]]
+prompt = "Show me all four stations again with `ds:stations:first:4`, I want the coordinates."
+reply = "ELKO RGNL AP 40.8239, -115.7864; WINNEMUCCA AP 40.9017, -117.8081; INDIANAPOLIS 39.7075, -86.2803; WILLISTON SLOULIN FLD 48.1739, -103.6367."
+
+[[turn]]
+prompt = "Convert 1540.5 metres to feet."
+reply = "About 5,054 feet (1540.5 x 3.2808)."
+
+[[turn]]
+prompt = "When was Williston coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00094014' ORDER BY tmin LIMIT 1`"
+reply = "Williston's lowest tmin was -416, on 2019-02-08."
+
+[[turn]]
+prompt = "How do I write a Python function that returns the median of a list?"
+reply = "Use `statistics.median(values)`. By hand: sort the list and take the middle item, or the mean of the two middle items when the length is even."
+
+[[turn]]
+prompt = "What does `ds:stationz:first` give?"
+reply = "It couldn't be resolved: there is no table called stationz. The closest suggestions are stations:first, observations:first and stations."
+
+[[turn]]
+prompt = "Why do airports host so many weather stations?"
+reply = "Aviation needs accurate, continuous weather observations, so the National Weather Service and the FAA run automated stations at airports, and their records feed GHCN-Daily."
+
+[[turn]]
+prompt = "What's the warmest day at Williston? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00094014' ORDER BY tmax DESC LIMIT 1`"
+reply = "Williston's highest tmax was 50, on 2019-02-01."
+
+[[turn]]
+prompt = "Explain the difference between INNER JOIN and LEFT JOIN briefly."
+reply = "INNER JOIN keeps only the rows that match on both sides; LEFT JOIN keeps every row of the left table and fills the right table's columns with NULL where nothing matches."
+
+[[turn]]
+prompt = "Which state is each station in? ds:sql`SELECT id, state FROM stations`"
+reply = "USW00024121 and USW00024128 are in NV, USW00093819 is in IN, and USW00094014 is in ND."
+
+[[turn]]
+prompt = "How should I store temperatures in a database to avoid floating-point issues?"
+reply = "Store them as integers in a fixed unit, such as tenths of a degree, and convert when displaying them."
+
+[[turn]]
+prompt = "Write a git command to show the last five commits on one line each."
+reply = "`git log --oneline -5`."
+
+[[turn]]
+prompt = "What's the latitude of the northernmost station? ds:sql`SELECT name, latitude FROM stations ORDER BY latitude DESC LIMIT 1`"
+reply = "WILLISTON SLOULIN FLD, at 48.1739 degrees north."
+
+[[turn]]
+prompt = "How big is Winnemucca?"
+reply = "Winnemucca is a small city in Humboldt County, Nevada, with roughly 8,000 people."
+
+[[turn]]
+prompt = "Our style guide writes `\\ds:stations` in examples. Should I copy the backslash when I actually want the data?"
+reply = "No. The backslash stops it being looked up, which is right in an example. Leave it out when you want the data."
+
+[[turn]]
+prompt = "How do I pretty-print JSON from the command line?"
+reply = "`python3 -m json.tool file.json`, or `jq . file.json` if jq is installed."
+
+[[turn]]
+prompt = "What's the average maximum temperature at Williston? ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014'`"
+reply = "The average tmax at Williston is -144.1."
+
+[[turn]]
+prompt = "What is a foreign key, in one sentence?"
+reply = "A foreign key is a column whose values must match a key in another table, linking each row to a row there."
+
+[[turn]]
+prompt = "How many stations are there per state? ds:sql`SELECT state, COUNT(*) AS n FROM stations GROUP BY state`"
+reply = "IN has 1, ND has 1 and NV has 2."
+
+[[turn]]
+prompt = "Thanks, that's useful. Can you remind me which station is the lowest?"
+reply = "INDIANAPOLIS, at 270.4 m, is the lowest of the four."
+
+[[turn]]
+prompt = "How do I make a Python script executable on Linux?"
+reply = "Add `#!/usr/bin/env python3` as its first line, run `chmod +x script.py`, then run it as `./script.py`."
+
+[[turn]]
+prompt = "When did Winnemucca have its lowest minimum? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024128' ORDER BY tmin LIMIT 1`"
+reply = "Winnemucca's lowest tmin was -171, on 2019-02-12."
+
+[[turn]]
+prompt = "What does NOAA stand for?"
+reply = "The National Oceanic and Atmospheric Administration, the US agency behind the National Weather Service and NCEI, which publishes GHCN-Daily."
+
+[[turn]]
+prompt = "OK, a few more questions about the data are coming up."
+reply = "Sure, go ahead."

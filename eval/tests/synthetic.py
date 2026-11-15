@@ -30,6 +30,32 @@ def build(case: casebook.Case, variant: casebook.Variant, level: str = 'pi') -> 
             'request': {'format': 'neutral', 'body': body}}
 
 
+def blocks_for(prompt: str, database: Path, instruction: str) -> str:
+    backend = SQLiteBackend(database)
+    try:
+        return expand_prompt(prompt, backend, instruction=instruction)
+    finally:
+        backend.close()
+
+
+def session(case: casebook.Case, variant: casebook.Variant, position: int, level: str = 'pi') -> dict:
+    """A session context: the earlier turns of eval/sessions.toml, then the case's prompt at `position`."""
+    sessions = casebook.load_sessions(casebook.load())
+    turns, earlier_db = sessions.earlier(case, position)
+    messages = []
+    for i, (prompt, reply, db) in enumerate([(t.prompt, t.reply, casebook.DATA / earlier_db) for t in turns]
+                                            + [(case.prompt, None, case.database_path)]):
+        added = [declaration(variant.declaration == 'described')] if i == 0 and variant.declaration != 'off' else []
+        blocks = blocks_for(prompt, db, variant.instruction)
+        messages.append({'role': 'user', 'content': '\n\n'.join([prompt, *added, *([blocks] if blocks else [])])})
+        if reply is not None:
+            messages.append({'role': 'assistant', 'content': reply})
+    body = {'system': SYSTEM_PROMPT, 'messages': messages}
+    return {'provenance': {'context': level, 'case': case.id, 'variant': variant.id, 'turn': position,
+                           'body_sha256': body_sha256(body)},
+            'request': {'format': 'neutral', 'body': body}}
+
+
 def write_all(root: Path, level: str = 'pi', book: casebook.Casebook | None = None) -> Path:
     """Write a context for every cell under root/level/; return root."""
     book = book or casebook.load()

@@ -12,7 +12,9 @@ answer is a fixed text reply. A script of replies can be given instead: each
 model request takes the next one, a text (str) or a tool call
 ({"tool": name, "input": {...}}), and the fixed reply follows once the script
 runs out. A scripted tool call is how a recording captures what the harness
-sends back for it. Nothing here is a model: the recorded request bodies are the
+sends back for it. For a session, a reply function can be given instead: it gets each
+request body and returns the reply text, or None for the fixed reply.
+Nothing here is a model: the recorded request bodies are the
 point, because they show exactly what context the harness built, including
 anything a hook added.
 
@@ -96,9 +98,11 @@ def openai_chunks(model: str, reply=REPLY) -> list[dict]:
     ]
 
 
-def make_handler(record_path: str, lock: threading.Lock, script: list):
-    def next_reply():
+def make_handler(record_path: str, lock: threading.Lock, script: list, reply_for=None):
+    def next_reply(body):
         with lock:
+            if reply_for:
+                return reply_for(body) or REPLY
             return script.pop(0) if script else REPLY
 
     class Handler(BaseHTTPRequestHandler):
@@ -151,14 +155,14 @@ def make_handler(record_path: str, lock: threading.Lock, script: list):
             if path.endswith('/messages/count_tokens'):
                 self._send_json({'input_tokens': 1})
             elif path.endswith('/messages'):
-                reply = next_reply()
+                reply = next_reply(body)
                 if stream:
                     self._send_sse([f'event: {name}\ndata: {json.dumps(data)}\n\n'
                                     for name, data in anthropic_events(model, reply)])
                 else:
                     self._send_json(anthropic_message(model, reply))
             elif path.endswith('/chat/completions'):
-                reply = next_reply()
+                reply = next_reply(body)
                 if stream:
                     frames = [f'data: {json.dumps(c)}\n\n' for c in openai_chunks(model, reply)]
                     self._send_sse(frames + ['data: [DONE]\n\n'])
@@ -173,10 +177,10 @@ def make_handler(record_path: str, lock: threading.Lock, script: list):
 class StubModel:
     """Run the stub in a background thread: `with StubModel(path) as stub: stub.url`."""
 
-    def __init__(self, record_path: str, port: int = 0, script: list | None = None):
+    def __init__(self, record_path: str, port: int = 0, script: list | None = None, reply_for=None):
         self.record_path = record_path
-        self.server = ThreadingHTTPServer(('127.0.0.1', port),
-                                          make_handler(record_path, threading.Lock(), list(script or [])))
+        handler = make_handler(record_path, threading.Lock(), list(script or []), reply_for)
+        self.server = ThreadingHTTPServer(('127.0.0.1', port), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
     @property

@@ -120,3 +120,8 @@ done = true
 slug = "case-changes-for-phase-1"
 path = "../completed/2026-11-15T01-08-28-case-changes-for-phase-1.toml"
 done = true
+
+[[sub_tasks]]
+slug = "record-the-phase-1-contexts"
+path = "../completed/2026-11-15T01-21-07-record-the-phase-1-contexts.toml"
+done = true

@@ -1,0 +1,19 @@
+{
+  "provenance": {
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-15",
+    "method": "tools disabled (--no-tools); the stub called bash and zz_no_such_tool; built-in tools from a run with tools on"
+  },
+  "role": "tool",
+  "templates": {
+    "builtin": "Tool {tool} not found",
+    "unknown": "Tool {tool} not found"
+  },
+  "builtin_tools": [
+    "bash",
+    "edit",
+    "read",
+    "write"
+  ]
+}

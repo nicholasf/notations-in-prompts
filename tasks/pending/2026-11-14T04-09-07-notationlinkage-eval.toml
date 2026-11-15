@@ -100,3 +100,8 @@ done = true
 slug = "archive-the-first-test-run-and-start-results-from-scratch"
 path = "../completed/2026-11-15T00-26-13-archive-the-first-test-run-and-start-results-from-scratch.toml"
 done = true
+
+[[sub_tasks]]
+slug = "toolcall-followthrough-replay"
+path = "../completed/2026-11-15T00-35-02-toolcall-followthrough-replay.toml"
+done = true

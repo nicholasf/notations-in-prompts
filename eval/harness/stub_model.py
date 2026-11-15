@@ -7,8 +7,12 @@ Speaks just enough of two protocols for a harness to complete one turn:
   OpenAI Chat Completions  POST /v1/chat/completions      (pi)
 
 Every request is appended as one JSON line ({"path", "body"}) to the record
-file, and answered with a fixed text reply, streamed (SSE) when the request
-asks for it. Nothing here is a model: the recorded request bodies are the
+file, and answered, streamed (SSE) when the request asks for it. By default the
+answer is a fixed text reply. A script of replies can be given instead: each
+model request takes the next one, a text (str) or a tool call
+({"tool": name, "input": {...}}), and the fixed reply follows once the script
+runs out. A scripted tool call is how a recording captures what the harness
+sends back for it. Nothing here is a model: the recorded request bodies are the
 point, because they show exactly what context the harness built, including
 anything a hook added.
 
@@ -25,51 +29,78 @@ REPLY = 'stub reply'
 MODEL = 'stub-model'
 
 
-def anthropic_message(model: str) -> dict:
+def anthropic_content(reply) -> tuple[list[dict], str]:
+    if isinstance(reply, dict):
+        return [{'type': 'tool_use', 'id': 'toolu_stub', 'name': reply['tool'], 'input': reply['input']}], 'tool_use'
+    return [{'type': 'text', 'text': reply}], 'end_turn'
+
+
+def anthropic_message(model: str, reply=REPLY) -> dict:
+    content, stop = anthropic_content(reply)
     return {
         'id': 'msg_stub', 'type': 'message', 'role': 'assistant', 'model': model,
-        'content': [{'type': 'text', 'text': REPLY}],
-        'stop_reason': 'end_turn', 'stop_sequence': None,
+        'content': content, 'stop_reason': stop, 'stop_sequence': None,
         'usage': {'input_tokens': 1, 'output_tokens': 2},
     }
 
 
-def anthropic_events(model: str) -> list[tuple[str, dict]]:
-    start = {**anthropic_message(model), 'content': [], 'stop_reason': None}
+def anthropic_events(model: str, reply=REPLY) -> list[tuple[str, dict]]:
+    content, stop = anthropic_content(reply)
+    start = {**anthropic_message(model, reply), 'content': [], 'stop_reason': None}
+    block = content[0]
+    if block['type'] == 'tool_use':
+        opening = {**block, 'input': {}}
+        delta = {'type': 'input_json_delta', 'partial_json': json.dumps(block['input'])}
+    else:
+        opening = {'type': 'text', 'text': ''}
+        delta = {'type': 'text_delta', 'text': block['text']}
     return [
         ('message_start', {'type': 'message_start', 'message': start}),
-        ('content_block_start', {'type': 'content_block_start', 'index': 0,
-                                 'content_block': {'type': 'text', 'text': ''}}),
-        ('content_block_delta', {'type': 'content_block_delta', 'index': 0,
-                                 'delta': {'type': 'text_delta', 'text': REPLY}}),
+        ('content_block_start', {'type': 'content_block_start', 'index': 0, 'content_block': opening}),
+        ('content_block_delta', {'type': 'content_block_delta', 'index': 0, 'delta': delta}),
         ('content_block_stop', {'type': 'content_block_stop', 'index': 0}),
         ('message_delta', {'type': 'message_delta',
-                           'delta': {'stop_reason': 'end_turn', 'stop_sequence': None},
+                           'delta': {'stop_reason': stop, 'stop_sequence': None},
                            'usage': {'output_tokens': 2}}),
         ('message_stop', {'type': 'message_stop'}),
     ]
 
 
-def openai_completion(model: str) -> dict:
+def openai_tool_call(reply: dict) -> dict:
+    return {'id': 'call_stub', 'type': 'function',
+            'function': {'name': reply['tool'], 'arguments': json.dumps(reply['input'])}}
+
+
+def openai_completion(model: str, reply=REPLY) -> dict:
+    if isinstance(reply, dict):
+        message, finish = {'role': 'assistant', 'content': None, 'tool_calls': [openai_tool_call(reply)]}, 'tool_calls'
+    else:
+        message, finish = {'role': 'assistant', 'content': reply}, 'stop'
     return {
         'id': 'chatcmpl-stub', 'object': 'chat.completion', 'created': 0, 'model': model,
-        'choices': [{'index': 0, 'message': {'role': 'assistant', 'content': REPLY},
-                     'finish_reason': 'stop'}],
+        'choices': [{'index': 0, 'message': message, 'finish_reason': finish}],
         'usage': {'prompt_tokens': 1, 'completion_tokens': 2, 'total_tokens': 3},
     }
 
 
-def openai_chunks(model: str) -> list[dict]:
+def openai_chunks(model: str, reply=REPLY) -> list[dict]:
     base = {'id': 'chatcmpl-stub', 'object': 'chat.completion.chunk', 'created': 0, 'model': model}
+    if isinstance(reply, dict):
+        delta, finish = {'role': 'assistant', 'tool_calls': [{'index': 0, **openai_tool_call(reply)}]}, 'tool_calls'
+    else:
+        delta, finish = {'role': 'assistant', 'content': reply}, 'stop'
     return [
-        {**base, 'choices': [{'index': 0, 'delta': {'role': 'assistant', 'content': REPLY},
-                              'finish_reason': None}]},
-        {**base, 'choices': [{'index': 0, 'delta': {}, 'finish_reason': 'stop'}],
+        {**base, 'choices': [{'index': 0, 'delta': delta, 'finish_reason': None}]},
+        {**base, 'choices': [{'index': 0, 'delta': {}, 'finish_reason': finish}],
          'usage': {'prompt_tokens': 1, 'completion_tokens': 2, 'total_tokens': 3}},
     ]
 
 
-def make_handler(record_path: str, lock: threading.Lock):
+def make_handler(record_path: str, lock: threading.Lock, script: list):
+    def next_reply():
+        with lock:
+            return script.pop(0) if script else REPLY
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # keep test output quiet
             pass
@@ -120,17 +151,19 @@ def make_handler(record_path: str, lock: threading.Lock):
             if path.endswith('/messages/count_tokens'):
                 self._send_json({'input_tokens': 1})
             elif path.endswith('/messages'):
+                reply = next_reply()
                 if stream:
                     self._send_sse([f'event: {name}\ndata: {json.dumps(data)}\n\n'
-                                    for name, data in anthropic_events(model)])
+                                    for name, data in anthropic_events(model, reply)])
                 else:
-                    self._send_json(anthropic_message(model))
+                    self._send_json(anthropic_message(model, reply))
             elif path.endswith('/chat/completions'):
+                reply = next_reply()
                 if stream:
-                    frames = [f'data: {json.dumps(c)}\n\n' for c in openai_chunks(model)]
+                    frames = [f'data: {json.dumps(c)}\n\n' for c in openai_chunks(model, reply)]
                     self._send_sse(frames + ['data: [DONE]\n\n'])
                 else:
-                    self._send_json(openai_completion(model))
+                    self._send_json(openai_completion(model, reply))
             else:
                 self._send_json({'error': f'stub does not implement {self.path}'}, 404)
 
@@ -140,9 +173,10 @@ def make_handler(record_path: str, lock: threading.Lock):
 class StubModel:
     """Run the stub in a background thread: `with StubModel(path) as stub: stub.url`."""
 
-    def __init__(self, record_path: str, port: int = 0):
+    def __init__(self, record_path: str, port: int = 0, script: list | None = None):
         self.record_path = record_path
-        self.server = ThreadingHTTPServer(('127.0.0.1', port), make_handler(record_path, threading.Lock()))
+        self.server = ThreadingHTTPServer(('127.0.0.1', port),
+                                          make_handler(record_path, threading.Lock(), list(script or [])))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
     @property

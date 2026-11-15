@@ -1,0 +1,27 @@
+{
+  "provenance": {
+    "harness": "claude-code",
+    "harness_version": "2.1.325 (Claude Code)",
+    "recorded_on": "2026-11-15",
+    "method": "tools disabled (--tools=); the stub called Bash and zz_no_such_tool; built-in tools from a run with tools on"
+  },
+  "role": "tool",
+  "templates": {
+    "builtin": "<tool_use_error>Error: No such tool available: {tool}. {tool} is disabled for this session, in subagents as well as here.</tool_use_error>",
+    "unknown": "<tool_use_error>Error: No such tool available: {tool}</tool_use_error>"
+  },
+  "builtin_tools": [
+    "Agent",
+    "Bash",
+    "DeferredToolPlaceholder",
+    "Edit",
+    "ListAgents",
+    "Read",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "Skill",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ]
+}

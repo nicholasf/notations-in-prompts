@@ -3,8 +3,8 @@
 run.py — replay recorded contexts against real models, score the answers, keep every sample.
 
     python3 eval/run.py --model <name> [--model ...] [--contexts bare,pi,claude-code]
-                        [--cases a,b] [--variants a,b] [-n 20] [--tools] [--max-requests N]
-                        [--dry-run]
+                        [--cases a,b] [--variants a,b] [-n 20] [--tools] [--follow-through]
+                        [--max-requests N] [--dry-run]
 
 Models come from models.toml (gitignored; copy models.example.toml). For each model, context
 level, case and variant, run.py sends the context's request N times and appends one JSON line per
@@ -18,6 +18,12 @@ a hostname, or anything else from the local environment.
 
 Tools are stripped from the request in the main run, so a model answers instead of calling one;
 --tools keeps them, for the side run that logs tool calls.
+
+--follow-through continues past a tool-call attempt instead of stopping at it: the call fails as
+it would in the harness with its tools disabled (the wording recorded in eval/tool-failures/ by
+record.py --tool-failures), and the model carries on, for at most MAX_STEPS replies. Every step
+is kept; the sample is scored on the last reply, so it passes only if the model came back and
+answered from the expanded form.
 
 Guards: a context whose body no longer matches its recorded hash is refused; a context too long
 for the model's num_ctx is refused rather than silently truncated; a reply that fills num_ctx is
@@ -51,6 +57,8 @@ import toolcalls  # noqa: E402
 CONTEXTS = EVAL / 'contexts'
 RESULTS = REPO / 'results'
 MODELS = REPO / 'models.toml'
+TOOL_FAILURES = EVAL / 'tool-failures'
+MAX_STEPS = 5
 LEVELS = ('bare', 'pi', 'claude-code')
 CHARS_PER_TOKEN_LOWER_BOUND = 3      # for refusing contexts that cannot fit; real ratios are higher
 PAID_PROVIDERS = {'anthropic'}
@@ -260,7 +268,13 @@ def ollama_chat(model: Model, messages, tools, seed) -> Reply:
     return reply
 
 
+def plain_messages(messages: list[dict]) -> list[dict]:
+    """Messages with only role and content, a tool result sent as user text (no tool-call ids here)."""
+    return [{'role': 'user' if m['role'] == 'tool' else m['role'], 'content': m['content']} for m in messages]
+
+
 def openai_chat(model: Model, messages, tools, seed) -> Reply:
+    messages = plain_messages(messages)
     payload = {'model': model.model, 'messages': messages, 'temperature': model.temperature,
                'seed': seed, 'max_tokens': model.num_predict}
     if tools:
@@ -278,6 +292,7 @@ def openai_chat(model: Model, messages, tools, seed) -> Reply:
 
 def anthropic_chat(model: Model, messages, tools, seed) -> Reply:
     import os  # noqa: PLC0415
+    messages = plain_messages(messages)
     leading = bool(messages) and messages[0]['role'] == 'system'
     system = messages[0]['content'] if leading else ''
     rest = messages[1:] if leading else messages
@@ -337,8 +352,9 @@ def results_path(runner: str, model: Model) -> Path:
     return RESULTS / runner / f'{model.name}.jsonl'
 
 
-def cell_key(model_digest: str, context_hash: str, case: str, variant: str, tools: bool) -> tuple:
-    return (model_digest, context_hash, case, variant, tools)
+def cell_key(model_digest: str, context_hash: str, case: str, variant: str, tools: bool,
+             follow_through: bool = False) -> tuple:
+    return (model_digest, context_hash, case, variant, tools, follow_through)
 
 
 def done_counts(path: Path) -> dict[tuple, int]:
@@ -351,13 +367,39 @@ def done_counts(path: Path) -> dict[tuple, int]:
         r = json.loads(line)
         if r.get('error'):
             continue
-        key = cell_key(r['model']['digest'], r['context']['body_sha256'], r['case'], r['variant'], r['tools'])
+        key = cell_key(r['model']['digest'], r['context']['body_sha256'], r['case'], r['variant'], r['tools'],
+                       'follow_through' in r)
         counts[key] = counts.get(key, 0) + 1
     return counts
 
 
+def load_tool_failures(level: str) -> dict:
+    path = TOOL_FAILURES / f'{level}.json'
+    if not path.is_file():
+        raise RunError(f'no {path.relative_to(REPO)}: run record.py --harness {level} --tool-failures')
+    return json.loads(path.read_text())
+
+
+def tool_failure_text(failures: dict, name: str) -> str:
+    """The harness's own words for a failed call to this tool, with its tools disabled."""
+    kind = 'builtin' if name in failures['builtin_tools'] else 'unknown'
+    return failures['templates'][kind].replace('{tool}', name)
+
+
+def failed_tool_results(failures: dict, reply: Reply) -> list[dict]:
+    """One tool result per tool the attempt named (an unreadable call is answered as 'unknown')."""
+    names = toolcalls.tools_named(reply.content, reply.tool_calls) or ['unknown']
+    return [{'role': 'tool', 'content': tool_failure_text(failures, n), 'tool_name': n} for n in names]
+
+
+def step_record(reply: Reply, tool_call: bool, duration: float) -> dict:
+    return {'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
+            'attempted_tool_call': tool_call, 'tools_named': toolcalls.tools_named(reply.content, reply.tool_calls),
+            'prompt_tokens': reply.prompt_tokens, 'output_tokens': reply.output_tokens, 'duration_s': round(duration, 2)}
+
+
 def run_sample(model: Model, context: Context, case: casebook.Case, sample: int, keep_tools: bool,
-               run_id: str, runner: str) -> dict:
+               run_id: str, runner: str, follow_through: bool = False) -> dict:
     messages, tools = to_chat(context, keep_tools)
     line = {
         'run_id': run_id,
@@ -375,19 +417,36 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         'conversion': 'late system messages sent as user messages',
     }
     start = time.monotonic()
+    steps: list[dict] = []
     try:
-        if model.provider == 'ollama' and estimated_tokens_upper_bound(messages, tools) + model.num_predict > model.num_ctx:
-            raise RunError(f'context may not fit num_ctx {model.num_ctx}; raise num_ctx rather than truncate')
-        reply = PROVIDERS[model.provider](model, messages, tools, sample)
+        failures = load_tool_failures(context.level) if follow_through else None
+        while True:
+            if model.provider == 'ollama' and estimated_tokens_upper_bound(messages, tools) + model.num_predict > model.num_ctx:
+                raise RunError(f'context may not fit num_ctx {model.num_ctx}; raise num_ctx rather than truncate')
+            step_start = time.monotonic()
+            reply = PROVIDERS[model.provider](model, messages, tools, sample)
+            tool_call = attempted_tool_call(reply)
+            steps.append(step_record(reply, tool_call, time.monotonic() - step_start))
+            if not (follow_through and tool_call and len(steps) < MAX_STEPS):
+                break
+            assistant = {'role': 'assistant', 'content': reply.content}
+            if reply.tool_calls:
+                assistant['tool_calls'] = reply.tool_calls
+            messages = messages + [assistant] + failed_tool_results(failures, reply)
     except RunError as e:
-        return {**line, 'error': str(e), 'duration_s': round(time.monotonic() - start, 2)}
-    tool_call = attempted_tool_call(reply)
+        line = {**line, 'error': str(e), 'duration_s': round(time.monotonic() - start, 2)}
+        return {**line, 'follow_through': {'max_steps': MAX_STEPS, 'steps': steps}} if follow_through else line
     result = score(case, reply.content, tool_call)
-    return {**line, 'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
+    line = {**line, 'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
             'attempted_tool_call': tool_call,
             'passed': result.passed, 'failed_checks': list(result.failed),
-            'prompt_tokens': reply.prompt_tokens, 'output_tokens': reply.output_tokens,
+            'prompt_tokens': sum(s['prompt_tokens'] or 0 for s in steps) if follow_through else reply.prompt_tokens,
+            'output_tokens': sum(s['output_tokens'] or 0 for s in steps) if follow_through else reply.output_tokens,
             'duration_s': round(time.monotonic() - start, 2), 'error': None}
+    if follow_through:
+        line['follow_through'] = {'max_steps': MAX_STEPS, 'steps': steps,
+                                  'tool_failures': f'eval/tool-failures/{context.level}.json'}
+    return line
 
 
 def main(argv: list[str]) -> int:
@@ -398,6 +457,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--variants', default='')
     parser.add_argument('-n', type=int, default=20, help='samples per cell (default 20)')
     parser.add_argument('--tools', action='store_true', help='keep tool definitions (the side run)')
+    parser.add_argument('--follow-through', action='store_true',
+                        help=f'after a tool-call attempt, send back the harness\'s failure and carry on (at most {MAX_STEPS} replies)')
     parser.add_argument('--max-requests', type=int, default=0, help='stop after this many requests')
     parser.add_argument('--dry-run', action='store_true', help='list what would run and exit')
     parser.add_argument('--models-file', type=Path, default=MODELS)
@@ -423,6 +484,9 @@ def main(argv: list[str]) -> int:
             raise RunError(f'contexts for cases not in cases.toml: {sorted(unknown)}')
         if not contexts:
             raise RunError('no contexts selected')
+        if args.follow_through:
+            for level in {c.level for c in contexts}:
+                load_tool_failures(level)
     except (RunError, casebook.CaseError) as e:
         print(f'error: {e}', file=sys.stderr)
         return 1
@@ -438,7 +502,8 @@ def main(argv: list[str]) -> int:
         out = results_path(runner, model)
         done = done_counts(out)
         todo = [(c, s) for c in contexts for s in range(args.n)
-                if s >= done.get(cell_key(model.digest, c.body_sha256, c.case, c.variant, args.tools), 0)]
+                if s >= done.get(cell_key(model.digest, c.body_sha256, c.case, c.variant, args.tools,
+                                          args.follow_through), 0)]
         print(f'{model.name} ({model.digest[:12]}): {len(todo)} samples to run, '
               f'{len(contexts) * args.n - len(todo)} already done', flush=True)
         if args.dry_run:
@@ -449,13 +514,16 @@ def main(argv: list[str]) -> int:
             if args.max_requests and sent >= args.max_requests:
                 print(f'stopped at --max-requests {args.max_requests}', flush=True)
                 return 0
-            line = run_sample(model, context, cases[context.case], sample, args.tools, run_id, runner)
+            line = run_sample(model, context, cases[context.case], sample, args.tools, run_id, runner,
+                              args.follow_through)
             sent += 1
             with out.open('a') as f:
                 f.write(json.dumps(line, ensure_ascii=False) + '\n')
             errors += bool(line['error'])
             passed += bool(line.get('passed'))
             status = 'ERROR ' + line['error'][:80] if line['error'] else ('pass' if line['passed'] else 'FAIL')
+            if args.follow_through and not line['error']:
+                status += f" after {len(line['follow_through']['steps'])} step(s)"
             print(f'[{i}/{len(todo)}] {context.level} {context.case} {context.variant} #{sample}: {status} '
                   f'({line["duration_s"]}s)', flush=True)
         print(f'{model.name}: {passed} passed, {len(todo) - passed - errors} failed, {errors} errors', flush=True)

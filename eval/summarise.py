@@ -14,6 +14,11 @@ Failures are split by kind: a tool-call attempt after an expanded form (the mode
 and went looking instead), a tool-call attempt after an error block, and an answer with no tool
 call that failed its checks. A context file's block kind is read from the file itself.
 
+A follow-through run (run.py --follow-through) is reported apart. Its samples are scored on the
+last reply, and its own section says what happened after the first tool-call attempt failed:
+whether the model then answered, whether that answer passed, how many replies and tokens the
+detour took, and whether it retried the same tool, switched tools, or answered.
+
 Tool-call attempts always fail, and get their own section: their rate, their motive (read from
 the reasoning by keyword rules in toolcalls.py, so approximate), whether the reasoning already
 held the answer, the tools named, and one short example of each motive.
@@ -120,11 +125,56 @@ def model_label(r: dict) -> str:
 
 
 def group(results: list[dict]) -> dict:
-    """{(model label, tools, earlier contexts): [result, ...]}"""
+    """{(model label, tools, follow-through, earlier contexts): [result, ...]}"""
     groups: dict = defaultdict(list)
     for r in results:
-        groups[(model_label(r), r['tools'], not is_current(r))].append(r)
+        groups[(model_label(r), r['tools'], 'follow_through' in r, not is_current(r))].append(r)
     return groups
+
+
+def persistence(steps: list[dict]) -> str:
+    """What the model did after its first tool call failed."""
+    if len(steps) < 2:
+        return 'no tool call'
+    first = set(steps[0]['tools_named'])
+    second = steps[1]
+    if not second['attempted_tool_call']:
+        return 'answered'
+    same = set(second['tools_named']) & first or not second['tools_named']
+    return 'retried the same tool' if same else 'switched tools'
+
+
+def mean_of(xs: list) -> str:
+    return f'{statistics.mean(xs):.1f}' if xs else '–'
+
+
+def follow_through_section(rs: list[dict], levels: list[str]) -> list[str]:
+    limit = max((r['follow_through']['max_steps'] for r in rs), default=0)
+    out = ['### After a failed tool call (follow-through)', '',
+           "Samples whose first reply was a tool-call attempt: that call failed with the harness's own words, "
+           f'and the model carried on, for at most {limit} replies.', '',
+           '| context | first reply a tool call | then answered | …and passed | still calling tools at the limit '
+           '| replies per detour (mean) | output tokens: detours vs. the rest (mean) |',
+           '|---|---|---|---|---|---|---|']
+    for lvl in levels:
+        answered = [r for r in rs if r['context']['level'] == lvl and not r.get('error')]
+        detour = [r for r in answered if r['follow_through']['steps'][0]['attempted_tool_call']]
+        direct = [r for r in answered if not r['follow_through']['steps'][0]['attempted_tool_call']]
+        recovered = [r for r in detour if not r['attempted_tool_call']]
+        out.append(
+            f'| {LABELS.get(lvl, lvl)} | {rate(len(detour), len(answered))} | {rate(len(recovered), len(detour))} | '
+            f"{rate(sum(bool(r['passed']) for r in recovered), len(recovered))} | {len(detour) - len(recovered)} | "
+            f"{mean_of([len(r['follow_through']['steps']) for r in detour])} | "
+            f"{mean_of([r.get('output_tokens') or 0 for r in detour])} vs. "
+            f"{mean_of([r.get('output_tokens') or 0 for r in direct])} |")
+    out += ['', 'What the model did next, after its first tool call failed:', '',
+            '| context | answered | retried the same tool | switched tools |', '|---|---|---|---|']
+    for lvl in levels:
+        kinds = [persistence(r['follow_through']['steps']) for r in rs
+                 if r['context']['level'] == lvl and not r.get('error')]
+        out.append(f"| {LABELS.get(lvl, lvl)} | {kinds.count('answered')} | "
+                   f"{kinds.count('retried the same tool')} | {kinds.count('switched tools')} |")
+    return out + ['']
 
 
 def pass_table(rs: list[dict], variants: list[str], levels: list[str]) -> list[str]:
@@ -273,9 +323,11 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
     if not results:
         return '\n'.join(out + ['No results yet.', ''])
 
-    for (label, tools, earlier), rs in sorted(group(results).items()):
+    for (label, tools, follow_through, earlier), rs in sorted(group(results).items()):
         levels = [lvl for lvl in LEVELS if any(r['context']['level'] == lvl for r in rs)]
         heading = f"## {label}{' — side run, tools kept' if tools else ''}"
+        if follow_through:
+            heading += ' — follow-through after tool calls'
         if earlier:
             heading += ' — earlier versions of the contexts'
         out += [heading, '']
@@ -284,6 +336,8 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
                     'matches the committed context), so they are kept apart from current results.', '']
         out += pass_table(rs, variants, levels)
         out += failure_table(rs, levels)
+        if follow_through:
+            out += follow_through_section(rs, levels)
         out += tool_call_section(rs, {c.id: c for c in book.cases}, variants, levels)
         out += timing_table(rs, levels)
         out += case_tables(rs, cases, variants, levels)

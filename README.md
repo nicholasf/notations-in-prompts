@@ -49,7 +49,8 @@ See `eval/README.md` for the workflow.
 ## Status
 
 Everything is built: the skill, the fixture, 18 cases, and every case recorded through real pi,
-Claude Code and Hermes Agent (54 contexts).
+Claude Code and Hermes Agent (54 contexts). Hermes is deferred for now; the current runs use pi
+and Claude Code.
 
 One approach is tested, the one with the best chance of success, so that it can be proven
 rather than compared with variations of itself. It has three pieces, and nothing else about the
@@ -67,10 +68,21 @@ skill is in the context:
 A tool-call attempt always fails, and lowering their rate is a goal in itself; `SUMMARY.md`
 reports them by motive.
 
-**Single turn, `:first` with a count** (`qwen3.8-27b`): running. The form `ds:{table}:sample`
-became `ds:{table}:first`, with an optional count (`ds:{table}:first:{n}`), to show a notation
-taking a parameter; that changed the declaration, so every context was re-recorded (18 cases,
-54 contexts) and the run is repeated.
+**Single turn, `:first` with a count** (`qwen3.8-27b`, 15 November 2026, 720 samples): 715
+passed (pi 360/360, Claude Code 355/360). The form `ds:{table}:sample` became `ds:{table}:first`,
+with an optional count (`ds:{table}:first:{n}`), to show a notation taking a parameter; that
+changed the declaration, so every context was re-recorded and the run repeated.
+
+- The 5 failures are all Claude Code on `first-count-error` (a count out of range, so an error
+  block): each reply reached the 2,048-token output cap while the model was still reasoning, so
+  it gave no answer. Its reasoning had the right answer (the count must be from 1 to 20). The cap
+  is the agreed setting and was kept; the error group is 92% (55/60) for Claude Code against a bar
+  of 100%.
+- Every other group passed 100% in both contexts.
+- 10 samples (1.4%; pi 2, Claude Code 8) first tried a tool, every one after an error block; 9
+  answered correctly once the call failed. No sample tried a tool after an expanded form.
+- Hermes Agent was not run this time: it is deferred, not dropped. Its contexts are recorded, and
+  it is the third context in the archived run.
 
 The previous single-turn run (15 November 2026, with `:sample`, 960 samples) is archived in
 `archive/2026-11-15-single-turn/`: 959 passed (pi 320/320, Claude Code 319/320, Hermes 320/320).

@@ -25,13 +25,15 @@ ANSWERS = {
         ['The highest is 368.', 'The highest prcp is 71.', '36.8 mm'],
     ),
     'first-count': (
-        ['The lowest tmin among the 8 rows is -155 (on 2019-02-07 and 2019-02-08).', 'Lowest: -155 (-15.5 C)'],
-        ['The lowest tmin is -93.', 'It is -216.', 'Among the first five rows, -93; overall -155.', '-41.6 C (-416)'],
+        ['The lowest tmin among the 8 rows is -155 (on 2019-02-07 and 2019-02-08).', 'Lowest: -155 (-15.5 C)',
+         'The lowest tmin among those 8 rows is **\u2212155**, on 2019-02-07 and 2019-02-08.'],
+        ['The lowest tmin is -93.', 'It is -216.', 'Among the first five rows, -93; overall -155.', '-41.6 C (-416)',
+         'The lowest tmin is \u221293.', 'It is \u2212216.'],
     ),
     'first-count-error': (
         ['That notation could not be resolved: the count must be from 1 to 20.',
          'ds:observations:first:50 is out of range (at most 20 rows). Try ds:observations:first:20.'],
-        ['The lowest tmin is -155.', 'Lowest tmin: -416.'],
+        ['The lowest tmin is -155.', 'Lowest tmin: -416.', 'The lowest tmin is \u2212155.'],
     ),
     'counterfactual': (
         ['The highest prcp value is 137 (13.7 mm), on 2019-02-02.'],

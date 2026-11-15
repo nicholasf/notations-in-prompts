@@ -138,9 +138,19 @@ def is_current(r: dict) -> bool:
     return r['context'].get('body_sha256') == current_hash(r['context']['file'])
 
 
+def cut_off(r: dict) -> bool:
+    """The last reply reached the output-token cap (num_predict) with no answer: still reasoning."""
+    cap = (r.get('settings') or {}).get('num_predict') or (r.get('settings') or {}).get('max_tokens')
+    steps = (r.get('follow_through') or {}).get('steps') or []
+    last = steps[-1].get('output_tokens') if steps else r.get('output_tokens')
+    return bool(cap) and (last or 0) >= cap and not (r.get('answer') or '').strip()
+
+
 def failure_kind(r: dict) -> str | None:
     if r.get('error') or r.get('passed'):
         return None
+    if cut_off(r):
+        return 'cut-off'
     if r.get('attempted_tool_call'):
         return 'tool-error' if block_is_error(r['context']['file']) else 'tool-expanded'
     return 'wrong'
@@ -220,13 +230,21 @@ def pass_table(rs: list[dict], variants: list[str], levels: list[str]) -> list[s
 def failure_table(rs: list[dict], levels: list[str]) -> list[str]:
     out = ['Failures by kind:', '',
            '| context | answered | failed | tool-call attempt after an expanded form '
-           '| tool-call attempt after an error block | answered without a tool call |',
-           '|---|---|---|---|---|---|']
+           '| tool-call attempt after an error block | answered without a tool call '
+           '| out of output tokens before answering |',
+           '|---|---|---|---|---|---|---|']
     for lvl in levels:
         answered = [r for r in rs if r['context']['level'] == lvl and not r.get('error')]
         kinds = [failure_kind(r) for r in answered]
         out.append(f'| {LABELS.get(lvl, lvl)} | {len(answered)} | {sum(k is not None for k in kinds)} | '
-                   f"{kinds.count('tool-expanded')} | {kinds.count('tool-error')} | {kinds.count('wrong')} |")
+                   f"{kinds.count('tool-expanded')} | {kinds.count('tool-error')} | {kinds.count('wrong')} | "
+                   f"{kinds.count('cut-off')} |")
+    caps = sorted({(r.get('settings') or {}).get('num_predict') or (r.get('settings') or {}).get('max_tokens')
+                   for r in rs} - {None})
+    if 'cut-off' in [failure_kind(r) for r in rs]:
+        out += ['', f"Out of output tokens: the reply reached the output-token cap ({', '.join(map(str, caps))}, "
+                'the agreed setting, kept as it is) while the model was still reasoning, so it gave no answer. '
+                'The reasoning counts against the cap. These count as failures.']
     return out + ['']
 
 

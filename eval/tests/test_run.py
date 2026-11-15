@@ -247,6 +247,12 @@ def test_failures_are_split_by_kind(contexts):
     assert summarise.failure_kind({**base, 'context': expanded}) == 'wrong'
     assert summarise.failure_kind({**base, 'context': expanded, 'passed': True}) is None
     assert summarise.failure_kind({**base, 'context': expanded, 'error': 'down'}) is None
+    capped = {**base, 'context': error, 'answer': '', 'output_tokens': 2048, 'settings': {'num_predict': 2048}}
+    assert summarise.failure_kind(capped) == 'cut-off'
+    assert summarise.failure_kind({**capped, 'answer': 'It could not be resolved.'}) == 'wrong'
+    assert summarise.failure_kind({**capped, 'output_tokens': 900}) == 'wrong'
+    detour = {**capped, 'output_tokens': 3712, 'follow_through': {'steps': [{'output_tokens': 1664}, {'output_tokens': 2048}]}}
+    assert summarise.failure_kind(detour) == 'cut-off'
 
 
 def test_rescore_applies_current_checks_to_stored_answers():

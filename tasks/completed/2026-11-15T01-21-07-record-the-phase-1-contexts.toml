@@ -1,0 +1,38 @@
+title = "Record the Phase 1 contexts"
+goal = "Every case is recorded in every variant f1-f6 through pi, Claude Code and Hermes Agent, and the README status describes Phase 1."
+model = "claude-opus-5-5: recording and review"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 01:21:07"
+short_code = "20261115012107"
+background = "The contexts were removed in PR #20 (no key=, old variants). Cases changed in PR #21."
+changes = ["record.py --all for pi, claude-code and hermes (90 cells each)", "README.md status rewritten for Phase 1"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["270 contexts, each carrying exactly what its variant says; scan_personal clean", "a smoke replay on qwen3.8-27b works in every context and variant", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 244 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,244 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "233 pass, 0 fail"
+files_changed = "eval/contexts/{pi,claude-code,hermes}/ (270 new), README.md"
+summary = "270 contexts recorded (15 cases x 6 variants x pi 1.5.0, Claude Code 2.1.325, Hermes Agent 0.19.0), none failed; each checked to carry the declaration with descriptions exactly in f4-f6, the instruction wording its variant names, and a key= block in every case but declaration-read; scan_personal clean; 13 MB. Placement: pi puts the declaration and blocks in the hook message after the prompt; Claude Code in one later message (SessionStart text, ~9.7 KB of its own text, then the UserPromptSubmit block); Hermes appended to the user's message. Smoke replay on qwen3.8-27b (sample and declaration-read, every variant and context, 1 sample each, follow-through, scratchpad only): declaration-read failed in f1-f3 and passed in f4-f6 in every context; sample passed in all 18. The declaration costs about 190 prompt tokens; the instruction line about 13 (link) or 23 (role) per block. README status rewritten for Phase 1."

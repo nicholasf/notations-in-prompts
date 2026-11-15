@@ -148,3 +148,19 @@ def test_the_stub_plays_a_scripted_tool_call_then_text_in_both_protocols(tmp_pat
     assert second['content'] == [{'type': 'text', 'text': 'done'}]
     call = third['choices'][0]['message']['tool_calls'][0]
     assert call['function'] == {'name': 'bash', 'arguments': '{"command": "ls"}'}
+
+
+def test_a_recovered_tool_call_still_counts_as_a_tool_call_attempt(ollama):
+    make, root = ollama
+    _, argv = make(CALL, 'There are 112 rows.')
+    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
+    import casebook
+    text = summarise.render(results(root), casebook.load())
+    section = text[text.index('### Tool-call attempts'):]
+    assert '| pi (recorded context) | 100% (1/1) |' in section and 'No tool-call attempts.' not in section
+    assert '`bash` 1' in section
+
+
+def test_rates_near_0_and_100_keep_a_decimal():
+    assert summarise.rate(319, 320) == '99.7% (319/320)' and summarise.rate(1, 320) == '0.3% (1/320)'
+    assert summarise.rate(320, 320) == '100% (320/320)' and summarise.rate(1, 2) == '50% (1/2)'

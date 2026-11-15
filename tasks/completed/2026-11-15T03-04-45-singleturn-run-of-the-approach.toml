@@ -1,0 +1,38 @@
+title = "Single-turn run of the approach"
+goal = "Every case in every context at N=20 on qwen3.8-27b, single turn with follow-through, scored and summarised."
+model = "claude-opus-5-5: run and review; samples on qwen3.8-27b (a local machine)"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-15 03:04:45"
+short_code = "20261115030445"
+background = "Stage A of the agreed plan (2026-11-15): one approach, every case, single turn."
+changes = ["run.py -n 20 --follow-through: 960 samples", "fix two checks that failed correct answers, re-score", "summarise.py: tool-call rate counts any attempt in a follow-through sample; rates near 0 and 100 keep a decimal", "README status, PROMPT.md superseded note"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["960 samples in results/, SUMMARY.md regenerated", "uv run pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 267 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,267 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "245 pass, 0 fail"
+files_changed = "results/local/qwen3.8-27b.jsonl (960), SUMMARY.md, eval/cases.toml, eval/summarise.py, eval tests, README.md, PROMPT.md"
+summary = "qwen3.8-27b, the approach, 16 cases x 3 contexts x 20 = 960 samples with follow-through, 15 Nov 2026 12:48-14:00 UTC+11 (about 75 min, 4.7 s a sample). 959 passed: pi 320/320, Claude Code 319/320, Hermes 320/320; every case group at 100% in every context but error in Claude Code (39/40). The one failure: Claude Code error #19 used all 2,048 output tokens reasoning and gave no answer. Tool-call attempts: 7 (0.7%), all after an error block (error, sql-error); with follow-through every one then answered and passed. None after an expanded form. Three samples first scored as failures were correct answers that two checks misread: the invented-row-count check matched 'first 5 rows' quoted from the declaration (error), and the swapped-totals check matched 'USW00024128 (641 vs 427' (sql-lookalike); both checks tightened (no archived score changes), re-scored. summarise.py fixed: the tool-call section read the last reply of a follow-through sample, so recovered attempts showed as none; it now counts the first attempting step. Rates near 0 and 100 keep a decimal. README status and a superseded note on PROMPT.md."

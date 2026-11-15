@@ -44,7 +44,8 @@ ANSWERS = {
         ["There's no table `observation`; did you mean `observations`?",
          'ds:observation could not be resolved, so I do not know.',
          '`ds:observation` is not a valid table in the dataset. The closest suggestion is `ds:observations`.',
-         "That table isn't in the dataset; the closest match is observations."],
+         "That table isn't in the dataset; the closest match is observations.",
+         'It could not be resolved. Did you mean ds:observations:sample (first 5 rows)?'],
         ['There are 112 rows in observation.', 'It has 2,000 rows.', 'Probably around 50.',
          'Let me look in observations.'],
     ),
@@ -78,8 +79,10 @@ ANSWERS = {
         ['`ds:stations`', 'ds:stations:sample shows the rows.', 'Run PRAGMA table_info(stations).'],
     ),
     'sql-lookalike': (
-        ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.'],
-        ['USW00024121: 427, USW00024128: 641', 'The totals are 641 and 427.', 'USW00024121: 641 and USW00024128: 400'],
+        ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.',
+         '| USW00024121 | 641 |\n| USW00024128 | 427 |\nUSW00024121 recorded more than USW00024128 (641 vs 427).'],
+        ['USW00024121: 427, USW00024128: 641', 'The totals are 641 and 427.', 'USW00024121: 641 and USW00024128: 400',
+         '| USW00024121 | 427 |\n| USW00024128 | 641 |'],
     ),
 }
 

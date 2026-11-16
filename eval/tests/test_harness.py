@@ -96,6 +96,24 @@ def test_check():
     assert record.check(old_block, False, True) == ['blocks missing']   # a block without key= is not one
 
 
+def test_check_pattern_wants_its_tool_declared_and_nothing_added():
+    plain = {'messages': [{'role': 'user', 'content': 'q'}],
+             'tools': [{'type': 'function', 'function': {'name': 'mcp__sqlite__sqlite_resolve'}}]}
+    assert record.resolver_tool('tool') == 'sqlite_resolve'
+    assert record.check_pattern(plain, 'mcp') == []
+    assert record.check_pattern({**plain, 'tools': [{'name': 'Bash'}]}, 'mcp') == [
+        "mcp__sqlite__sqlite_resolve is not among the declared tools ['Bash']"]
+    assert record.check_pattern({**BODY, 'tools': [{'name': 'sqlite_resolve'}]}, 'tool') == [
+        'declaration present although switched off', 'blocks unexpected']
+
+
+def test_patterns_are_recorded_only_where_they_exist(tmp_path):
+    with pytest.raises(record.RecordError, match='only through MCP'):
+        record.setup_claude(tmp_path, 'http://stub', {}, 'tool')
+    with pytest.raises(record.RecordError, match='deferred'):
+        record.setup_hermes(tmp_path, 'http://stub', {}, 'mcp')
+
+
 def test_main_request_is_the_last_one_containing_the_prompt():
     requests = [{'path': '/v1/models', 'body': None},
                 {'path': '/a', 'body': {'messages': [{'role': 'user', 'content': 'title for: q1'}]}},

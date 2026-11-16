@@ -16,7 +16,7 @@ DIGEST = 'f' * 64
 class FakeOllama:
     """Answers /api/tags and /api/chat; the answer is chosen by `reply(messages)`."""
 
-    def __init__(self, reply, prompt_tokens=100):
+    def __init__(self, reply, prompt_tokens=100, tool_calls=None):
         self.requests = []
         fake = self
 
@@ -38,8 +38,9 @@ class FakeOllama:
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 fake.requests.append(body)
-                self._send({'message': {'role': 'assistant', 'content': reply(body['messages']),
-                                        'thinking': 'hmm'},
+                calls = tool_calls(body) if tool_calls else []
+                self._send({'message': {'role': 'assistant', 'content': '' if calls else reply(body['messages']),
+                                        'thinking': 'hmm', 'tool_calls': calls},
                             'prompt_eval_count': prompt_tokens, 'eval_count': 10})
 
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
@@ -145,7 +146,8 @@ def test_example_models_file_is_valid():
 
 def test_end_to_end_records_scores_and_resumes(world):
     fake, models, root = world
-    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,first', '-n', '2']
+    argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,first',
+            '--variants', 'approach', '-n', '2']
     assert run.main(argv) == 0
     lines = results(root)
     assert len(lines) == 2 * 2                           # 2 cases x 2 samples
@@ -221,11 +223,80 @@ def test_openai_compatible_and_anthropic_providers_against_the_stub(tmp_path):
     assert sent['system'] == 's' and [m['role'] for m in sent['messages']] == ['user', 'user']
 
 
+# ── The tool and MCP patterns ────────────────────────────────────────────────
+
+def calling_once(name, notation):
+    """Calls the tool with the notation on the first reply; answers from the result after."""
+    return lambda body: [] if any(m['role'] == 'tool' for m in body['messages']) else [
+        {'function': {'name': name, 'arguments': {'notation': notation}}}]
+
+
+@pytest.mark.parametrize('variant, name', [('tool', 'sqlite_resolve'), ('mcp', 'mcp__sqlite__sqlite_resolve')])
+def test_pattern_tool_calls_are_answered_by_the_patterns_own_code(tmp_path, monkeypatch, contexts, variant, name):
+    fake = FakeOllama(lambda m: 'There are 112 rows.', tool_calls=calling_once(name, 'ds:observations'))
+    try:
+        models = tmp_path / 'models.toml'
+        models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\n'
+                          f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
+        monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
+        assert run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+                         '--variants', variant, '-n', '1']) == 0
+        (line,) = results(tmp_path / 'results')
+        assert [t['function']['name'] for t in fake.requests[0]['tools']] == [name]   # the harness tool is dropped
+        tool_message = next(m for m in fake.requests[1]['messages'] if m['role'] == 'tool')
+        assert 'observations' in tool_message['content'] and '112' in tool_message['content']
+        assert line['passed'] and not line['attempted_tool_call'] and line['pattern'] == variant
+        assert line['resolver'] == {'tool': name, 'calls': [{'notation': 'ds:observations', 'ok': True}],
+                                    'notations_in_prompt': ['ds:observations']}
+        assert len(line['follow_through']['steps']) == 2
+        text = summarise.render([line], run.casebook.load())
+        assert 'follow-through' not in text.split('\n## ')[1].split('\n')[0]   # its steps are not --follow-through
+        assert "### Calls to the pattern's tool" in text
+        assert f'| pi (recorded context) | `{variant}` | 1 | 1.0 | 100% (1/1) | – | 0% (0/1) | 0% (0/1) |' in text
+        assert f'| pi (recorded context) | `{variant}` | 2.0 | 200 | 20 |' in text
+    finally:
+        fake.close()
+
+
+def test_a_pattern_that_never_stops_calling_fails(tmp_path, monkeypatch, contexts):
+    fake = FakeOllama(lambda m: '', tool_calls=lambda body: [
+        {'function': {'name': 'sqlite_resolve', 'arguments': {'notation': 'ds:nope'}}}])
+    try:
+        models = tmp_path / 'models.toml'
+        models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\n'
+                          f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
+        monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
+        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+                  '--variants', 'tool', '-n', '1'])
+        (line,) = results(tmp_path / 'results')
+        assert not line['passed'] and len(line['resolver']['calls']) == run.MAX_STEPS
+        assert not any(c['ok'] for c in line['resolver']['calls'])
+    finally:
+        fake.close()
+
+
+def test_a_call_to_another_tool_is_an_attempt_in_the_patterns_too(tmp_path, monkeypatch, contexts):
+    fake = FakeOllama(lambda m: '', tool_calls=lambda body: [{'function': {'name': 'bash', 'arguments': {}}}])
+    try:
+        models = tmp_path / 'models.toml'
+        models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\n'
+                          f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
+        monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
+        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+                  '--variants', 'mcp', '-n', '1'])
+        (line,) = results(tmp_path / 'results')
+        assert line['attempted_tool_call'] and not line['passed'] and line['resolver']['calls'] == []
+        assert len(fake.requests) == 1
+    finally:
+        fake.close()
+
+
 # ── Summary ──────────────────────────────────────────────────────────────────
 
 def test_summary_counts_errors_apart_and_separates_digests(world):
     fake, models, root = world
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup', '-n', '2'])
+    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+              '--variants', 'approach', '-n', '2'])
     lines = results(root)
     lines.append({**lines[0], 'error': 'endpoint down', 'passed': None})
     lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})

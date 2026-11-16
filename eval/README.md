@@ -2,13 +2,14 @@
 
 Everything up to the context window is deterministic and tested elsewhere. This directory
 measures what is not: how often a model relates a `<skill-notation>` block to the notation in
-the prompt, per model, context and case.
+the prompt, per model, context and case; and, beside it, how the same cases fare when the
+notation is resolved by a tool or an MCP server instead (the patterns, `sqlite/README.md`).
 
 ## The pieces
 
 | Path | What it does |
 |---|---|
-| `cases.toml` | the cases (prompts and checks against the fixture's planted values) and the approach under test (declaration, instruction line) |
+| `cases.toml` | the cases (prompts and checks against the fixture's planted values) and one variant per pattern: `approach` (the skill), `tool`, `mcp` |
 | `contexts/pi/`, `contexts/claude-code/`, `contexts/hermes/` | real requests recorded through each harness by `harness/record.py` |
 | `run.py` | replays contexts against models from `models.toml`, N times each, and appends results |
 | `rescore.py` | re-scores stored answers after a check in `cases.toml` changes, without calling a model |
@@ -27,7 +28,15 @@ the prompt, per model, context and case.
 - **Case**: a prompt and its checks. **The approach**: the one form under test, the
   `<skill-notation-key>` declaration at session start and the instruction line stating the link
   and the evaluator role in every block (`eval/cases.toml` has it as its one variant). **Cell**:
-  one context × case. **Sample**: one call, scored.
+  one context × case × variant. **Sample**: one call, scored (a tool or MCP sample: every reply
+  until the model answers, at most 5).
+- **Pattern**: how a notation reaches the model. The skill (`approach`) puts the expanded form in
+  the context before the model answers. The tool (`tool`, pi only: Claude Code takes custom
+  tools only through MCP) and MCP (`mcp`, pi and Claude Code) add nothing to the context and
+  give the model one tool, `sqlite_resolve`; on replay that tool is kept, and each call is
+  answered by the pattern's own code against the case's database. Calls to it are not tool-call
+  attempts; `SUMMARY.md` reports them apart (calls per sample, one call per notation passed
+  exactly, calls where none was wanted).
 - **Notation**: `ds:observations` as typed. **Expanded form**: what it resolves to.
   **`<skill-notation>` block**: the notation and its expanded form (plus the `<instruction>`
   line). **Error block**: a block for a notation that could not be resolved.
@@ -42,6 +51,7 @@ the prompt, per model, context and case.
 
 ```
 python3 eval/harness/record.py --harness pi --all      # record every cell through a harness (pi, claude-code, hermes)
+python3 eval/harness/record.py --harness pi --all --only tool,mcp   # only some variants (or cases)
 cp models.example.toml models.toml                     # once; list your models (gitignored)
 python3 eval/run.py --model <name> -n 20               # resumes if interrupted
 python3 eval/rescore.py                                # after changing a check in cases.toml
@@ -59,5 +69,12 @@ python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through
 `run.py` records the model's digest or exact ID, the decoding settings and the context's hash
 with every sample, and never the endpoint. Samples are seeded by their index, so a cell's
 samples are the same requests on every run; raising `-n` adds samples rather than repeating them.
+The tool and MCP patterns, single turn (18 cases × 3 contexts × 20 = 1,080 samples; the MCP
+pattern needs `sqlite/mcp/.venv` to record):
+
+```
+python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants tool,mcp -n 20
+```
+
 Evals run locally: the repository has no self-hosted runners, and public CI only checks formats
 and that `SUMMARY.md` matches `results/`.

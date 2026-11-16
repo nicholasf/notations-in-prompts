@@ -56,7 +56,10 @@ HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, unde
 DECLARATION_MARKER = '<skill-notation-key skill="dataset" key="ds">'
 BLOCK_MARKER = '<skill-notation skill="dataset" key="ds">'
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
-STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'HERMES_', 'DATASET_SKILL_', 'GIT_')
+STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'HERMES_', 'DATASET_SKILL_', 'SQLITE_', 'GIT_', 'ENABLE_TOOL_SEARCH')
+RESOLVER_TOOL = 'sqlite_resolve'
+MCP_SERVER = 'sqlite'
+MCP_PYTHON = REPO / 'sqlite' / 'mcp' / '.venv' / 'bin' / 'python'
 
 
 # ── World ────────────────────────────────────────────────────────────────────
@@ -66,6 +69,8 @@ def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dic
     for d in ('home', 'work', 'skills', 'data'):
         (root / d).mkdir()
     (root / 'skills' / 'dataset-skill').symlink_to(REPO / 'dataset-skill')
+    (root / 'skills' / 'sqlite-tool').symlink_to(REPO / 'sqlite' / 'tool')
+    (root / 'skills' / 'sqlite-mcp').symlink_to(REPO / 'sqlite' / 'mcp')
     shutil.copy(db, root / 'data' / db.name)
 
     env = {k: v for k, v in os.environ.items() if not k.startswith(STRIPPED_ENV)}
@@ -75,8 +80,19 @@ def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dic
         'DATASET_SKILL_DB': str(root / 'data' / db.name),
         'DATASET_SKILL_DECLARATION': declaration,
         'DATASET_SKILL_INSTRUCTION': instruction,
+        'SQLITE_TOOL_HOME': str(root / 'skills' / 'sqlite-tool'),
+        'SQLITE_TOOL_DB': str(root / 'data' / db.name),
     })
     return env
+
+
+def mcp_server(root: Path, env: dict[str, str]) -> dict:
+    """The MCP pattern's server as a harness's MCP config names it: its own venv's python."""
+    if not MCP_PYTHON.is_file():
+        raise RecordError('no sqlite/mcp/.venv: create it (see sqlite/mcp/README.md) to record the MCP pattern')
+    home = root / 'skills' / 'sqlite-mcp'
+    return {'command': str(home / '.venv' / 'bin' / 'python'), 'args': ['-m', 'sqlite_mcp'],
+            'env': {'PYTHONPATH': str(home / 'src'), 'SQLITE_MCP_DB': env['SQLITE_TOOL_DB']}}
 
 
 def hook_command(env: dict[str, str], event: str) -> str:
@@ -92,12 +108,23 @@ UNKNOWN_TOOL = 'zz_no_such_tool'
 DISABLE_TOOLS = {'claude-code': ['--tools='], 'pi': ['--no-tools'], 'hermes': ['-t', 'homeassistant']}
 
 
-def setup_claude(root: Path, url: str, env: dict[str, str]):
+def setup_claude(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
+    """The skill: its two hooks in settings.json. MCP: the server in --mcp-config, and no hooks.
+    Claude Code takes custom tools only through MCP, so it has no tool pattern."""
+    if pattern == 'tool':
+        raise RecordError('Claude Code has no tool pattern: it takes custom tools only through MCP')
     config = root / 'claude-config'
     config.mkdir()
     settings = {'hooks': {
         name: [{'hooks': [{'type': 'command', 'command': hook_command(env, event)}]}]
-        for name, event in (('SessionStart', 'session-start'), ('UserPromptSubmit', 'prompt'))}}
+        for name, event in (('SessionStart', 'session-start'), ('UserPromptSubmit', 'prompt'))}} if pattern == 'skill' else {}
+    flags = []
+    if pattern == 'mcp':
+        (root / 'mcp.json').write_text(json.dumps({'mcpServers': {MCP_SERVER: mcp_server(root, env)}}, indent=2))
+        flags = ['--mcp-config', str(root / 'mcp.json'), '--strict-mcp-config']
+        # By default Claude Code defers MCP tools behind its ToolSearch tool rather than declaring
+        # them to the model; this declares them, as pi's direct exposure does.
+        env = {**env, 'ENABLE_TOOL_SEARCH': 'false'}
     (config / 'settings.json').write_text(json.dumps(settings, indent=2))
     env = {**env,
            'CLAUDE_CONFIG_DIR': str(config),
@@ -106,14 +133,23 @@ def setup_claude(root: Path, url: str, env: dict[str, str]):
            'DISABLE_TELEMETRY': '1',
            'DISABLE_AUTOUPDATER': '1',
            'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1'}
-    return (lambda prompt, *flags: ['claude', '-p', *flags, prompt]), env
+    return (lambda prompt, *more: ['claude', '-p', *flags, *more, prompt]), env
 
 
-def setup_pi(root: Path, url: str, env: dict[str, str]):
+def setup_pi(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
+    """The skill: its extension. The tool: the tool's extension. MCP: the server in mcp.json, with
+    direct exposure (pi's default would not declare its tools to the model)."""
     agent = root / 'pi-agent'
     (agent / 'extensions').mkdir(parents=True)
-    (agent / 'extensions' / 'dataset.ts').symlink_to(
-        Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'pi' / 'dataset.ts')
+    if pattern == 'skill':
+        (agent / 'extensions' / 'dataset.ts').symlink_to(
+            Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'pi' / 'dataset.ts')
+    elif pattern == 'tool':
+        (agent / 'extensions' / 'sqlite-tool.ts').symlink_to(
+            Path(env['SQLITE_TOOL_HOME']) / 'harnesses' / 'pi' / 'sqlite-tool.ts')
+    elif pattern == 'mcp':
+        (agent / 'mcp.json').write_text(json.dumps(
+            {'mcpServers': {MCP_SERVER: {**mcp_server(root, env), 'exposure': 'direct'}}}, indent=2))
     (agent / 'models.json').write_text(json.dumps({'providers': {'stub': {
         'baseUrl': url + '/v1',
         'api': 'openai-completions',
@@ -130,9 +166,11 @@ def setup_pi(root: Path, url: str, env: dict[str, str]):
                                     '--provider', 'stub', '--model', MODEL, *flags, prompt]), env
 
 
-def setup_hermes(root: Path, url: str, env: dict[str, str]):
+def setup_hermes(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
     """Hermes reads ~/.hermes/config.yaml: a custom provider at the stub, the two hooks on
     pre_llm_call, accepted without the first-use prompt, and no tirith download."""
+    if pattern != 'skill':
+        raise RecordError('Hermes is deferred: only the skill pattern is recorded through it')
     hermes_home = Path(env['HOME']) / '.hermes'
     hermes_home.mkdir(parents=True, exist_ok=True)
     hook = Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'hermes' / 'hook.sh'
@@ -184,6 +222,19 @@ def locate(body: dict, marker: str) -> list[str]:
     return places
 
 
+def resolver_tool(pattern: str) -> str:
+    """The name the model sees for the pattern's tool: MCP tools are named mcp__<server>__<tool>."""
+    return {'tool': RESOLVER_TOOL, 'mcp': f'mcp__{MCP_SERVER}__{RESOLVER_TOOL}'}.get(pattern, '')
+
+
+def check_pattern(body: dict, pattern: str) -> list[str]:
+    """The tool and MCP patterns add nothing to the context, and their tool is declared."""
+    problems = check(body, declaration=False, expect_blocks=False)
+    if resolver_tool(pattern) not in tool_names(body):
+        problems.append(f'{resolver_tool(pattern)} is not among the declared tools {tool_names(body)}')
+    return problems
+
+
 def check(body: dict, declaration: bool, expect_blocks: bool) -> list[str]:
     problems = []
     declared_at, blocks_at = locate(body, DECLARATION_MARKER), locate(body, BLOCK_MARKER)
@@ -232,7 +283,8 @@ class RecordError(Exception):
     pass
 
 
-def record(harness: str, prompt: str, db: Path, declaration: str, instruction: str, keep: bool = False) -> dict:
+def record(harness: str, prompt: str, db: Path, declaration: str, instruction: str, keep: bool = False,
+           pattern: str = 'skill') -> dict:
     binary, setup = HARNESSES[harness]
     if shutil.which(binary) is None:
         raise RecordError(f'{binary} not found on PATH')
@@ -244,7 +296,7 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
     try:
         env = build_world(root, db, declaration, instruction)
         with StubModel(str(root / 'requests.jsonl')) as stub:
-            command, env = setup(root, stub.url, env)
+            command, env = setup(root, stub.url, env, pattern)
             version = harness_version(binary, env)
             try:
                 # stdin closed: in -p mode pi reads piped stdin as more prompt and would wait
@@ -262,7 +314,8 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
             paths = sorted({r['path'] for r in requests}) or ['none']
             raise RecordError(f'no request contained the prompt (requests: {", ".join(paths)}); '
                               f'exit {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-300:]}')
-        problems = check(request['body'], declaration != 'off', expect_blocks)
+        problems = (check(request['body'], declaration != 'off', expect_blocks) if pattern == 'skill'
+                    else check_pattern(request['body'], pattern))
         if problems:
             raise RecordError('; '.join(problems))
 
@@ -279,6 +332,8 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
                 'harness_version': version,
                 'recorded_on': dt.date.today().isoformat(),
                 'prompt': prompt,
+                'pattern': pattern,
+                **({'resolver_tool': resolver_tool(pattern)} if pattern != 'skill' else {}),
                 'declaration': declaration,
                 'instruction': instruction,
                 'database': db.name,
@@ -372,11 +427,13 @@ def record_all(harness: str, only: set[str] | None = None) -> int:
     failures = 0
     for case, variant in casebook.load().cells():
         name = f'{case.id}--{variant.id}'
-        if only and case.id not in only and name not in only:
+        if not variant.in_context(harness) or (only and case.id not in only and name not in only
+                                                  and variant.id not in only):
             continue
         out = HERE.parent / 'contexts' / harness / f'{name}.json'
         try:
-            recording = record(harness, case.prompt, case.database_path, variant.declaration, variant.instruction)
+            recording = record(harness, case.prompt, case.database_path, variant.declaration, variant.instruction,
+                               pattern=variant.pattern)
             recording['provenance'] = {'context': harness, 'case': case.id, 'variant': variant.id,
                                        **recording['provenance']}
             write_recording(recording, out)
@@ -392,7 +449,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--harness', choices=sorted(HARNESSES), required=True)
     parser.add_argument('--all', action='store_true',
                         help='record every case x variant in cases.toml into eval/contexts/<harness>/')
-    parser.add_argument('--only', default='', help='with --all: comma-separated case ids or case--variant names')
+    parser.add_argument('--only', default='', help='with --all: comma-separated case ids, variant ids or case--variant names')
     parser.add_argument('--tool-failures', action='store_true',
                         help='record what the harness sends back for a tool call when its tools are disabled')
     parser.add_argument('--prompt')

@@ -63,5 +63,22 @@ uv venv .venv && uv pip install --python .venv/bin/python -e '.[dev]'
 - **Claude Code**: `claude --mcp-config harnesses/claude-code/mcp.example.json` (with your paths),
   or add the entry to the project's `.mcp.json`.
 
+## pi and Claude Code: what differs
+
+The server, the tool's definition and what a call returns are the same in both: MCP makes them
+independent of the harness. What differs is how each harness presents MCP to the model, as seen
+in the requests each harness sends (recorded for the eval):
+
+| | pi | Claude Code |
+|---|---|---|
+| tool declared to the model by default | no: only to codemode scripts; `"exposure": "direct"` declares it | no: deferred behind its ToolSearch tool; `ENABLE_TOOL_SEARCH=false` declares it |
+| the tool's name | `mcp__sqlite__sqlite_resolve` | `mcp__sqlite__sqlite_resolve` |
+| the server's instructions | not shown to the model | in the system prompt, under "MCP Server Instructions" |
+| other MCP tools added | `list_mcp_resources`, `list_mcp_resource_templates`, `read_mcp_resource` | none |
+| what surrounds it | pi's short system prompt and 4 tools of its own | Claude Code's long system prompt and its own tools |
+
+The eval keeps only the pattern's tool on replay, so the extra tools do not reach the model
+there; the system prompts and the server's instructions do.
+
 Tests: `.venv/bin/python -m pytest` (the server tests need the SDK; the rest also run from the
 repository's root suite).

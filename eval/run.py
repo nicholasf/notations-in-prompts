@@ -25,6 +25,14 @@ record.py --tool-failures), and the model carries on, for at most MAX_STEPS repl
 is kept; the sample is scored on the last reply, so it passes only if the model came back and
 answered from the expanded form.
 
+The tool and MCP patterns (variants `tool` and `mcp`) are replayed with their one tool kept,
+whatever --tools says: calling it is how those patterns resolve a notation. Each call is answered
+by that pattern's own code (sqlite/tool, sqlite/mcp) against the case's database, as the harness
+would answer it, and the model carries on, for at most MAX_STEPS replies. Every call is recorded
+(the notation passed, whether it resolved), with the notations the prompt holds, so summarise.py
+can say whether the model called once per notation. A call to any other tool, or one written out
+as text, is a tool-call attempt as in the skill pattern.
+
 Guards: a context whose body no longer matches its recorded hash is refused; a context too long
 for the model's num_ctx is refused rather than silently truncated; a reply that fills num_ctx is
 recorded as an error; a paid provider (anthropic) needs an explicit --max-requests.
@@ -51,6 +59,11 @@ sys.path.insert(0, str(EVAL))
 
 import casebook  # noqa: E402
 from provenance import body_sha256  # noqa: E402
+for _src in ('dataset-skill/src', 'sqlite/tool/src', 'sqlite/mcp/src'):
+    sys.path.insert(0, str(REPO / _src))
+from dataset_skill.notation import find_notations  # noqa: E402
+from sqlite_mcp.resolve import resolve as mcp_resolve  # noqa: E402  (the pattern's code, not its server)
+from sqlite_tool.resolve import resolve as tool_resolve  # noqa: E402
 from score import score  # noqa: E402
 import toolcalls  # noqa: E402
 
@@ -129,6 +142,15 @@ class Context:
     provenance: dict = field(default_factory=dict)
 
     @property
+    def pattern(self) -> str:
+        return self.provenance.get('pattern', 'skill')
+
+    @property
+    def resolver_tool(self) -> str:
+        """The tool the tool and MCP patterns resolve notations with, as the model sees it; '' for the skill."""
+        return self.provenance.get('resolver_tool', '')
+
+    @property
     def body_sha256(self) -> str:
         return self.provenance['body_sha256']
 
@@ -186,6 +208,7 @@ def to_chat(context: Context, keep_tools: bool) -> tuple[list[dict], list[dict]]
         if body.get('system'):
             messages.append({'role': 'system', 'content': body['system']})
         messages += [{'role': m['role'], 'content': m['content']} for m in body['messages']]
+        tools = body.get('tools', [])
     elif context.format == 'openai':
         for m in body['messages']:
             role = 'system' if m['role'] == 'developer' else m['role']
@@ -202,6 +225,11 @@ def to_chat(context: Context, keep_tools: bool) -> tuple[list[dict], list[dict]]
     else:
         raise RunError(f'unknown format {context.format}')
     messages = [m for m in messages if m['content']]
+    if context.resolver_tool:   # the tool and MCP patterns: only their own tool, always
+        tools = [t for t in tools if t['function']['name'] == context.resolver_tool]
+        if not tools:
+            raise RunError(f'{shown(context.path)}: {context.resolver_tool} is not among its tools')
+        return late_system_as_user(messages), tools
     return late_system_as_user(messages), (tools if keep_tools else [])
 
 
@@ -397,10 +425,49 @@ def failed_tool_results(failures: dict, reply: Reply) -> list[dict]:
     return [{'role': 'tool', 'content': tool_failure_text(failures, n), 'tool_name': n} for n in names]
 
 
-def step_record(reply: Reply, tool_call: bool, duration: float) -> dict:
-    return {'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
+RESOLVERS = {'tool': tool_resolve, 'mcp': mcp_resolve}
+
+
+def call_name(call: dict) -> str:
+    return (call.get('function') or {}).get('name') or call.get('name') or ''
+
+
+def call_notation(call: dict) -> str:
+    args = (call.get('function') or {}).get('arguments', call.get('input', {}))
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            return args
+    return str(args.get('notation', '')) if isinstance(args, dict) else str(args)
+
+
+def split_calls(context: Context, reply: Reply) -> tuple[list[dict], list[dict]]:
+    """(calls to the pattern's tool, every other call): only the first are expected."""
+    if not context.resolver_tool:
+        return [], reply.tool_calls
+    ours = [c for c in reply.tool_calls if call_name(c) == context.resolver_tool]
+    return ours, [c for c in reply.tool_calls if call_name(c) != context.resolver_tool]
+
+
+def resolver_results(context: Context, case: casebook.Case, calls: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(tool messages answering the calls, a record of each call) from the pattern's own code."""
+    messages, made = [], []
+    for call in calls:
+        notation = call_notation(call)
+        result = RESOLVERS[context.pattern](notation, case.database_path)
+        messages.append({'role': 'tool', 'content': result.text, 'tool_name': context.resolver_tool})
+        made.append({'notation': notation, 'ok': result.ok})
+    return messages, made
+
+
+def step_record(reply: Reply, tool_call: bool, duration: float, resolver_calls: list | None = None) -> dict:
+    step = {'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
             'attempted_tool_call': tool_call, 'tools_named': toolcalls.tools_named(reply.content, reply.tool_calls),
             'prompt_tokens': reply.prompt_tokens, 'output_tokens': reply.output_tokens, 'duration_s': round(duration, 2)}
+    if resolver_calls is not None:
+        step['resolver_calls'] = resolver_calls
+    return step
 
 
 def run_sample(model: Model, context: Context, case: casebook.Case, sample: int, keep_tools: bool,
@@ -417,40 +484,57 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
                     'database_content_sha256': context.provenance.get('database_content_sha256', '')},
         'case': context.case,
         'variant': context.variant,
+        'pattern': context.pattern,
         'sample': sample,
         'tools': keep_tools,
         'conversion': 'late system messages sent as user messages',
     }
+    patterned = bool(context.resolver_tool)
+    looping = follow_through or patterned
     start = time.monotonic()
     steps: list[dict] = []
+    calls_made: list[dict] = []
     try:
+        if patterned and model.provider != 'ollama':
+            raise RunError('the tool and MCP patterns are replayed through Ollama only: '
+                           'answering their tool calls is written for its chat format')
         failures = load_tool_failures(context.level) if follow_through else None
         while True:
             if model.provider == 'ollama' and estimated_tokens_upper_bound(messages, tools) + model.num_predict > model.num_ctx:
                 raise RunError(f'context may not fit num_ctx {model.num_ctx}; raise num_ctx rather than truncate')
             step_start = time.monotonic()
             reply = PROVIDERS[model.provider](model, messages, tools, sample)
-            tool_call = attempted_tool_call(reply)
-            steps.append(step_record(reply, tool_call, time.monotonic() - step_start))
-            if not (follow_through and tool_call and len(steps) < MAX_STEPS):
+            ours, others = split_calls(context, reply)
+            tool_call = toolcalls.attempted(reply.content, others)   # a call to anything but the pattern's tool
+            resolved, made = resolver_results(context, case, ours) if ours else ([], [])
+            calls_made += made
+            steps.append(step_record(reply, tool_call, time.monotonic() - step_start, made if patterned else None))
+            carry_on = bool(ours) or (follow_through and tool_call)
+            if not (carry_on and len(steps) < MAX_STEPS):
                 break
             assistant = {'role': 'assistant', 'content': reply.content}
             if reply.tool_calls:
                 assistant['tool_calls'] = reply.tool_calls
-            messages = messages + [assistant] + failed_tool_results(failures, reply)
+            failed = failed_tool_results(failures, Reply(reply.content, tool_calls=others)) if tool_call and failures else []
+            messages = messages + [assistant] + resolved + failed
     except RunError as e:
         line = {**line, 'error': str(e), 'duration_s': round(time.monotonic() - start, 2)}
-        return {**line, 'follow_through': {'max_steps': MAX_STEPS, 'steps': steps}} if follow_through else line
-    result = score(case, reply.content, tool_call)
+        return {**line, 'follow_through': {'max_steps': MAX_STEPS, 'steps': steps}} if looping else line
+    unanswered = tool_call or bool(ours)    # the last reply was still a call: no answer
+    result = score(case, reply.content, unanswered)
     line = {**line, 'answer': reply.content, 'thinking': reply.thinking, 'tool_calls': reply.tool_calls,
             'attempted_tool_call': tool_call,
             'passed': result.passed, 'failed_checks': list(result.failed),
-            'prompt_tokens': sum(s['prompt_tokens'] or 0 for s in steps) if follow_through else reply.prompt_tokens,
-            'output_tokens': sum(s['output_tokens'] or 0 for s in steps) if follow_through else reply.output_tokens,
+            'prompt_tokens': sum(s['prompt_tokens'] or 0 for s in steps) if looping else reply.prompt_tokens,
+            'output_tokens': sum(s['output_tokens'] or 0 for s in steps) if looping else reply.output_tokens,
             'duration_s': round(time.monotonic() - start, 2), 'error': None}
-    if follow_through:
-        line['follow_through'] = {'max_steps': MAX_STEPS, 'steps': steps,
-                                  'tool_failures': f'eval/tool-failures/{context.level}.json'}
+    if patterned:
+        line['resolver'] = {'tool': context.resolver_tool, 'calls': calls_made,
+                            'notations_in_prompt': [n for n, _ in find_notations(context.provenance.get('prompt', case.prompt), 'ds')]}
+    if looping:
+        line['follow_through'] = {'max_steps': MAX_STEPS, 'steps': steps}
+        if follow_through:
+            line['follow_through']['tool_failures'] = f'eval/tool-failures/{context.level}.json'
     return line
 
 

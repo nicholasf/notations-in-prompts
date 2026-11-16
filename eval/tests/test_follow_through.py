@@ -103,7 +103,7 @@ def test_the_summary_reports_recovery_cost_and_persistence(ollama):
     assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
     import casebook
     text = summarise.render(results(root), casebook.load())
-    assert '— follow-through after tool calls' in text and '### After a failed tool call' in text
+    assert '— the skill with follow-through after tool calls' in text and '### After a failed tool call' in text
     assert '| pi (recorded context) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 0 | 2.0 |' in text
     assert '| pi (recorded context) | 1 | 0 | 0 |' in text
 

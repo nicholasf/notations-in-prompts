@@ -326,6 +326,17 @@ def test_failures_are_split_by_kind(contexts):
     assert summarise.failure_kind(detour) == 'cut-off'
 
 
+def test_rescore_keeps_calls_to_the_patterns_tool_apart_from_attempts():
+    import rescore
+    cases = {c.id: c for c in run.casebook.load().cases}
+    line = {'case': 'lookup', 'answer': '', 'error': None, 'resolver': {'tool': 'sqlite_resolve'},
+            'tool_calls': [{'function': {'name': 'sqlite_resolve', 'arguments': {'notation': 'ds:x'}}}]}
+    out = rescore.rescore_line(line, cases)
+    assert not out['attempted_tool_call'] and not out['passed']
+    other = rescore.rescore_line({**line, 'tool_calls': [{'function': {'name': 'bash'}}]}, cases)
+    assert other['attempted_tool_call']
+
+
 def test_rescore_applies_current_checks_to_stored_answers():
     import rescore
     cases = {c.id: c for c in run.casebook.load().cases}

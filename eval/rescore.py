@@ -31,8 +31,12 @@ RESULTS = REPO / 'results'
 def rescore_line(line: dict, cases: dict) -> dict:
     if line.get('error') or line['case'] not in cases:
         return line
-    tool_call = toolcalls.attempted(line['answer'], line.get('tool_calls'))
-    result = score(cases[line['case']], line['answer'], tool_call)
+    calls = line.get('tool_calls') or []
+    resolver = (line.get('resolver') or {}).get('tool')
+    others = [c for c in calls if ((c.get('function') or {}).get('name') or c.get('name')) != resolver]
+    tool_call = toolcalls.attempted(line['answer'], others)   # a call to the pattern's own tool is not one
+    unanswered = tool_call or len(others) < len(calls)       # still calling its tool: no answer
+    result = score(cases[line['case']], line['answer'], unanswered)
     return {**line, 'attempted_tool_call': tool_call, 'passed': result.passed, 'failed_checks': list(result.failed)}
 
 

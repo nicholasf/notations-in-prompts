@@ -1,0 +1,38 @@
+title = "sqlite tool pattern"
+goal = "sqlite/tool/ is a complete tool pattern: a pi extension registers sqlite_resolve(notation), whose description carries the forms, and returns the expanded form or an error with suggestions."
+model = "claude-opus-5-5: design and code"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-16 21:33:16"
+short_code = "20261116213316"
+background = "Pure tool pattern: no skill, nothing added to the context. The tool's definition is the pattern's equivalent of SKILL.md. Standard library only. Must not import from dataset-skill/ or sqlite/mcp/: duplication is intended."
+changes = ["sqlite/tool/src/sqlite_tool/: definition.py (name sqlite_resolve, description listing ds:{table}, :schema, :first, :first:{n} (1 to 20), ds:sql`{select}`, 'call once per notation the user wrote, passed exactly; not for one escaped with a backslash'; parameter notation: string), notation.py (validates one notation), sqlite_backend.py (read-only resolver, same expanded form and error text as the skill for the same notation), __main__.py (resolve <notation>; definition as JSON)", "sqlite/tool/harnesses/pi/sqlite-tool.ts: pi.registerTool from the definition; execute runs the CLI; DB from SQLITE_TOOL_DB", "sqlite/tool/README.md, tests/ incl. test_separation.py", "pyproject.toml testpaths"]
+files_to_read = ["dataset-skill/src/dataset_skill/notation.py", "dataset-skill/src/dataset_skill/sqlite_backend.py", "pi docs/extensions.md (registerTool)"]
+open_questions = ["Plain-text result or a structured one (pi returns content + details)?"]
+recommended_approach = "Copy the skill's grammar and resolver into the package and cut them down to one notation; write tests that pin the same expanded form as the skill for every fixture notation; then the extension; check it loads in pi against the stub."
+done_when = ["uv run pytest passes", "pi with the extension declares sqlite_resolve to the stub model", "scan_personal.py clean"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 504 tokens
+- Files: notation.py (3,467), sqlite_backend.py (2,633) → 6,100 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~18,604 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "311 pass, 0 fail"
+files_changed = "sqlite/README.md, sqlite/tool/ (README, harnesses/pi/sqlite-tool.ts, src/sqlite_tool/*.py, tests/), eval/tests/test_pattern_parity.py, pyproject.toml, README.md"
+summary = "sqlite/tool: sqlite_resolve(notation), its definition (name, description listing the forms and when to call it, JSON Schema parameters), its own notation reader and SQLite resolver (copied, not shared), resolve() returning Result(ok, text) with suggestions written as notations, CLI resolve|definition, and a pi extension that registers the tool from the definition and runs the CLI on each call (error results flagged isError). Plain-text results. Checked in pi 1.5.0 against the stub: only sqlite_resolve declared, tool results returned for a resolved and an unknown notation. eval/tests/test_pattern_parity.py checks the tool returns the skill's expanded form for every notation in the cases."

@@ -35,6 +35,7 @@ nothing about the dataset it is pointed at.
 
 ```
 dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes
+sqlite/               the same notation as other patterns, each self-contained: tool/ (a tool the model calls)
 data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
 eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models

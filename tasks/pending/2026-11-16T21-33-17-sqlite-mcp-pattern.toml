@@ -1,0 +1,33 @@
+title = "sqlite MCP pattern"
+goal = "sqlite/mcp/ is a complete MCP pattern: a stdio server, built on the official MCP Python SDK (FastMCP, exact pin), exposing sqlite_resolve(notation) to pi and Claude Code."
+model = "claude-opus-5-5: design and code"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-16 21:33:17"
+short_code = "20261116213317"
+background = "Pure MCP pattern. The only pattern with a dependency: mcp, pinned in sqlite/mcp/pyproject.toml. Must not import from the skill or the tool: duplication is intended."
+changes = ["sqlite/mcp/src/sqlite_mcp/: definition.py (same name, description and parameter as the tool pattern, plus server instructions), notation.py, sqlite_backend.py, server.py (FastMCP; errors returned with isError), __main__.py", "sqlite/mcp/pyproject.toml (exact mcp pin)", "sqlite/mcp/harnesses/pi/mcp.example.json (exposure direct), claude-code/mcp.example.json", "README.md, tests/ incl. an in-process client test and test_separation.py"]
+files_to_read = ["pi docs/mcp.md (exposure)", "sqlite/tool/"]
+open_questions = ["Which mcp version to pin (latest release at least two weeks old)"]
+recommended_approach = "Build after the tool pattern; check the schema FastMCP derives from the signature; check pi (direct exposure) and Claude Code both declare mcp__..__sqlite_resolve to the stub."
+done_when = ["tests pass in a venv with the pinned mcp", "both harnesses declare the tool to the stub", "scan_personal.py clean"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 421 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,421 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

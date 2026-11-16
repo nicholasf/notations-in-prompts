@@ -49,8 +49,8 @@ done = true
 
 [[sub_tasks]]
 slug = "singleturn-run-of-the-tool-and-mcp-patterns"
-path = "../pending/2026-11-16T21-33-19-singleturn-run-of-the-tool-and-mcp-patterns.toml"
-done = false
+path = "../completed/2026-11-16T21-33-19-singleturn-run-of-the-tool-and-mcp-patterns.toml"
+done = true
 
 [[sub_tasks]]
 slug = "move-datasetskill-to-sqliteskill"

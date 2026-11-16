@@ -86,6 +86,29 @@ changed the declaration, so every context was re-recorded and the run repeated.
 - Hermes Agent was not run this time: it is deferred, not dropped. Its contexts are recorded, and
   it is the third context in the archived run.
 
+**The skill beside the tool and MCP patterns** (`qwen3.8-27b`, 17 November 2026, 1,080 samples:
+the tool pattern in pi, the MCP pattern in pi and Claude Code, the same 18 cases and checks; see
+`sqlite/README.md`). Pass rates: tool 84% (302/360), MCP 84% (304/360) in pi and 83% (300/360) in
+Claude Code, against the skill's 100% and 99%.
+
+- Every non-error group passed 100% in every pattern: with a tool, the model finds the notation,
+  calls it, and answers from the result as reliably as it does from a `<skill-notation>` block.
+  None of the tool or MCP samples called any other tool.
+- The difference is entirely in the error group: the skill 100% (pi) and 92% (Claude Code), the
+  tool 3%, MCP 7% (pi) and 0% (Claude Code). Given a tool, the model does not stop at the error:
+  for a misspelt table or a count out of range it corrects the notation, calls the tool with its
+  own fix and answers from that (107 of 120 samples across the patterns); for a misspelt column
+  in `ds:sql` it keeps rewriting the query and exploring the schema until the 5-reply limit (52
+  of 60). The checks fail both, as they fail an answer the skill's model invents; whether a
+  repaired answer should count is an open question for the comparison.
+- Cost: a tool or MCP sample takes 2.2 replies on average against the skill's 1, and about 2.5×
+  the prompt tokens over the sample (pi 3,188 against 1,291; Claude Code 9,700 against 4,368),
+  with a median of 4.5–5.6 s against 2.6–4.4 s. The first reply costs the same in each.
+- The model called the tool exactly once per notation, as written, in 73–74% of samples; the rest
+  are mostly the error repairs above, and extra calls of its own (a `ds:sql` query it wrote to
+  check an answer). The 38 samples with no call where a notation was present are all the
+  `mention` case, where none is needed.
+
 The previous single-turn run (15 November 2026, with `:sample`, 960 samples) is archived in
 `archive/2026-11-15-single-turn/`: 959 passed (pi 320/320, Claude Code 319/320, Hermes 320/320).
 7 samples (0.7%) first tried a tool, every one after an error block, and every one then answered

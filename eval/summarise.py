@@ -193,10 +193,23 @@ def model_label(r: dict) -> str:
 
 
 def group(results: list[dict]) -> dict:
-    """{(model label, tools, follow-through, earlier contexts): [result, ...]}"""
+    """{(model label, tools, follow-through, earlier contexts): [result, ...]}
+
+    Follow-through is a property of the skill's samples. Tool and MCP samples follow their own
+    tool's calls anyway, so they join the same model's skill samples (follow-through or not, in
+    that order of preference), to be read side by side; alone, they make a section of their own."""
     groups: dict = defaultdict(list)
+    patterned = []
     for r in results:
-        groups[(model_label(r), r['tools'], is_follow_through(r), not is_current(r))].append(r)
+        if r.get('resolver') is not None:
+            patterned.append(r)
+        else:
+            groups[(model_label(r), r['tools'], is_follow_through(r), not is_current(r))].append(r)
+    for r in patterned:
+        label, earlier = model_label(r), not is_current(r)
+        key = next((k for k in [(label, r['tools'], True, earlier), (label, r['tools'], False, earlier)]
+                    if k in groups), (label, r['tools'], False, earlier))
+        groups[key].append(r)
     return groups
 
 
@@ -500,7 +513,7 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
         variants = [v.id for v in book.variants if any(r['variant'] == v.id for r in rs)]
         heading = f"## {label}{' — side run, tools kept' if tools else ''}"
         if follow_through:
-            heading += ' — follow-through after tool calls'
+            heading += ' — the skill with follow-through after tool calls'
         if earlier:
             heading += ' — earlier versions of the contexts'
         out += [heading, '']
@@ -511,7 +524,8 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
         out += group_table(rs, book, variants, levels)
         out += failure_table(rs, levels)
         if follow_through:
-            out += follow_through_section(rs, levels)
+            skill = [r for r in rs if r.get('resolver') is None]
+            out += follow_through_section(skill, [lvl for lvl in levels if any(r['context']['level'] == lvl for r in skill)])
         out += tool_call_section(rs, {c.id: c for c in book.cases}, variants, levels)
         if any(r.get('resolver') is not None for r in rs):
             out += pattern_section(rs, variants, levels)

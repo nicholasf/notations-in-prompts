@@ -122,3 +122,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-17 — Eval support for the tool and MCP patterns
 
 - Variants carry a pattern (skill, tool, mcp) and the harnesses they run in. The recorder installs the tool extension or the MCP server (pi with direct exposure; Claude Code with ENABLE_TOOL_SEARCH=false) and checks the tool is declared and nothing added. The replay keeps only the pattern's tool and answers each call with that pattern's own resolver, recording calls and the notations in the prompt. SUMMARY.md gains a pattern section (calls per sample, called as specified, calls with nothing to resolve, whole-sample cost). 54 contexts recorded; MCP differences between pi and Claude Code written up in sqlite/mcp/README.md. Error check also accepts 'no such table'.
+
+## 2026-11-17 — Single-turn run of the tool and MCP patterns
+
+- 1,080 samples, N=20 per cell, qwen3.8-27b: tool 302/360 (pi), MCP 304/360 (pi) and 300/360 (Claude Code). Every non-error group 100%; the error group 0-7%, because given a tool the model repairs the notation and answers from its own fix, or keeps exploring to the 5-reply limit (sql-error). 2.2 replies and ~2.5x prompt tokens per sample against the skill. Follow-through was not needed: no sample called any other tool. rescore.py fixed to keep calls to the pattern's tool apart from attempts; summarise puts the patterns beside the skill run of the same model.

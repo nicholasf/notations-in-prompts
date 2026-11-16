@@ -1,4 +1,4 @@
-"""Loading eval/cases.toml: cases, variants and their checks, validated."""
+"""Loading eval/cases.toml: cases, variants (one per pattern) and their checks, validated."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
 INSTRUCTIONS = ('off', 'link', 'role')           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
 GROUPS = ('read', 'provenance', 'look-alike', 'error', 'scope', 'ignore', 'declaration')
+PATTERNS = ('skill', 'tool', 'mcp')   # how a notation reaches the model: see sqlite/README.md
+HARNESSES = ('pi', 'claude-code', 'hermes')
 
 
 class CaseError(Exception):
@@ -35,8 +37,13 @@ class Check:
 class Variant:
     id: str
     description: str
-    declaration: str   # one of DECLARATIONS
-    instruction: str   # one of INSTRUCTIONS
+    declaration: str   # one of DECLARATIONS (the skill pattern; 'off' for the others)
+    instruction: str   # one of INSTRUCTIONS (the skill pattern; 'off' for the others)
+    pattern: str = 'skill'                  # one of PATTERNS
+    contexts: tuple[str, ...] = ()          # the harnesses it is recorded in; empty: every one
+
+    def in_context(self, harness: str) -> bool:
+        return not self.contexts or harness in self.contexts
 
 
 @dataclass(frozen=True)
@@ -100,13 +107,24 @@ def load(path: Path = CASES) -> Casebook:
     variants = []
     for v in raw.get('variant', []):
         where = f"variant {v.get('id', '?')}"
-        extra = set(v) - {'id', 'description', 'declaration', 'instruction'}
+        extra = set(v) - {'id', 'description', 'declaration', 'instruction', 'pattern', 'contexts'}
         if extra:
             raise CaseError(f'{where}: unknown keys {sorted(extra)}')
-        for key, allowed in (('declaration', DECLARATIONS), ('instruction', INSTRUCTIONS)):
-            if v.get(key) not in allowed:
-                raise CaseError(f'{where}: {key} must be one of {", ".join(allowed)}')
-        variants.append(Variant(v['id'], v.get('description', ''), v['declaration'], v['instruction']))
+        pattern = v.get('pattern', 'skill')
+        if pattern not in PATTERNS:
+            raise CaseError(f'{where}: pattern must be one of {", ".join(PATTERNS)}')
+        if pattern == 'skill':
+            for key, allowed in (('declaration', DECLARATIONS), ('instruction', INSTRUCTIONS)):
+                if v.get(key) not in allowed:
+                    raise CaseError(f'{where}: {key} must be one of {", ".join(allowed)}')
+        elif 'declaration' in v or 'instruction' in v:
+            raise CaseError(f'{where}: declaration and instruction belong to the skill pattern')
+        contexts = tuple(v.get('contexts', ()))
+        unknown = set(contexts) - set(HARNESSES)
+        if unknown:
+            raise CaseError(f'{where}: unknown contexts {sorted(unknown)}')
+        variants.append(Variant(v['id'], v.get('description', ''), v.get('declaration', 'off'),
+                                v.get('instruction', 'off'), pattern, contexts))
 
     cases = []
     for c in raw.get('case', []):

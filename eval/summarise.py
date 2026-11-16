@@ -23,6 +23,11 @@ Tool-call attempts always fail, and get their own section: their rate, their mot
 the reasoning by keyword rules in toolcalls.py, so approximate), whether the reasoning already
 held the answer, the tools named, and one short example of each motive.
 
+The tool and MCP patterns (variants `tool` and `mcp`) are reported in the same tables as the
+skill, one column per variant, and in a section of their own on their tool calls: calls per
+sample, whether the model called once for each notation in the prompt and passed each exactly,
+calls where none was wanted, and the whole cost of a sample (every reply, not only the first).
+
 A sample whose context hash is not the committed context's current hash was run against an
 earlier version of that context (re-recorded after a change, say). Those samples are reported
 in their own section, never averaged in with current ones.
@@ -55,7 +60,7 @@ READING = '''## How to read this
 - **Context** (rows): what surrounds the prompt. `pi`, `claude-code` and `hermes` are real
   requests recorded once through each harness (against a local stub model) and replayed here to
   the model under test, one turn, with tool definitions removed. No harness runs during the eval.
-- **The approach**: one form of the pattern is tested, described below: the
+- **The approach**: one form of the skill pattern is tested (variant `approach`): the
   `<skill-notation-key>` declaration at session start, and the `<instruction>` line in every
   `<skill-notation>` block.
 - **Context cost**: the mean prompt tokens the model reported for a sample's first reply.
@@ -76,6 +81,12 @@ READING = '''## How to read this
   anyway), or *other*. Attempts are also split by situation: after an expanded form or after an
   error block. **Answer already in its reasoning**: the case's
   positive checks pass on the reasoning, so the model had worked out the answer before the call.
+- **Patterns**: `approach` is the skill (the expanded form is put in the context before the
+  model answers); `tool` and `mcp` give the model one tool, `sqlite_resolve`, and add nothing to
+  the context: the model finds the notation and calls the tool, and the replay answers each call
+  with that pattern's own code. Calls to that tool are how those patterns work, so they are not
+  tool-call attempts; a call to any other tool is. The tool pattern is a pi extension, so it has
+  no Claude Code context.
 - **Expanded form**: what a notation resolves to. **Error block**: a block for a notation that
   could not be resolved (the `error` case).
 '''
@@ -146,14 +157,35 @@ def cut_off(r: dict) -> bool:
     return bool(cap) and (last or 0) >= cap and not (r.get('answer') or '').strip()
 
 
+def after_error(r: dict) -> bool:
+    """Whether the model had been told a notation could not be resolved: an error block in the
+    skill's context, or a call to the pattern's tool that came back as an error."""
+    if r.get('resolver') is not None:
+        return any(not c['ok'] for c in r['resolver']['calls'])
+    return block_is_error(r['context']['file'])
+
+
+def still_calling(r: dict) -> bool:
+    """A tool or MCP sample whose last reply was still a call to the pattern's tool (the step limit)."""
+    steps = (r.get('follow_through') or {}).get('steps') or []
+    return r.get('resolver') is not None and bool(steps) and bool(steps[-1].get('resolver_calls'))
+
+
 def failure_kind(r: dict) -> str | None:
     if r.get('error') or r.get('passed'):
         return None
     if cut_off(r):
         return 'cut-off'
     if r.get('attempted_tool_call'):
-        return 'tool-error' if block_is_error(r['context']['file']) else 'tool-expanded'
+        return 'tool-error' if after_error(r) else 'tool-expanded'
+    if still_calling(r):
+        return 'still-calling'
     return 'wrong'
+
+
+def is_follow_through(r: dict) -> bool:
+    """A run with --follow-through (a tool or MCP sample has steps too, without it)."""
+    return bool((r.get('follow_through') or {}).get('tool_failures'))
 
 
 def model_label(r: dict) -> str:
@@ -164,7 +196,7 @@ def group(results: list[dict]) -> dict:
     """{(model label, tools, follow-through, earlier contexts): [result, ...]}"""
     groups: dict = defaultdict(list)
     for r in results:
-        groups[(model_label(r), r['tools'], 'follow_through' in r, not is_current(r))].append(r)
+        groups[(model_label(r), r['tools'], is_follow_through(r), not is_current(r))].append(r)
     return groups
 
 
@@ -231,14 +263,14 @@ def failure_table(rs: list[dict], levels: list[str]) -> list[str]:
     out = ['Failures by kind:', '',
            '| context | answered | failed | tool-call attempt after an expanded form '
            '| tool-call attempt after an error block | answered without a tool call '
-           '| out of output tokens before answering |',
-           '|---|---|---|---|---|---|---|']
+           '| out of output tokens before answering | still calling its tool at the step limit |',
+           '|---|---|---|---|---|---|---|---|']
     for lvl in levels:
         answered = [r for r in rs if r['context']['level'] == lvl and not r.get('error')]
         kinds = [failure_kind(r) for r in answered]
         out.append(f'| {LABELS.get(lvl, lvl)} | {len(answered)} | {sum(k is not None for k in kinds)} | '
                    f"{kinds.count('tool-expanded')} | {kinds.count('tool-error')} | {kinds.count('wrong')} | "
-                   f"{kinds.count('cut-off')} |")
+                   f"{kinds.count('cut-off')} | {kinds.count('still-calling')} |")
     caps = sorted({(r.get('settings') or {}).get('num_predict') or (r.get('settings') or {}).get('max_tokens')
                    for r in rs} - {None})
     if 'cut-off' in [failure_kind(r) for r in rs]:
@@ -309,10 +341,10 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     motives = {id(r): toolcalls.motive(views[id(r)]['answer'], views[id(r)].get('thinking') or '',
                                        views[id(r)].get('tool_calls')) for r in attempts}
     columns = [(lvl, err) for lvl in levels for err in (False, True)]
-    groups = {c: [r for r in attempts if r['context']['level'] == c[0]
-                  and block_is_error(r['context']['file']) == c[1]] for c in columns}
+    groups = {c: [r for r in attempts if r['context']['level'] == c[0] and after_error(r) == c[1]]
+              for c in columns}
     out += ['', 'Attempts by motive and situation: context, then after an expanded form / '
-            'after an error block', '',
+            'after an error block (for the tool and MCP patterns: after its tool returned an error)', '',
             '| motive | ' + ' | '.join(f'{lvl}: after {"error block" if err else "expanded form"}'
                                        for lvl, err in columns) + ' |',
             '|---|' + '---|' * len(columns)]
@@ -356,6 +388,62 @@ def tool_call_section(rs: list[dict], cases: dict, variants: list[str], levels: 
     return out + ['</details>', '']
 
 
+def calls_ok(r: dict) -> bool:
+    """One call per notation in the prompt, each passed exactly as written, and no other call."""
+    made = [c['notation'] for c in r['resolver']['calls']]
+    return sorted(made) == sorted(r['resolver']['notations_in_prompt'])
+
+
+def total_tokens(r: dict, key: str) -> int:
+    steps = (r.get('follow_through') or {}).get('steps')
+    return sum(s.get(key) or 0 for s in steps) if steps else (r.get(key) or 0)
+
+
+def pattern_section(rs: list[dict], variants: list[str], levels: list[str]) -> list[str]:
+    """The tool and MCP patterns' calls to their tool, and the whole cost of a sample in every variant."""
+    answered = [r for r in rs if not r.get('error')]
+    patterned = [r for r in answered if r.get('resolver') is not None]
+    out = ['### Calls to the pattern\'s tool (tool and MCP patterns)', '']
+    if not patterned:
+        return out + ['No tool or MCP samples in this run.', '']
+    pvariants = [v for v in variants if any(r['variant'] == v for r in patterned)]
+    rows = [(lvl, v) for lvl in levels for v in pvariants
+            if any(r['context']['level'] == lvl and r['variant'] == v for r in patterned)]
+    out += ['A sample *called as specified* when it called the tool once for each notation in the prompt, '
+            'passing each exactly as written, and made no other call to it (an escaped notation is not '
+            'one: it is a mention). *Called with nothing to resolve*: a call in a case whose prompt holds '
+            'no notation.', '',
+            '| context | variant | samples | calls per sample (mean) | called as specified '
+            '| called with nothing to resolve | a call came back as an error | no call at all, where one was wanted |',
+            '|---|---|---|---|---|---|---|---|']
+    for lvl, v in rows:
+        cell = [r for r in patterned if r['context']['level'] == lvl and r['variant'] == v]
+        wanted = [r for r in cell if r['resolver']['notations_in_prompt']]
+        unwanted = [r for r in cell if not r['resolver']['notations_in_prompt']]
+        out.append(f"| {LABELS.get(lvl, lvl)} | `{v}` | {len(cell)} | "
+                   f"{mean_of([len(r['resolver']['calls']) for r in cell])} | "
+                   f"{rate(sum(calls_ok(r) for r in cell), len(cell))} | "
+                   f"{rate(sum(bool(r['resolver']['calls']) for r in unwanted), len(unwanted))} | "
+                   f"{rate(sum(any(not c['ok'] for c in r['resolver']['calls']) for r in cell), len(cell))} | "
+                   f"{rate(sum(not r['resolver']['calls'] for r in wanted), len(wanted))} |")
+    out += ['', 'The whole cost of a sample, every reply included, in each variant (the skill answers in one '
+            'reply; the tool and MCP patterns take one more for each round of calls):', '',
+            '| context | variant | replies per sample (mean) | prompt tokens (mean, all replies) '
+            '| output tokens (mean, all replies) | time (median) |', '|---|---|---|---|---|---|']
+    for lvl in levels:
+        for v in variants:
+            cell = [r for r in answered if r['context']['level'] == lvl and r['variant'] == v]
+            if not cell:
+                continue
+            replies = [len((r.get('follow_through') or {}).get('steps') or [r]) for r in cell]
+            durations = [r['duration_s'] for r in cell if r.get('duration_s')]
+            out.append(f"| {LABELS.get(lvl, lvl)} | `{v}` | {mean_of(replies)} | "
+                       f"{round(statistics.mean(total_tokens(r, 'prompt_tokens') for r in cell)):,} | "
+                       f"{round(statistics.mean(total_tokens(r, 'output_tokens') for r in cell)):,} | "
+                       f"{f'{statistics.median(durations):.1f} s' if durations else '–'} |")
+    return out + ['']
+
+
 def group_table(rs: list[dict], book: casebook.Casebook, variants: list[str], levels: list[str]) -> list[str]:
     group_of = {c.id: c.group for c in book.cases}
     out = ['Pass rate by case group (see `eval/cases.toml`): group, then context ↓' + across(variants), '',
@@ -393,7 +481,6 @@ def case_tables(rs: list[dict], cases: list[str], variants: list[str], levels: l
 
 def render(results: list[dict], book: casebook.Casebook) -> str:
     cases = [c.id for c in book.cases]
-    variants = [v.id for v in book.variants]
     out = ['# Summary', '',
            'Generated by `python3 eval/summarise.py` from `results/`. Do not edit by hand.', '',
            READING]
@@ -401,14 +488,16 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
         out += [f'The approach under test: {book.variants[0].description[0].lower()}{book.variants[0].description[1:]} '
                 '(`eval/cases.toml`).', '']
     else:
-        out += ['| variant | declaration | instruction line | description |', '|---|---|---|---|']
-        out += [f"| `{v.id}` | {v.declaration} | {v.instruction} | {v.description} |" for v in book.variants]
+        out += ['| variant | pattern | contexts | description |', '|---|---|---|---|']
+        out += [f"| `{v.id}` | {v.pattern} | {', '.join(v.contexts) or 'all'} | {v.description} |"
+                for v in book.variants]
         out.append('')
     if not results:
         return '\n'.join(out + ['No results yet.', ''])
 
     for (label, tools, follow_through, earlier), rs in sorted(group(results).items()):
         levels = [lvl for lvl in LEVELS if any(r['context']['level'] == lvl for r in rs)]
+        variants = [v.id for v in book.variants if any(r['variant'] == v.id for r in rs)]
         heading = f"## {label}{' — side run, tools kept' if tools else ''}"
         if follow_through:
             heading += ' — follow-through after tool calls'
@@ -424,6 +513,8 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
         if follow_through:
             out += follow_through_section(rs, levels)
         out += tool_call_section(rs, {c.id: c for c in book.cases}, variants, levels)
+        if any(r.get('resolver') is not None for r in rs):
+            out += pattern_section(rs, variants, levels)
         out += context_cost_table(rs, variants, levels)
         out += timing_table(rs, levels)
         out += case_tables(rs, cases, variants, levels)

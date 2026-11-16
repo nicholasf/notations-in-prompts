@@ -1,6 +1,9 @@
 """Contexts for the tests, built from the casebook by dataset-skill itself, so no test depends on
 a recording: a minimal system prompt, then the user's prompt with what the hooks would add (the
-declaration, when the variant has it, then the blocks), in run.py's neutral format."""
+declaration, when the variant has it, then the blocks), in run.py's neutral format.
+
+The tool and MCP patterns add nothing to the prompt: their context is the prompt alone, with the
+pattern's tool declared (and one harness tool beside it, which the replay must drop)."""
 
 from __future__ import annotations
 
@@ -15,7 +18,22 @@ from provenance import body_sha256
 SYSTEM_PROMPT = 'You are a helpful assistant.'
 
 
+RESOLVER_TOOLS = {'tool': 'sqlite_resolve', 'mcp': 'mcp__sqlite__sqlite_resolve'}
+
+
+def tool(name: str) -> dict:
+    return {'type': 'function', 'function': {'name': name, 'description': name,
+                                             'parameters': {'type': 'object', 'properties': {}}}}
+
+
 def build(case: casebook.Case, variant: casebook.Variant, level: str = 'pi') -> dict:
+    if variant.pattern != 'skill':
+        name = RESOLVER_TOOLS[variant.pattern]
+        body = {'system': SYSTEM_PROMPT, 'messages': [{'role': 'user', 'content': case.prompt}],
+                'tools': [tool('bash'), tool(name)]}
+        return {'provenance': {'context': level, 'case': case.id, 'variant': variant.id, 'prompt': case.prompt,
+                               'pattern': variant.pattern, 'resolver_tool': name, 'body_sha256': body_sha256(body)},
+                'request': {'format': 'neutral', 'body': body}}
     backend = SQLiteBackend(case.database_path)
     try:
         blocks = expand_prompt(case.prompt, backend, instruction=variant.instruction)
@@ -35,5 +53,7 @@ def write_all(root: Path, level: str = 'pi', book: casebook.Casebook | None = No
     book = book or casebook.load()
     (root / level).mkdir(parents=True, exist_ok=True)
     for case, variant in book.cells():
+        if not variant.in_context(level):
+            continue
         (root / level / f'{case.id}--{variant.id}.json').write_text(json.dumps(build(case, variant, level)))
     return root

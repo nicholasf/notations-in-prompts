@@ -8,7 +8,7 @@ context:
 |---|---|---|---|
 | skill | the harness, by calling the skill on the message, before the model runs | a declaration of the forms at session start; each expanded form in a block | `dataset-skill/` (moves here later) |
 | tool | the model, by calling `sqlite_resolve` | the tool's description | `tool/` |
-| MCP | the model, by calling the MCP server's `sqlite_resolve` | the tool's description and the server's instructions | `mcp/` (to come) |
+| MCP | the model, by calling the MCP server's `sqlite_resolve` | the tool's description and the server's instructions | `mcp/` |
 
 No code is shared between patterns, by design. Each resolves the same notation to the same
 expanded form (`eval/tests/test_pattern_parity.py` checks it), so comparing them measures how the

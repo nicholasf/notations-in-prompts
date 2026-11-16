@@ -39,8 +39,8 @@ done = true
 
 [[sub_tasks]]
 slug = "sqlite-mcp-pattern"
-path = "../pending/2026-11-16T21-33-17-sqlite-mcp-pattern.toml"
-done = false
+path = "../completed/2026-11-16T21-33-17-sqlite-mcp-pattern.toml"
+done = true
 
 [[sub_tasks]]
 slug = "eval-support-for-the-tool-and-mcp-patterns"

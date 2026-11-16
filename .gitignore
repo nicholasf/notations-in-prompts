@@ -6,3 +6,4 @@ __pycache__/
 *.tmp
 TODO.md
 eval/harness/scan.local.toml
+*.egg-info/

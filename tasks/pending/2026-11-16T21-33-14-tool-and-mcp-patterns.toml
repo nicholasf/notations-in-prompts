@@ -34,8 +34,8 @@ branch = ""
 
 [[sub_tasks]]
 slug = "sqlite-tool-pattern"
-path = "../pending/2026-11-16T21-33-16-sqlite-tool-pattern.toml"
-done = false
+path = "../completed/2026-11-16T21-33-16-sqlite-tool-pattern.toml"
+done = true
 
 [[sub_tasks]]
 slug = "sqlite-mcp-pattern"

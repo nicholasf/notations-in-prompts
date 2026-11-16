@@ -1,0 +1,33 @@
+title = "Single-turn run of the tool and MCP patterns"
+goal = "Single-turn results at N=20 with qwen3.8-27b for the tool pattern (pi) and the MCP pattern (pi, Claude Code), summarised beside the skill's."
+model = "qwen3.8-27b (the run, on the local Ollama machine); claude-opus-5-5 (review, report)"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-16 21:33:19"
+short_code = "20261116213319"
+background = "Same settings as the skill run: temperature 0.7, num_ctx 32768, num_predict 2048, seeded, follow-through. Warm the model on the local Ollama machine first."
+changes = ["record every case per pattern and harness; scan", "run, rescore if a check is fixed, summarise", "README status, development log"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["N=20 for every cell", "SUMMARY.md has the patterns side by side", "results committed and scanned"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 276 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,276 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

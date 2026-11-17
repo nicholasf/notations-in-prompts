@@ -8,7 +8,7 @@ status = "pending"
 created = "2026-11-17 19:02:12"
 short_code = "20261117190212"
 background = ""
-changes = ["confirm N with the user before starting (default 10; about 8,400 samples, 25-30 h)", "run with num_ctx 65536, follow-through", "SUMMARY.md: pass rate by kind x position x pattern, by prompt-token band; failure kinds including answered from a look-alike or older block", "README status, notes for the write-up (context rot terms in TODO.md)"]
+changes = ["Decided 2026-11-18: RAG is not run in sessions (it does not resolve notations; single turn already shows it, 20-32%). Its 240 session contexts stay recorded. Skill, tool and MCP run in bursts at N=10, results committed after each", "confirm N with the user before starting (default 10; about 8,400 samples, 25-30 h)", "run with num_ctx 65536, follow-through", "SUMMARY.md: pass rate by kind x position x pattern, by prompt-token band; failure kinds including answered from a look-alike or older block", "README status, notes for the write-up (context rot terms in TODO.md)"]
 files_to_read = []
 open_questions = []
 recommended_approach = ""

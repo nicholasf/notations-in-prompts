@@ -126,3 +126,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-17 — Single-turn run of the tool and MCP patterns
 
 - 1,080 samples, N=20 per cell, qwen3.8-27b: tool 302/360 (pi), MCP 304/360 (pi) and 300/360 (Claude Code). Every non-error group 100%; the error group 0-7%, because given a tool the model repairs the notation and answers from its own fix, or keeps exploring to the 5-reply limit (sql-error). 2.2 replies and ~2.5x prompt tokens per sample against the skill. Follow-through was not needed: no sample called any other tool. rescore.py fixed to keep calls to the pattern's tool apart from attempts; summarise puts the patterns beside the skill run of the same model.
+
+## 2026-11-17 — sqlite RAG pattern
+
+- sqlite/rag: chunks (one per table, one per row), nomic-embed-text embeddings through Ollama with task prefixes, a JSON index (rounded, one chunk per line, model digest checked on query), cosine top 5, a <retrieved-context> block; pi extension and Claude Code UserPromptSubmit hook; standard library only, no code shared. nomic-embed-text pulled on the local Ollama machine; indexes of both fixture databases committed under data/. Checked by hand on six case prompts and in pi and Claude Code against the stub.

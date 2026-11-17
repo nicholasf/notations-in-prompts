@@ -146,3 +146,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-17 — Tool and MCP patterns
 
 - Tool and MCP patterns built, recorded and run single-turn beside the skill; the patterns now live under dataset/ (skill, tool, mcp, rag).
+
+## 2026-11-18 — Multi-turn contexts for qwen3.8-27b (deprecated)
+
+- Superseded: multi-turn now covers every pattern and two kinds of session (typical and heavy)

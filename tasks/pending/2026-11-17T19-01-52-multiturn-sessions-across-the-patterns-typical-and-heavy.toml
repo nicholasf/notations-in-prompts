@@ -1,0 +1,57 @@
+title = "Multi-turn sessions across the patterns: typical and heavy"
+goal = "Every pattern (skill, tool, MCP, RAG) is measured at turns 10, 25 and 50 of two kinds of session, typical and heavy, so pass rates can be read against turn count and against context size (context rot)."
+model = "claude-opus-5-5: design, recorder, review; replays on qwen3.8-27b"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-17 19:01:52"
+short_code = "20261117190152"
+background = "Agreed 2026-11-18. Two kinds of session: typical (realistic mix, a notation every 2-3 turns, mostly small blocks; ~24 notations by turn 50) and heavy (2-3 notations per earlier turn, large expansions, look-alikes throughout; ~120 by turn 50, ~40k tokens). All cases in both: the 18 single-turn cases plus stale-first and a new recall case (asks about data shown many turns earlier, without repeating the notation). Positions 10, 25, 50. pi: skill, tool, MCP, RAG; Claude Code: skill, MCP, RAG. 840 contexts. Supersedes 2026-11-14T07-50-10 (skill-only, light script, on feature/multi-turn). N to be confirmed with the user before the run (default 10)."
+changes = ["salvage feature/multi-turn onto main", "typical and heavy scripts, recall case", "pattern support in sessions", "record 840 contexts", "run and report"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["every sub-task completed"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 413 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,413 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[[sub_tasks]]
+slug = "salvage-the-multiturn-branch-onto-main"
+path = "../pending/2026-11-17T19-02-11-salvage-the-multiturn-branch-onto-main.toml"
+done = false
+
+[[sub_tasks]]
+slug = "typical-and-heavy-session-scripts-and-the-recall-case"
+path = "../pending/2026-11-17T19-02-12-typical-and-heavy-session-scripts-and-the-recall-case.toml"
+done = false
+
+[[sub_tasks]]
+slug = "pattern-support-in-sessions"
+path = "../pending/2026-11-17T19-02-12-pattern-support-in-sessions.toml"
+done = false
+
+[[sub_tasks]]
+slug = "record-the-multiturn-contexts"
+path = "../pending/2026-11-17T19-02-12-record-the-multiturn-contexts.toml"
+done = false
+
+[[sub_tasks]]
+slug = "run-and-report-the-multiturn-sessions"
+path = "../pending/2026-11-17T19-02-12-run-and-report-the-multiturn-sessions.toml"
+done = false

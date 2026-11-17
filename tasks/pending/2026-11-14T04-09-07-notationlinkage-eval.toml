@@ -73,7 +73,7 @@ done = true
 
 [[sub_tasks]]
 slug = "multiturn-contexts-for-qwen3827b"
-path = "../pending/2026-11-14T07-50-10-multiturn-contexts-for-qwen3827b.toml"
+path = "../deprecated/2026-11-14T07-50-10-multiturn-contexts-for-qwen3827b.toml"
 done = false
 
 [[sub_tasks]]

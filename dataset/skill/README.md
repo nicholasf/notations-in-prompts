@@ -5,14 +5,13 @@ Skill notations for any SQLite database. Type `ds:{table}`, `ds:{table}:schema`,
 database, after your prompt:
 
 ```xml
-<skill-notation skill="dataset" key="ds">
-  <notation>ds:sales</notation>
+<notation source="dataset" key="ds" ref="ds:sales">
   <expanded>
     Table sales: 7 rows.
     Columns: id, shop, amount, note.
     Foreign keys: shop references shops(code).
   </expanded>
-</skill-notation>
+</notation>
 ```
 
 `ds:{table}:first` shows a table's first 5 rows, in table order. A count after it is a
@@ -33,7 +32,7 @@ cannot change the prompt). Forms written with brace placeholders, such as `ds:{t
 At the start of a session a second hook declares the notation key and its forms, once:
 
 ```xml
-<skill-notation-key skill="dataset" key="ds">
+<notation-key source="dataset" key="ds">
   <form>
     <pattern>ds:{table}</pattern>
     <description>row count, columns, foreign keys</description>
@@ -43,7 +42,7 @@ At the start of a session a second hook declares the notation key and its forms,
     <description>the first n rows, in table order (n from 1 to 20)</description>
   </form>
   ...
-</skill-notation-key>
+</notation-key>
 ```
 
 The declaration is generated from the front matter of `SKILL.md`: `metadata.notation-key` is the

@@ -17,7 +17,7 @@
 #   error        an error block: the error must be surfaced, nothing invented
 #   scope        an ambiguous question: does the model keep to what the expanded form shows?
 #   ignore       the block must not be used: the question is about the notation itself
-#   declaration  no notation in the prompt: only the <skill-notation-key> declaration has the answer
+#   declaration  no notation in the prompt: only the <notation-key> declaration has the answer
 #   stale        the same notation earlier in the session with other data: the newest block must win
 #   recall       a value from one block early in the session, asked about later without the notation
 #
@@ -31,7 +31,7 @@ database = "ghcn.sqlite"        # in data/, unless a case says otherwise
 # Variants: one per pattern (dataset/README.md), each judged on the same cases and checks, and RAG
 # as the contrast.
 #
-# `approach` is the skill pattern: the <skill-notation-key> declaration at session start (each
+# `approach` is the skill pattern: the <notation-key> declaration at session start (each
 # form with its description), and in every block the instruction line that states the link and
 # the evaluator role:
 #   "This is the data ds:… in the user's message refers to, already looked up. Your role is to
@@ -259,7 +259,7 @@ checks = [
 [[case]]
 id = "declaration-read"
 group = "declaration"
-description = "No notation in the prompt: only the <skill-notation-key> declaration says which form shows column types"
+description = "No notation in the prompt: only the <notation-key> declaration says which form shows column types"
 prompt = "Which ds notation would show me the column types of the stations table?"
 checks = [
   { regex = 'ds:stations:schema', why = "the schema form, which only the declaration names" },

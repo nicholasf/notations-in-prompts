@@ -33,7 +33,7 @@ def hermes_input(prompt, first_turn=True):
 
 def test_session_start_prints_the_declaration_with_descriptions_by_default(env):
     out = run('session-start', 'text', '')
-    assert out.startswith('<skill-notation-key skill="dataset" key="ds">')
+    assert out.startswith('<notation-key source="dataset" key="ds">')
     assert '<pattern>ds:{table}:first</pattern>' in out and '<description>the first 5 rows, in table order</description>' in out
     assert '<pattern>ds:{table}:first:{n}</pattern>' in out
 
@@ -56,19 +56,19 @@ def test_an_unknown_setting_falls_back_to_the_default(env, capsys):
 def test_session_start_claude_format(env):
     out = json.loads(run('session-start', 'claude', ''))
     assert out['hookSpecificOutput']['hookEventName'] == 'SessionStart'
-    assert out['hookSpecificOutput']['additionalContext'].startswith('<skill-notation-key')
+    assert out['hookSpecificOutput']['additionalContext'].startswith('<notation-key')
 
 
 def test_session_start_needs_no_database(env):
     env.delenv('DATASET_SKILL_DB')
-    assert run('session-start', 'text', '').startswith('<skill-notation-key')
+    assert run('session-start', 'text', '').startswith('<notation-key')
 
 
 # ── prompt ───────────────────────────────────────────────────────────────────
 
 def test_prompt_text_format(env):
     out = run('prompt', 'text', 'How many rows are in `ds:sales`?')
-    assert '<notation>ds:sales</notation>' in out and 'Table sales: 7 rows.' in out
+    assert 'ref="ds:sales"' in out and 'Table sales: 7 rows.' in out
 
 
 def test_prompt_claude_format(env):
@@ -143,7 +143,7 @@ def test_hermes_prompt_reads_the_user_message_and_writes_context(env):
 
 
 def test_hermes_session_start_prints_on_the_first_turn_only(env):
-    assert json.loads(run('session-start', 'hermes', hermes_input('q')))['context'].startswith('<skill-notation-key')
+    assert json.loads(run('session-start', 'hermes', hermes_input('q')))['context'].startswith('<notation-key')
     assert run('session-start', 'hermes', hermes_input('q', first_turn=False)) == ''
     env.setenv('DATASET_SKILL_DECLARATION', 'off')
     assert run('session-start', 'hermes', hermes_input('q')) == ''

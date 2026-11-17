@@ -1,7 +1,7 @@
 # eval: does a model use the expanded form?
 
 Everything up to the context window is deterministic and tested elsewhere. This directory
-measures what is not: how often a model relates a `<skill-notation>` block to the notation in
+measures what is not: how often a model relates a `<notation>` block to the notation in
 the prompt, per model, context and case; and, beside it, how the same cases fare when the
 notation is resolved by a tool or an MCP server instead (the patterns, `dataset/README.md`).
 
@@ -27,7 +27,7 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
   own message (its hooks can add context nowhere else). Goose was tried and is not a context:
   its hooks run, but what they print never reaches the request.
 - **Case**: a prompt and its checks. **The approach**: the one form under test, the
-  `<skill-notation-key>` declaration at session start and the instruction line stating the link
+  `<notation-key>` declaration at session start and the instruction line stating the link
   and the evaluator role in every block (`eval/cases.toml` has it as its one variant). **Cell**:
   one context × case × variant. **Sample**: one call, scored (a tool or MCP sample: every reply
   until the model answers, at most 5).
@@ -57,12 +57,12 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
   block must win); **recall** asks, at the position, about a value shown in one block at turn 3,
   without repeating the notation.
 - **Notation**: `ds:observations` as typed. **Expanded form**: what it resolves to.
-  **`<skill-notation>` block**: the notation and its expanded form (plus the `<instruction>`
+  **`<notation>` block**: the notation (its `ref`) and its expanded form (plus the `<instruction>`
   line). **Error block**: a block for a notation that could not be resolved.
-  **`<skill-notation-key>` declaration**: the notation key and its forms, each a `<pattern>` and
+  **`<notation-key>` declaration**: the notation key and its forms, each a `<pattern>` and
   a `<description>`, sent once at session start (generated from the `SKILL.md` front matter).
 - **Tool-call attempt**: an answer that tries to call a tool instead of answering: a real call,
-  one written out as text, or the model writing its own `<skill-notation>` block. Tools are
+  one written out as text, or the model writing its own `<notation>` block. Tools are
   removed on replay, so it never answered: a tool-call attempt always fails, and is reported
   apart, with its motive (`eval/toolcalls.py`).
 

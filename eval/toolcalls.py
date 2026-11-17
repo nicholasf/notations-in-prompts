@@ -7,11 +7,11 @@ every one is a detour the expanded form was meant to make unnecessary.
 An attempt is any of:
   - a real tool call (the provider returned tool_calls),
   - a tool call written out as text (<tool_call>, <function=...>, or {"name": ..., "arguments": ...}),
-  - the model writing its own <skill-notation> block, as if to invoke the hook itself.
+  - the model writing its own <notation> block, as if to invoke the hook itself.
 
 The motive is read from the model's reasoning and the call, by keyword rules in this order, so
 it is approximate:
-  imitated the hook               wrote its own <skill-notation> block
+  imitated the hook               wrote its own <notation> block
   calling the notation as a tool  called a Skill or ToolSearch tool, or said it would query or run
                                   the notation (a dataset tool, `ds:...` as a command)
   looking for the data itself     went for more than the block gave: the whole table, a file, the
@@ -31,7 +31,7 @@ import re
 from casebook import Case
 
 TOOL_CALL_TEXT = re.compile(r'<tool_call>|<function=|\{\s*"name"\s*:\s*"\w+"\s*,\s*"arguments"')
-IMITATED_BLOCK = re.compile(r'<skill-notation\b')
+IMITATED_BLOCK = re.compile(r'<(?:skill-)?notation(?:-key)?[\s>]')   # the old name too, for earlier answers
 TOOL_NAME = re.compile(r'<function=([A-Za-z_][\w-]*)|"name"\s*:\s*"([\w-]+)"')
 
 MOTIVES = ('imitated the hook', 'calling the notation as a tool', 'looking for the data itself',

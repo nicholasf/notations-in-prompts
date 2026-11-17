@@ -72,8 +72,8 @@ BODY = {
     'system': [{'type': 'text', 'text': 'You are a harness.'}],
     'messages': [
         {'role': 'user', 'content': 'How many rows in ds:t?'},
-        {'role': 'system', 'content': '<skill-notation-key skill="dataset" key="ds">...</skill-notation-key>\n'
-                                      '<skill-notation skill="dataset" key="ds">...'},
+        {'role': 'system', 'content': '<notation-key source="dataset" key="ds">...</notation-key>\n'
+                                      '<notation source="dataset" key="ds" ref="ds:t">...'},
     ],
 }
 
@@ -92,7 +92,7 @@ def test_check():
     in_system = {'system': record.DECLARATION_MARKER + record.BLOCK_MARKER, 'messages': [{'role': 'user', 'content': 'q'}]}
     assert record.check(in_system, True, True) == ['declaration landed in the system prompt',
                                                     'blocks landed in the system prompt']
-    old_block = {'messages': [{'role': 'user', 'content': '<skill-notation skill="dataset">'}]}
+    old_block = {'messages': [{'role': 'user', 'content': '<notation source="dataset">'}]}
     assert record.check(old_block, False, True) == ['blocks missing']   # a block without key= is not one
 
 
@@ -196,7 +196,7 @@ def test_hermes_hook_script_expands_a_notation(tmp_path):
     env = {'PATH': os.environ['PATH'], 'DATASET_SKILL_HOME': str(REPO / 'dataset' / 'skill'),
            'DATASET_SKILL_DB': str(REPO / 'data' / 'ghcn.sqlite')}
     out = subprocess.run([str(hook), 'prompt'], input=stdin, capture_output=True, text=True, env=env, check=True)
-    assert '<notation>ds:stations</notation>' in json.loads(out.stdout)['context']
+    assert 'ref="ds:stations"' in json.loads(out.stdout)['context']
 
 
 

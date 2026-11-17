@@ -17,8 +17,8 @@ in. The database is set by the `DATASET_SKILL_DB` environment variable.
 
 ## Notation
 
-A `<skill-notation skill="dataset" key="ds">` block after the user's prompt is the expanded
-form of a `ds:...` notation they typed: the table it refers to, already looked up. Use it directly to
+A `<notation source="dataset" key="ds" ref="…">` block after the user's prompt is the expanded
+form of the `ds:...` notation in its ref, as they typed it: the table it refers to, already looked up. Use it directly to
 answer. An `<error>` in place of `<expanded>` means the notation could not be resolved: say so,
 and offer the suggestions it gives; do not guess what the table contains.
 

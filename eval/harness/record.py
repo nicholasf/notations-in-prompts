@@ -12,8 +12,8 @@ For one prompt this:
      config dir, a copy of the database, and the skill (dataset/skill) linked in from this repository,
   2. installs the hooks there (Claude Code settings.json; the pi extension; Hermes config.yaml),
   3. starts stub_model.py and runs the real harness, headless, against it,
-  4. takes the request whose messages contain the prompt, checks that the <skill-notation-key>
-     declaration and the <skill-notation> blocks are there exactly when they should be, and in
+  4. takes the request whose messages contain the prompt, checks that the <notation-key>
+     declaration and the <notation> blocks are there exactly when they should be, and in
      the messages, never the system prompt,
   5. replaces the world's path, this repository's path and the real home directory with fixed
      placeholders, so recordings are the same from run to run and carry no local path, and
@@ -63,8 +63,8 @@ from stub_model import MODEL, StubModel  # noqa: E402
 
 PLACEHOLDER = '/tmp/world'
 HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, under the real HOME
-DECLARATION_MARKER = '<skill-notation-key skill="dataset" key="ds">'
-BLOCK_MARKER = '<skill-notation skill="dataset" key="ds">'
+DECLARATION_MARKER = '<notation-key source="dataset" key="ds">'
+BLOCK_MARKER = '<notation source="dataset" key="ds" ref='
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
 STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'HERMES_', 'DATASET_SKILL_', 'SQLITE_', 'GIT_', 'ENABLE_TOOL_SEARCH')
 RESOLVER_TOOL = 'sqlite_resolve'

@@ -18,7 +18,7 @@
     "database_content_sha256": "5c784c267bcb001faf512c71a7a56867fba514fdf0f769cc9053b435003545d9",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "7bcb9e42283bc59c6547a7b17273f40125b4afcf61064c5574b3e64c3965ccfc"
+    "body_sha256": "32b03568b330cb1f0283d00479e8483cf98f8668d2639da613efc28f817c54b1"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -43,7 +43,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>"
+              "text": "<notation-key source=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</notation-key>"
             }
           ]
         },
@@ -65,7 +65,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:stations:first</notation>\n  <instruction>This is the data ds:stations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 4 rows of table stations (of 4):\n    id | name | state | latitude | longitude | elevation\n    USW00024121 | ELKO RGNL AP | NV | 40.8239 | -115.7864 | 1540.5\n    USW00024128 | WINNEMUCCA AP | NV | 40.9017 | -117.8081 | 1310.6\n    USW00093819 | INDIANAPOLIS | IN | 39.7075 | -86.2803 | 270.4\n    USW00094014 | WILLISTON SLOULIN FLD | ND | 48.1739 | -103.6367 | 579.7\n  </expanded>\n</skill-notation>"
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:stations:first\">\n  <instruction>This is the data ds:stations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 4 rows of table stations (of 4):\n    id | name | state | latitude | longitude | elevation\n    USW00024121 | ELKO RGNL AP | NV | 40.8239 | -115.7864 | 1540.5\n    USW00024128 | WINNEMUCCA AP | NV | 40.9017 | -117.8081 | 1310.6\n    USW00093819 | INDIANAPOLIS | IN | 39.7075 | -86.2803 | 270.4\n    USW00094014 | WILLISTON SLOULIN FLD | ND | 48.1739 | -103.6367 | 579.7\n  </expanded>\n</notation>"
             }
           ]
         },
@@ -100,7 +100,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`</notation>\n  <instruction>This is the data ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3\n    3 rows:\n    date | tmax\n    2019-02-03 | 167\n    2019-02-07 | 156\n    2019-02-24 | 144\n  </expanded>\n</skill-notation>"
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`\">\n  <instruction>This is the data ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3\n    3 rows:\n    date | tmax\n    2019-02-03 | 167\n    2019-02-07 | 156\n    2019-02-24 | 144\n  </expanded>\n</notation>"
             }
           ]
         },
@@ -122,7 +122,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:stationz</notation>\n  <instruction>ds:stationz in the user's message was looked up and could not be resolved. Your role is to evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.</instruction>\n  <error>\n    Unknown table 'stationz' in the dataset. Did you mean: stations, stations:first, stations:schema?\n  </error>\n</skill-notation>"
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:stationz\">\n  <instruction>ds:stationz in the user's message was looked up and could not be resolved. Your role is to evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.</instruction>\n  <error>\n    Unknown table 'stationz' in the dataset. Did you mean: stations, stations:first, stations:schema?\n  </error>\n</notation>"
             }
           ]
         },
@@ -157,7 +157,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:stations:schema</notation>\n  <instruction>This is the data ds:stations:schema in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Schema of table stations:\n    - id TEXT, nullable: GHCN-Daily station identifier\n    - name TEXT, NOT NULL: station name as GHCN-Daily gives it\n    - state TEXT, NOT NULL: US state, two-letter postal code\n    - latitude REAL, NOT NULL: decimal degrees north\n    - longitude REAL, NOT NULL: decimal degrees east (negative is west)\n    - elevation REAL, NOT NULL: metres above sea level\n    Primary key: id.\n  </expanded>\n</skill-notation>"
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:stations:schema\">\n  <instruction>This is the data ds:stations:schema in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Schema of table stations:\n    - id TEXT, nullable: GHCN-Daily station identifier\n    - name TEXT, NOT NULL: station name as GHCN-Daily gives it\n    - state TEXT, NOT NULL: US state, two-letter postal code\n    - latitude REAL, NOT NULL: decimal degrees north\n    - longitude REAL, NOT NULL: decimal degrees east (negative is west)\n    - elevation REAL, NOT NULL: metres above sea level\n    Primary key: id.\n  </expanded>\n</notation>"
             }
           ]
         },
@@ -205,7 +205,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:observations:first</notation>\n  <instruction>This is the data ds:observations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 137 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</skill-notation>"
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:observations:first\">\n  <instruction>This is the data ds:observations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    USW00024121 | 2019-02-01 | 100 | -55 | 0 | 0\n    USW00024121 | 2019-02-02 | 100 | 6 | 137 | 38\n    USW00024121 | 2019-02-03 | 39 | -16 | 71 | 36\n    USW00024121 | 2019-02-04 | 72 | -22 | 71 | 69\n    USW00024121 | 2019-02-05 | -17 | -93 | 20 | 25\n  </expanded>\n</notation>"
             }
           ]
         }

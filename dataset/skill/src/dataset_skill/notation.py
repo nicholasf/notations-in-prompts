@@ -31,31 +31,31 @@ When `ds:sql` itself follows a backtick (`` `ds:sql` ``, a mention in inline cod
 backtick closes that code and is not a parameter. `ds:sql` without a span, or `ds:sql:x`,
 resolves to an error that says how to write it. `sql` is reserved: it never names a table.
 
-Each notation's expanded form is added after the prompt in a <skill-notation> block:
+Each notation's expanded form is added after the prompt in a <notation> block, the notation as
+written in its ref attribute:
 
-    <skill-notation skill="dataset" key="ds">
-      <notation>ds:sales</notation>
+    <notation source="dataset" key="ds" ref="ds:sales">
       <expanded>
         Table sales: 7 rows.
         ...
       </expanded>
-    </skill-notation>
+    </notation>
 
 An unresolvable notation gets <error> in place of <expanded>. An optional <instruction>
 element, saying how the block relates to the notation, comes before <expanded> or <error>, in one
 of two wordings (INSTRUCTIONS): `link` states the link; `role` also says the data is already
 looked up and that the model's role is to evaluate it.
 
-The key is declared once per session by a <skill-notation-key> declaration, one <form> per form
+The key is declared once per session by a <notation-key> declaration, one <form> per form
 of the notation, each with its <pattern> and optionally its <description>:
 
-    <skill-notation-key skill="dataset" key="ds">
+    <notation-key source="dataset" key="ds">
       <form>
         <pattern>ds:{table}</pattern>
         <description>row count, columns, foreign keys</description>
       </form>
       ...
-    </skill-notation-key>
+    </notation-key>
 
 The forms come from the SKILL.md front matter: under `metadata`, every entry whose key starts
 with the notation key and a colon is a form, its value the description (a string, as the Agent
@@ -154,10 +154,11 @@ def read_forms(skill_md: Path = SKILL_MD, key: str | None = None) -> list[tuple[
 
 
 def build_declaration(skill: str, key: str, forms: list[tuple[str, str]], descriptions: bool = True) -> str:
-    """The <skill-notation-key> declaration of the key and its forms; '' when there are no forms."""
+    """The <notation-key> declaration of the key and its forms; '' when there are no forms. skill
+    names the source of the notation (the source attribute)."""
     if not forms:
         return ''
-    lines = [f'<skill-notation-key skill={quoteattr(skill)} key={quoteattr(key)}>']
+    lines = [f'<notation-key source={quoteattr(skill)} key={quoteattr(key)}>']
     for pattern, description in forms:
         lines += ['  <form>', f'    <pattern>{escape(pattern)}</pattern>']
         if descriptions and description:
@@ -167,7 +168,7 @@ def build_declaration(skill: str, key: str, forms: list[tuple[str, str]], descri
             else:
                 lines += ['    <description>', *(f'      {t}' if t else '' for t in text), '    </description>']
         lines.append('  </form>')
-    lines.append('</skill-notation-key>')
+    lines.append('</notation-key>')
     return '\n'.join(lines)
 
 
@@ -240,17 +241,16 @@ def instruction_text(notation: str, tag: str, wording: str = 'link') -> str:
 
 def build_expanded_form(notation: str, tag: str, text: str, skill: str, instruction: str = 'off',
                         key: str = DEFAULT_KEY) -> str:
-    """tag is 'expanded' or 'error'; skill names the skill that produced the block, key its notation key;
-    instruction is 'off', 'link' or 'role'."""
+    """tag is 'expanded' or 'error'; skill names the source of the block (its source attribute), key its
+    notation key; instruction is 'off', 'link' or 'role'. The notation goes in the ref attribute."""
     if instruction not in INSTRUCTIONS:
         raise ValueError(f'instruction must be one of {", ".join(INSTRUCTIONS)}, not {instruction!r}')
-    lines = [f'<skill-notation skill={quoteattr(skill)} key={quoteattr(key)}>',
-             f'  <notation>{escape(notation)}</notation>']
+    lines = [f'<notation source={quoteattr(skill)} key={quoteattr(key)} ref={quoteattr(notation)}>']
     if instruction != 'off':
         lines.append(f'  <instruction>{escape(instruction_text(notation, tag, instruction))}</instruction>')
     lines.append(f'  <{tag}>')
     lines += [f'    {line}' for line in escape(text).splitlines()]
-    lines += [f'  </{tag}>', '</skill-notation>']
+    lines += [f'  </{tag}>', '</notation>']
     return '\n'.join(lines)
 
 

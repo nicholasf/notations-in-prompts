@@ -6,10 +6,9 @@ A notation is a short reference typed into a prompt, such as `ds:observations`. 
 hook finds it, resolves it, and adds its expanded form to the context after the prompt:
 
 ```xml
-<skill-notation skill="dataset" key="ds">
-  <notation>ds:observations</notation>
+<notation source="dataset" key="ds" ref="ds:observations">
   <expanded>Table observations: ... rows. Columns: ...</expanded>
-</skill-notation>
+</notation>
 ```
 
 The hook is deterministic and can be tested as usual. Whether a model relates the expanded
@@ -51,6 +50,11 @@ See `eval/README.md` for the workflow.
 
 ## Status
 
+The blocks were renamed on 18 November 2026, from `<skill-notation skill=… key=…>` with a
+`<notation>` child to `<notation source=… key=… ref=…>`, and the declaration from
+`<skill-notation-key>` to `<notation-key>`: the notation is used across patterns now, not only
+by the skill. Results before that date were recorded with the old names.
+
 Everything is built: the skill, the fixture, 18 cases, and every case recorded through real pi,
 Claude Code and Hermes Agent (54 contexts). Hermes is deferred for now; the current runs use pi
 and Claude Code.
@@ -59,11 +63,11 @@ One approach is tested, the one with the best chance of success, so that it can 
 rather than compared with variations of itself. It has three pieces, and nothing else about the
 skill is in the context:
 
-1. once at session start, a `<skill-notation-key>` declaration of the notation key and its forms,
+1. once at session start, a `<notation-key>` declaration of the notation key and its forms,
    each with a description, generated from the `SKILL.md` front matter;
 2. the notation, in the user's message (a backslash before it, `\ds:observations:first`, makes it
    a mention: the hook adds nothing for it);
-3. its `<skill-notation skill="dataset" key="ds">` block from the prompt hook: the expanded form
+3. its `<notation source="dataset" key="ds" ref="…">` block from the prompt hook: the expanded form
    (or an error), with an instruction line that states the link and the evaluator role: "This
    is the data ds:… in the user's message refers to, already looked up. Your role is to evaluate
    it: answer from it. There is nothing more to fetch."
@@ -93,7 +97,7 @@ the tool pattern in pi, the MCP pattern in pi and Claude Code, the same 18 cases
 Claude Code, against the skill's 100% and 99%.
 
 - Every non-error group passed 100% in every pattern: with a tool, the model finds the notation,
-  calls it, and answers from the result as reliably as it does from a `<skill-notation>` block.
+  calls it, and answers from the result as reliably as it does from a `<notation>` block.
   None of the tool or MCP samples called any other tool.
 - The difference is entirely in the error group: the skill 100% (pi) and 92% (Claude Code), the
   tool 3%, MCP 7% (pi) and 0% (Claude Code). Given a tool, the model does not stop at the error:
@@ -134,7 +138,7 @@ handling. Pass rates: 32% (115/360) in pi, 20% (72/360) in Claude Code.
 - Cost: 3.4 replies per sample in pi and 4.2 in Claude Code, mostly the failed tool calls. That
   makes 14,058 and 91,544 prompt tokens per correct answer, against the skill's 1,291 and 4,429.
   The first reply costs about the same as the skill's: the passages are no larger than a
-  `<skill-notation>` block.
+  `<notation>` block.
 - The follow-through tables in `SUMMARY.md` pool the skill and RAG samples per context. Nearly
   every detour counted there is RAG's: the skill makes 10 attempts in total.
 

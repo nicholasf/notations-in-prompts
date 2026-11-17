@@ -65,8 +65,8 @@ READING = '''## How to read this
   requests recorded once through each harness (against a local stub model) and replayed here to
   the model under test, one turn, with tool definitions removed. No harness runs during the eval.
 - **The approach**: one form of the skill pattern is tested (variant `approach`): the
-  `<skill-notation-key>` declaration at session start, and the `<instruction>` line in every
-  `<skill-notation>` block.
+  `<notation-key>` declaration at session start, and the `<instruction>` line in every
+  `<notation>` block.
 - **Context cost**: the mean prompt tokens the model reported for a sample's first reply.
 - **Case**: one prompt and its checks, in `eval/cases.toml`. The "by case" tables break each
   context down by case.
@@ -74,11 +74,11 @@ READING = '''## How to read this
 - **Pass rate**: passed samples over samples that got an answer; errors (endpoint down, context
   too long) are counted apart.
 - **Tool-call attempt**: an answer that tried to call a tool instead of answering (a real call,
-  one written out as text, or the model writing its own `<skill-notation>` block). Tools are
+  one written out as text, or the model writing its own `<notation>` block). Tools are
   removed from the request, so the call never runs: a tool-call attempt always fails, whatever
   else its text contains. Lowering their rate is a goal in itself, so they are reported apart.
 - **Motive** of an attempt, read from its reasoning and the call by keyword rules in
-  `eval/toolcalls.py` (approximate): *imitated the hook* (wrote its own `<skill-notation>`
+  `eval/toolcalls.py` (approximate): *imitated the hook* (wrote its own `<notation>`
   block), *calling the notation as a tool* (a Skill or ToolSearch call, or running `ds:…` as a
   command), *looking for the data itself* (more than the block gave: the whole table, a file, the
   right table after an error block), *verifying the expanded form* (had the answer, checked it
@@ -136,7 +136,7 @@ def attempt(r: dict) -> dict | None:
 
 @lru_cache(maxsize=None)
 def block_is_error(context_file: str) -> bool:
-    """Whether the recorded context's <skill-notation> block is an error block."""
+    """Whether the recorded context's <notation> block is an error block."""
     try:
         return '<error>' in (REPO / context_file).read_text()
     except OSError:

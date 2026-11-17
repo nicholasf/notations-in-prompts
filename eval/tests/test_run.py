@@ -75,7 +75,7 @@ def test_neutral_context(contexts):
     messages, tools = run.to_chat(context, keep_tools=True)
     assert [m['role'] for m in messages] == ['system', 'user']
     content = messages[1]['content']
-    assert content.index('<skill-notation-key') < content.index('<skill-notation skill="dataset" key="ds">')
+    assert content.index('<notation-key') < content.index('<notation source="dataset" key="ds" ')
     assert tools == []
 
 

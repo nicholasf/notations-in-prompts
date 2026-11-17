@@ -78,33 +78,32 @@ def test_case_of_the_payload_is_kept_as_typed():
 
 def test_expanded_form_format():
     assert build_expanded_form('ds:sales', 'expanded', 'line one\nline <two>', 'dataset') == (
-        '<skill-notation skill="dataset" key="ds">\n'
-        '  <notation>ds:sales</notation>\n'
+        '<notation source="dataset" key="ds" ref="ds:sales">\n'
         '  <expanded>\n'
         '    line one\n'
         '    line &lt;two&gt;\n'
         '  </expanded>\n'
-        '</skill-notation>')
+        '</notation>')
 
 
 def test_instruction_element_comes_before_the_content():
     form = build_expanded_form('ds:sales', 'expanded', 'text', 'dataset', instruction='link')
-    assert form.splitlines()[2] == (
+    assert form.splitlines()[1] == (
         "  <instruction>This is what ds:sales in the user's message refers to. "
         "Answer from it.</instruction>")
     error = build_expanded_form('ds:sale', 'error', 'text', 'dataset', instruction='link')
-    assert error.splitlines()[2] == (
+    assert error.splitlines()[1] == (
         "  <instruction>ds:sale in the user's message could not be resolved. "
         "Say so; do not guess what it refers to.</instruction>")
-    assert error.splitlines()[3] == '  <error>'
+    assert error.splitlines()[2] == '  <error>'
 
 
 def test_expand_prompt(backend):
     out = expand_prompt('Compare `ds:sales` with ds:shop.', backend)
-    forms = out.split('\n<skill-notation')
+    forms = out.split('\n<notation ')
     assert len(forms) == 2
-    assert '<notation>ds:sales</notation>' in forms[0] and '<expanded>' in forms[0]
-    assert '<notation>ds:shop</notation>' in forms[1] and '<error>' in forms[1]
+    assert 'ref="ds:sales"' in forms[0] and '<expanded>' in forms[0]
+    assert 'ref="ds:shop"' in forms[1] and '<error>' in forms[1]
     assert 'Did you mean: shops?' in forms[1]
     assert 'instruction' not in out
 
@@ -170,7 +169,7 @@ def test_role_wording_says_the_data_is_looked_up_and_nothing_is_left_to_fetch():
 
 def test_block_carries_the_key_it_was_found_with(backend):
     out = expand_prompt('x:sales', backend, key='x')
-    assert out.startswith('<skill-notation skill="dataset" key="x">')
+    assert out.startswith('<notation source="dataset" key="x" ref="x:sales">')
 
 
 # ── Declaration ──────────────────────────────────────────────────────────────
@@ -183,7 +182,7 @@ def test_forms_come_from_skill_md_front_matter():
 
 def test_declaration_is_well_formed_and_parses_back():
     root = ET.fromstring(declaration())
-    assert root.tag == 'skill-notation-key' and root.attrib == {'skill': 'dataset', 'key': 'ds'}
+    assert root.tag == 'notation-key' and root.attrib == {'source': 'dataset', 'key': 'ds'}
     assert [f.findtext('pattern') for f in root.findall('form')] == [p for p, _ in read_forms()]
     assert [f.findtext('description') for f in root.findall('form')] == [d for _, d in read_forms()]
     assert ET.fromstring(declaration(descriptions=False)).find('form/description') is None
@@ -213,7 +212,7 @@ body
                      ('th:{name}:notes', 'first line\n  indented line\n\nafter a blank line')]
     text = declaration(skill_md=skill_md)
     root = ET.fromstring(text)
-    assert root.attrib == {'skill': 'things', 'key': 'th'}
+    assert root.attrib == {'source': 'things', 'key': 'th'}
     described = [f.findtext('description') for f in root.findall('form')]
     assert described[0] == 'one line, with <angle> & ampersand' and described[1] is None
     assert [line.strip() for line in described[2].strip().splitlines()] == [
@@ -242,7 +241,7 @@ def test_an_escaped_notation_is_not_found(prompt):
 def test_an_escaped_notation_sits_beside_a_real_one(backend):
     assert notations(r'Compare \ds:sales with ds:shops') == ['ds:shops']
     out = expand_prompt(r'What is \ds:sales:first for? Also ds:shops.', backend)
-    assert out.count('<skill-notation ') == 1 and '<notation>ds:shops</notation>' in out
+    assert out.count('<notation ') == 1 and 'ref="ds:shops"' in out
 
 
 def test_brace_placeholders_are_never_a_notation():

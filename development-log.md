@@ -130,3 +130,11 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-17 — sqlite RAG pattern
 
 - sqlite/rag: chunks (one per table, one per row), nomic-embed-text embeddings through Ollama with task prefixes, a JSON index (rounded, one chunk per line, model digest checked on query), cosine top 5, a <retrieved-context> block; pi extension and Claude Code UserPromptSubmit hook; standard library only, no code shared. nomic-embed-text pulled on the local Ollama machine; indexes of both fixture databases committed under data/. Checked by hand on six case prompts and in pi and Claude Code against the stub.
+
+## 2026-11-17 — Eval support and single-turn run of the RAG pattern
+
+- RAG pattern in the eval: recorded through pi and Claude Code (36 contexts, retrieval at record time), replayed like the skill; summary adds prompt tokens per correct answer and a repaired failure kind for tool/MCP. Single-turn run N=20: pi 32% (115/360), Claude Code 20% (72/360); 82-85% of first replies are bash calls looking for the data.
+
+## 2026-11-17 — RAG pattern
+
+- RAG built as the contrast pattern (sqlite/rag) and run single-turn: pi 32%, Claude Code 20%, against the skill's 100%/99%.

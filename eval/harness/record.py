@@ -58,6 +58,8 @@ BLOCK_MARKER = '<skill-notation skill="dataset" key="ds">'
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
 STRIPPED_ENV = ('ANTHROPIC_', 'CLAUDE_', 'OPENAI_', 'PI_', 'HERMES_', 'DATASET_SKILL_', 'SQLITE_', 'GIT_', 'ENABLE_TOOL_SEARCH')
 RESOLVER_TOOL = 'sqlite_resolve'
+RAG_MARKER = '<retrieved-context>'
+RAG_EMBED_VARIABLE = 'EVAL_RAG_OLLAMA'   # the Ollama server that embeds each message, for the RAG pattern
 MCP_SERVER = 'sqlite'
 MCP_PYTHON = REPO / 'sqlite' / 'mcp' / '.venv' / 'bin' / 'python'
 
@@ -71,7 +73,10 @@ def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dic
     (root / 'skills' / 'dataset-skill').symlink_to(REPO / 'dataset-skill')
     (root / 'skills' / 'sqlite-tool').symlink_to(REPO / 'sqlite' / 'tool')
     (root / 'skills' / 'sqlite-mcp').symlink_to(REPO / 'sqlite' / 'mcp')
+    (root / 'skills' / 'sqlite-rag').symlink_to(REPO / 'sqlite' / 'rag')
     shutil.copy(db, root / 'data' / db.name)
+    if rag_index(db).is_file():
+        shutil.copy(rag_index(db), root / 'data' / rag_index(db).name)
 
     env = {k: v for k, v in os.environ.items() if not k.startswith(STRIPPED_ENV)}
     env.update({
@@ -82,8 +87,28 @@ def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dic
         'DATASET_SKILL_INSTRUCTION': instruction,
         'SQLITE_TOOL_HOME': str(root / 'skills' / 'sqlite-tool'),
         'SQLITE_TOOL_DB': str(root / 'data' / db.name),
+        'SQLITE_RAG_HOME': str(root / 'skills' / 'sqlite-rag'),
+        'SQLITE_RAG_INDEX': str(root / 'data' / rag_index(db).name),
     })
     return env
+
+
+def rag_index(db: Path) -> Path:
+    """The RAG pattern's index of a database: built beside it (data/README.md)."""
+    return db.with_name(db.stem + '.rag-index.json')
+
+
+def rag_env(env: dict[str, str]) -> dict[str, str]:
+    """The RAG pattern needs its index and an embedding server for each message."""
+    if not Path(env['SQLITE_RAG_INDEX']).is_file():
+        raise RecordError(f"no RAG index {Path(env['SQLITE_RAG_INDEX']).name}: build it (sqlite/rag/README.md)")
+    if not os.environ.get(RAG_EMBED_VARIABLE):
+        raise RecordError(f'{RAG_EMBED_VARIABLE} is not set: the Ollama server with nomic-embed-text')
+    return {**env, 'SQLITE_RAG_OLLAMA': os.environ[RAG_EMBED_VARIABLE]}
+
+
+def rag_hook_command(env: dict[str, str], fmt: str) -> str:
+    return f'PYTHONPATH="{Path(env["SQLITE_RAG_HOME"]) / "src"}" python3 -m sqlite_rag hook --format {fmt}'
 
 
 def mcp_server(root: Path, env: dict[str, str]) -> dict:
@@ -110,7 +135,7 @@ DISABLE_TOOLS = {'claude-code': ['--tools='], 'pi': ['--no-tools'], 'hermes': ['
 
 def setup_claude(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
     """The skill: its two hooks in settings.json. MCP: the server in --mcp-config, and no hooks.
-    Claude Code takes custom tools only through MCP, so it has no tool pattern."""
+    RAG: its prompt hook. Claude Code takes custom tools only through MCP, so it has no tool pattern."""
     if pattern == 'tool':
         raise RecordError('Claude Code has no tool pattern: it takes custom tools only through MCP')
     config = root / 'claude-config'
@@ -118,6 +143,10 @@ def setup_claude(root: Path, url: str, env: dict[str, str], pattern: str = 'skil
     settings = {'hooks': {
         name: [{'hooks': [{'type': 'command', 'command': hook_command(env, event)}]}]
         for name, event in (('SessionStart', 'session-start'), ('UserPromptSubmit', 'prompt'))}} if pattern == 'skill' else {}
+    if pattern == 'rag':
+        env = rag_env(env)
+        settings = {'hooks': {'UserPromptSubmit': [{'hooks': [
+            {'type': 'command', 'command': rag_hook_command(env, 'claude'), 'timeout': 60}]}]}}
     flags = []
     if pattern == 'mcp':
         (root / 'mcp.json').write_text(json.dumps({'mcpServers': {MCP_SERVER: mcp_server(root, env)}}, indent=2))
@@ -138,7 +167,7 @@ def setup_claude(root: Path, url: str, env: dict[str, str], pattern: str = 'skil
 
 def setup_pi(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
     """The skill: its extension. The tool: the tool's extension. MCP: the server in mcp.json, with
-    direct exposure (pi's default would not declare its tools to the model)."""
+    direct exposure (pi's default would not declare its tools to the model). RAG: its extension."""
     agent = root / 'pi-agent'
     (agent / 'extensions').mkdir(parents=True)
     if pattern == 'skill':
@@ -150,6 +179,10 @@ def setup_pi(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
     elif pattern == 'mcp':
         (agent / 'mcp.json').write_text(json.dumps(
             {'mcpServers': {MCP_SERVER: {**mcp_server(root, env), 'exposure': 'direct'}}}, indent=2))
+    elif pattern == 'rag':
+        env = rag_env(env)
+        (agent / 'extensions' / 'sqlite-rag.ts').symlink_to(
+            Path(env['SQLITE_RAG_HOME']) / 'harnesses' / 'pi' / 'sqlite-rag.ts')
     (agent / 'models.json').write_text(json.dumps({'providers': {'stub': {
         'baseUrl': url + '/v1',
         'api': 'openai-completions',
@@ -228,8 +261,16 @@ def resolver_tool(pattern: str) -> str:
 
 
 def check_pattern(body: dict, pattern: str) -> list[str]:
-    """The tool and MCP patterns add nothing to the context, and their tool is declared."""
+    """The tool and MCP patterns add nothing to the context, and their tool is declared. RAG adds
+    its retrieved block, after the user's message, and nothing of the skill's."""
     problems = check(body, declaration=False, expect_blocks=False)
+    if pattern == 'rag':
+        retrieved_at = locate(body, RAG_MARKER)
+        if not retrieved_at:
+            problems.append('retrieved block missing')
+        elif 'system' in retrieved_at:
+            problems.append('retrieved block landed in the system prompt')
+        return problems
     if resolver_tool(pattern) not in tool_names(body):
         problems.append(f'{resolver_tool(pattern)} is not among the declared tools {tool_names(body)}')
     return problems
@@ -283,6 +324,12 @@ class RecordError(Exception):
     pass
 
 
+def rag_provenance(db: Path) -> dict:
+    index = json.loads(rag_index(db).read_text())
+    return {'index': rag_index(db).name, 'model': index['model'], 'digest': index['digest'],
+            'chunks': len(index['chunks']), 'top_k': 5}
+
+
 def record(harness: str, prompt: str, db: Path, declaration: str, instruction: str, keep: bool = False,
            pattern: str = 'skill') -> dict:
     binary, setup = HARNESSES[harness]
@@ -316,6 +363,8 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
                               f'exit {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-300:]}')
         problems = (check(request['body'], declaration != 'off', expect_blocks) if pattern == 'skill'
                     else check_pattern(request['body'], pattern))
+        if env.get('SQLITE_RAG_OLLAMA') and env['SQLITE_RAG_OLLAMA'] in json.dumps(request):
+            problems.append('the embedding server address is in the request')
         if problems:
             raise RecordError('; '.join(problems))
 
@@ -333,7 +382,8 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
                 'recorded_on': dt.date.today().isoformat(),
                 'prompt': prompt,
                 'pattern': pattern,
-                **({'resolver_tool': resolver_tool(pattern)} if pattern != 'skill' else {}),
+                **({'resolver_tool': resolver_tool(pattern)} if pattern in ('tool', 'mcp') else {}),
+                **({'retrieval': rag_provenance(db)} if pattern == 'rag' else {}),
                 'declaration': declaration,
                 'instruction': instruction,
                 'database': db.name,

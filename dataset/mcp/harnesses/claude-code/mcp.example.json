@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sqlite": {
+      "command": "/path/to/dataset/mcp/.venv/bin/python",
+      "args": ["-m", "sqlite_mcp"],
+      "env": {
+        "PYTHONPATH": "/path/to/dataset/mcp/src",
+        "SQLITE_MCP_DB": "/path/to/your.sqlite"
+      }
+    }
+  }
+}

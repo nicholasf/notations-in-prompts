@@ -3,7 +3,7 @@
 Everything up to the context window is deterministic and tested elsewhere. This directory
 measures what is not: how often a model relates a `<skill-notation>` block to the notation in
 the prompt, per model, context and case; and, beside it, how the same cases fare when the
-notation is resolved by a tool or an MCP server instead (the patterns, `sqlite/README.md`).
+notation is resolved by a tool or an MCP server instead (the patterns, `dataset/README.md`).
 
 ## The pieces
 
@@ -39,7 +39,7 @@ notation is resolved by a tool or an MCP server instead (the patterns, `sqlite/R
   exactly, calls where none was wanted).
 - **RAG** (`rag`, pi and Claude Code): the contrast, with no notation. On every message the whole
   message is embedded and the 5 most similar chunks of the database are added before the model
-  runs (`sqlite/rag/README.md`). The retrieval happens once, when the context is recorded, so the
+  runs (`dataset/rag/README.md`). The retrieval happens once, when the context is recorded, so the
   replay is as for the skill and needs no embedding model.
 - **Notation**: `ds:observations` as typed. **Expanded form**: what it resolves to.
   **`<skill-notation>` block**: the notation and its expanded form (plus the `<instruction>`
@@ -82,7 +82,7 @@ python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants rag
 ```
 
 The tool and MCP patterns, single turn (18 cases × 3 contexts × 20 = 1,080 samples; the MCP
-pattern needs `sqlite/mcp/.venv` to record):
+pattern needs `dataset/mcp/.venv` to record):
 
 ```
 python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants tool,mcp -n 20

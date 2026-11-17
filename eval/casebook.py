@@ -15,7 +15,7 @@ CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
 INSTRUCTIONS = ('off', 'link', 'role')           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
 GROUPS = ('read', 'provenance', 'look-alike', 'error', 'scope', 'ignore', 'declaration')
-PATTERNS = ('skill', 'tool', 'mcp', 'rag')   # how data reaches the model: see sqlite/README.md
+PATTERNS = ('skill', 'tool', 'mcp', 'rag')   # how data reaches the model: see dataset/README.md
 HARNESSES = ('pi', 'claude-code', 'hermes')
 
 

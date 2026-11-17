@@ -190,10 +190,10 @@ def test_hermes_setup_points_at_the_stub_and_runs_both_hooks_on_pre_llm_call(tmp
 
 
 def test_hermes_hook_script_expands_a_notation(tmp_path):
-    hook = REPO / 'dataset-skill' / 'hooks' / 'hermes' / 'hook.sh'
+    hook = REPO / 'dataset' / 'skill' / 'harnesses' / 'hermes' / 'hook.sh'
     stdin = json.dumps({'hook_event_name': 'pre_llm_call',
                         'extra': {'user_message': 'How many rows in `ds:stations`?', 'is_first_turn': True}})
-    env = {'PATH': os.environ['PATH'], 'DATASET_SKILL_HOME': str(REPO / 'dataset-skill'),
+    env = {'PATH': os.environ['PATH'], 'DATASET_SKILL_HOME': str(REPO / 'dataset' / 'skill'),
            'DATASET_SKILL_DB': str(REPO / 'data' / 'ghcn.sqlite')}
     out = subprocess.run([str(hook), 'prompt'], input=stdin, capture_output=True, text=True, env=env, check=True)
     assert '<notation>ds:stations</notation>' in json.loads(out.stdout)['context']

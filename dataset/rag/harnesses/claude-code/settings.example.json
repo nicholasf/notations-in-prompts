@@ -1,0 +1,19 @@
+{
+  "env": {
+    "SQLITE_RAG_INDEX": "/path/to/index.json",
+    "SQLITE_RAG_OLLAMA": "http://localhost:11434"
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=/path/to/dataset/rag/src python3 -m sqlite_rag hook --format claude",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

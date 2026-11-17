@@ -1,7 +1,7 @@
 # data: the GHCN-Daily fixture
 
 A small, fixed slice of NOAA's Global Historical Climatology Network - Daily: four US
-weather stations over February 2019. It is the dataset the eval points `dataset-skill` at.
+weather stations over February 2019. It is the dataset the eval points the skill (`dataset/skill/`) at.
 Nothing in here is skill code, and the skill knows nothing about this data.
 
 ## Files
@@ -13,7 +13,7 @@ Nothing in here is skill code, and the skill knows nothing about this data.
 | `SOURCES.toml` | Where the slice came from (GHCN-Daily version, date, URLs), hashes of the raw files, the licence and the citation. Written by `--fetch`. |
 | `ghcn.sqlite` | The fixture |
 | `ghcn-counterfactual.sqlite` | The same fixture with one value changed (see below) |
-| `ghcn.rag-index.json`, `ghcn-counterfactual.rag-index.json` | Each database as chunks with their embeddings, for the RAG pattern (`sqlite/rag/`): 118 chunks, `nomic-embed-text` (digest `0a109f422b47`). Rebuild with `python -m sqlite_rag index ghcn.sqlite ghcn.rag-index.json` after the databases change. |
+| `ghcn.rag-index.json`, `ghcn-counterfactual.rag-index.json` | Each database as chunks with their embeddings, for the RAG pattern (`dataset/rag/`): 118 chunks, `nomic-embed-text` (digest `0a109f422b47`). Rebuild with `python -m sqlite_rag index ghcn.sqlite ghcn.rag-index.json` after the databases change. |
 
 ## Building
 

@@ -27,7 +27,7 @@ answered from the expanded form.
 
 The tool and MCP patterns (variants `tool` and `mcp`) are replayed with their one tool kept,
 whatever --tools says: calling it is how those patterns resolve a notation. Each call is answered
-by that pattern's own code (sqlite/tool, sqlite/mcp) against the case's database, as the harness
+by that pattern's own code (dataset/tool, dataset/mcp) against the case's database, as the harness
 would answer it, and the model carries on, for at most MAX_STEPS replies. Every call is recorded
 (the notation passed, whether it resolved), with the notations the prompt holds, so summarise.py
 can say whether the model called once per notation. A call to any other tool, or one written out
@@ -59,7 +59,7 @@ sys.path.insert(0, str(EVAL))
 
 import casebook  # noqa: E402
 from provenance import body_sha256  # noqa: E402
-for _src in ('dataset-skill/src', 'sqlite/tool/src', 'sqlite/mcp/src'):
+for _src in ('dataset/skill/src', 'dataset/tool/src', 'dataset/mcp/src'):
     sys.path.insert(0, str(REPO / _src))
 from dataset_skill.notation import find_notations  # noqa: E402
 from sqlite_mcp.resolve import resolve as mcp_resolve  # noqa: E402  (the pattern's code, not its server)

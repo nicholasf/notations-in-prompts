@@ -18,7 +18,7 @@ recorded contexts are replayed against pinned models and the scores are kept.
 
 ## The example skill
 
-`dataset-skill/` resolves notations against any SQLite file:
+`dataset/skill/` resolves notations against any SQLite file:
 
 | Notation | Expands to |
 |---|---|
@@ -34,9 +34,10 @@ nothing about the dataset it is pointed at.
 ## Layout
 
 ```
-dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes
-sqlite/               the same notation as other patterns, each self-contained: tool/ (a tool the model calls),
-                      mcp/ (an MCP server whose tool the model calls), rag/ (retrieval by similarity, the contrast)
+dataset/              generic ways of giving a model a dataset (here SQLite), each self-contained:
+                      skill/ (SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes),
+                      tool/ (a tool the model calls), mcp/ (an MCP server whose tool the model calls),
+                      rag/ (retrieval by similarity, the contrast)
 data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
 eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
@@ -88,7 +89,7 @@ changed the declaration, so every context was re-recorded and the run repeated.
 
 **The skill beside the tool and MCP patterns** (`qwen3.8-27b`, 17 November 2026, 1,080 samples:
 the tool pattern in pi, the MCP pattern in pi and Claude Code, the same 18 cases and checks; see
-`sqlite/README.md`). Pass rates: tool 84% (302/360), MCP 84% (304/360) in pi and 83% (300/360) in
+`dataset/README.md`). Pass rates: tool 84% (302/360), MCP 84% (304/360) in pi and 83% (300/360) in
 Claude Code, against the skill's 100% and 99%.
 
 - Every non-error group passed 100% in every pattern: with a tool, the model finds the notation,
@@ -114,7 +115,7 @@ Claude Code, against the skill's 100% and 99%.
   at the 5-reply limit. None gave an invented answer.
 
 **RAG as the contrast** (`qwen3.8-27b`, 17 November 2026, 720 samples, pi and Claude Code; see
-`sqlite/rag/README.md`). The same 18 prompts, notations and all, with the 5 chunks of the database
+`dataset/rag/README.md`). The same 18 prompts, notations and all, with the 5 chunks of the database
 most similar to the message (nomic-embed-text) added before the model runs, and no notation
 handling. Pass rates: 32% (115/360) in pi, 20% (72/360) in Claude Code.
 

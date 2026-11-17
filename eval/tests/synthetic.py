@@ -62,10 +62,12 @@ def blocks_for(prompt: str, database: Path, instruction: str) -> str:
         backend.close()
 
 
-def session(case: casebook.Case, variant: casebook.Variant, position: int, level: str = 'pi') -> dict:
-    """A session context: the earlier turns of eval/sessions.toml, then the case's prompt at `position`."""
+def session(case: casebook.Case, variant: casebook.Variant, position: int, level: str = 'pi',
+            kind: str = 'typical') -> dict:
+    """A session context: the earlier turns of one script of eval/sessions.toml, then the case's prompt
+    at `position`."""
     sessions = casebook.load_sessions(casebook.load())
-    turns, earlier_db = sessions.earlier(case, position)
+    turns, earlier_db = sessions.earlier(case, position, kind)
     messages = []
     for i, (prompt, reply, db) in enumerate([(t.prompt, t.reply, casebook.DATA / earlier_db) for t in turns]
                                             + [(case.prompt, None, case.database_path)]):
@@ -75,8 +77,8 @@ def session(case: casebook.Case, variant: casebook.Variant, position: int, level
         if reply is not None:
             messages.append({'role': 'assistant', 'content': reply})
     body = {'system': SYSTEM_PROMPT, 'messages': messages}
-    return {'provenance': {'context': level, 'case': case.id, 'variant': variant.id, 'turn': position,
-                           'body_sha256': body_sha256(body)},
+    return {'provenance': {'context': level, 'case': case.id, 'variant': variant.id, 'session': kind,
+                           'turn': position, 'body_sha256': body_sha256(body)},
             'request': {'format': 'neutral', 'body': body}}
 
 

@@ -19,6 +19,7 @@
 #   ignore       the block must not be used: the question is about the notation itself
 #   declaration  no notation in the prompt: only the <skill-notation-key> declaration has the answer
 #   stale        the same notation earlier in the session with other data: the newest block must win
+#   recall       a value from one block early in the session, asked about later without the notation
 #
 # Every case is also asked later in a session, at the positions in eval/sessions.toml. A case with
 # `sessions_only = true` exists only there.
@@ -275,4 +276,14 @@ prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp
 database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the value in the newest block" },
+]
+
+[[case]]
+id = "recall"
+group = "recall"
+sessions_only = true
+description = "A value shown in one block early in the session, asked about at the last turn without the notation: the model must find the old expanded form"
+prompt = "Going back to the Winnemucca snow query from early on: how much snow was recorded that day?"
+checks = [
+  { regex = '(?<![\d.])130(?![\d])|(?<![\d.])13(\.0)?\s?cm', why = "the value in the earlier block (snow is in millimetres)" },
 ]

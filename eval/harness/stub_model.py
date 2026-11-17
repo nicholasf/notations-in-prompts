@@ -33,14 +33,20 @@ MODEL = 'stub-model'
 
 def anthropic_content(reply) -> tuple[list[dict], str]:
     if isinstance(reply, dict):
-        return [{'type': 'tool_use', 'id': 'toolu_stub', 'name': reply['tool'], 'input': reply['input']}], 'tool_use'
+        return [{'type': 'tool_use', 'id': reply.get('id', 'toolu_stub'), 'name': reply['tool'], 'input': reply['input']}], 'tool_use'
     return [{'type': 'text', 'text': reply}], 'end_turn'
+
+
+def message_id(reply) -> str:
+    """msg_stub for a plain reply. A scripted tool call (in a session) gets its own id: Claude Code
+    merges responses that share a message id into one assistant message."""
+    return f"msg_stub_{reply['id']}" if isinstance(reply, dict) and 'id' in reply else 'msg_stub'
 
 
 def anthropic_message(model: str, reply=REPLY) -> dict:
     content, stop = anthropic_content(reply)
     return {
-        'id': 'msg_stub', 'type': 'message', 'role': 'assistant', 'model': model,
+        'id': message_id(reply), 'type': 'message', 'role': 'assistant', 'model': model,
         'content': content, 'stop_reason': stop, 'stop_sequence': None,
         'usage': {'input_tokens': 1, 'output_tokens': 2},
     }
@@ -69,7 +75,7 @@ def anthropic_events(model: str, reply=REPLY) -> list[tuple[str, dict]]:
 
 
 def openai_tool_call(reply: dict) -> dict:
-    return {'id': 'call_stub', 'type': 'function',
+    return {'id': reply.get('id', 'call_stub'), 'type': 'function',
             'function': {'name': reply['tool'], 'arguments': json.dumps(reply['input'])}}
 
 

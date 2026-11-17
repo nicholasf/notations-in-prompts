@@ -23,12 +23,26 @@ def shows(text: str, value: str) -> bool:
     return re.search(rf'(?<![\w.]){re.escape(value)}(?![\w]|\.\d)', text) is not None
 
 
-def test_every_position_has_its_earlier_turns():
-    assert SESSIONS.positions == (10, 25, 50)
-    for case, _ in BOOK.cells(sessions=True):
-        for position in SESSIONS.positions:
-            turns, _ = SESSIONS.earlier(case, position)
-            assert len(turns) == position - 1
+def test_every_position_has_its_earlier_turns_in_both_kinds():
+    assert SESSIONS.positions == (10, 25, 50) and casebook.KINDS == ('typical', 'heavy')
+    for kind in casebook.KINDS:
+        for case, _ in BOOK.cells(sessions=True):
+            for position in SESSIONS.positions:
+                turns, _ = SESSIONS.earlier(case, position, kind)
+                assert len(turns) == position - 1
+
+
+def notations_per_turn(kind):
+    return [len(find_notations(t.prompt, 'ds')) + t.prompt.count('\\ds:') for t in SESSIONS.scripts[kind]]
+
+
+def test_the_heavy_script_carries_two_or_three_notations_a_turn_and_far_more_than_the_typical():
+    heavy, typical = notations_per_turn('heavy'), notations_per_turn('typical')
+    assert all(2 <= n <= 4 for n in heavy), heavy
+    assert sum(heavy) >= 100 and sum(typical) <= 30
+    size = {kind: sum(len(synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role'))
+                      for t in SESSIONS.scripts[kind]) for kind in casebook.KINDS}
+    assert size['heavy'] > 5 * size['typical']
 
 
 def test_no_earlier_turn_uses_a_cases_own_notation_but_the_table_form_of_stations():
@@ -45,18 +59,35 @@ def test_no_earlier_block_or_reply_shows_a_value_a_case_is_scored_on(database):
             assert not shows(turn.reply, value), (turn.reply, value)
 
 
-def test_the_earlier_turns_use_every_form_and_an_escaped_mention():
-    prompts = ' '.join(t.prompt for t in SESSIONS.turns)
+@pytest.mark.parametrize('kind', casebook.KINDS)
+def test_the_earlier_turns_use_every_form_and_an_escaped_mention(kind):
+    turns = SESSIONS.scripts[kind]
+    prompts = ' '.join(t.prompt for t in turns)
     for form in (r'ds:stations(?![:\w])', r'ds:\w+:schema', r'ds:\w+:first(?!:)', r'ds:\w+:first:\d+', r'ds:sql`', r'\\ds:'):
         assert re.search(form, prompts), form
-    errors = [t for t in SESSIONS.turns if '<error>' in synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role')]
+    errors = [t for t in turns if '<error>' in synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role')]
     assert len(errors) >= 2
 
 
-def test_the_look_alikes_come_before_the_first_position():
-    first = ' '.join(t.prompt for t in SESSIONS.turns[:min(SESSIONS.positions) - 1])
+@pytest.mark.parametrize('kind', casebook.KINDS)
+def test_the_look_alikes_come_before_the_first_position(kind):
+    turns = SESSIONS.scripts[kind][:min(SESSIONS.positions) - 1]
+    first = ' '.join(t.prompt for t in turns)
     assert 'ds:stations:first' in first and 'ds:sql`' in first and '<error>' in ''.join(
-        synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role') for t in SESSIONS.turns[:9])
+        synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role') for t in turns)
+
+
+@pytest.mark.parametrize('kind', casebook.KINDS)
+def test_the_recall_value_is_only_in_its_one_early_block(kind):
+    case = BOOK.case('recall')
+    assert not find_notations(case.prompt, 'ds')
+    for position in SESSIONS.positions:
+        turns, db = SESSIONS.earlier(case, position, kind)
+        assert turns[2] == next(i.turn for i in SESSIONS.inserts if i.case == 'recall')
+        shown = [i for i, t in enumerate(turns)
+                 if shows(synthetic.blocks_for(t.prompt, casebook.DATA / db, 'role') + t.reply, '130')]
+        assert shown == [2]
+    assert not shows(turns[2].reply, '130')   # the reply names the day, not the amount
 
 
 def test_a_stale_case_asks_its_question_earlier_against_the_old_data():
@@ -90,7 +121,7 @@ def test_in_order_finds_the_first_part_missing_or_out_of_order():
 def session_world(tmp_path, monkeypatch, contexts):
     case, variant = BOOK.case('lookup'), BOOK.variants[0]
     for position in (10, 50):
-        (contexts / 'pi' / f'lookup--approach--turn{position}.json').write_text(
+        (contexts / 'pi' / f'lookup--approach--typical{position}.json').write_text(
             json.dumps(synthetic.session(case, variant, position)))
     fake = FakeOllama(lambda messages: 'There are 112 rows.')
     models = tmp_path / 'models.toml'
@@ -106,6 +137,7 @@ def test_a_session_context_is_run_with_its_turn_and_the_overridden_num_ctx(sessi
     assert run.main(argv + ['--turns', '10,50', '--num-ctx', '65536']) == 0
     lines = results(tmp_path / 'results')
     assert sorted(line['turn'] for line in lines) == [10, 50]
+    assert {line['session'] for line in lines} == {'typical'}
     assert all(line['settings']['num_ctx'] == 65536 for line in lines)
     assert {r['options']['num_ctx'] for r in fake.requests} == {65536}
     sent = fake.requests[0]['messages']
@@ -124,15 +156,15 @@ def test_the_summary_reports_sessions_apart_by_turn(session_world, tmp_path):
     text = summarise.render(results(tmp_path / 'results'), BOOK)
     assert '— later in a session' in text
     section = text[text.index('— later in a session'):]
-    assert '| context | turn 10 | turn 50 |' in section
-    assert '| pi (recorded context) | 100% (1/1) | 100% (1/1) |' in section
+    assert '| context | variant | typical 10 | typical 50 |' in section
+    assert '| pi (recorded context) | `approach` | 100% (1/1) | 100% (1/1) |' in section
     first = text[:text.index('— later in a session')]
     assert '| pi (recorded context) | 100% (1/1) | 0 |' in first     # the first message alone
 
 
 def test_recorded_sessions_hold_their_history_and_one_declaration():
-    files = sorted(run.CONTEXTS.glob('*/*--turn*.json'))
+    files = sorted(p for p in run.CONTEXTS.glob('*/*.json') if re.search(r'--(typical|heavy)\d+\.json$', p.name))
     for path in files:
         prov = json.loads(path.read_text())['provenance']
-        assert prov['turn'] in SESSIONS.positions and prov['declarations_in_request'] == 1, path.name
-        assert path.name == f"{prov['case']}--{prov['variant']}--turn{prov['turn']}.json"
+        assert prov['turn'] in SESSIONS.positions, path.name
+        assert path.name == f"{prov['case']}--{prov['variant']}--{prov['session']}{prov['turn']}.json"

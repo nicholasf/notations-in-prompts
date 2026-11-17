@@ -237,40 +237,75 @@ def group(results: list[dict]) -> dict:
     return groups
 
 
-def turn_tables(rs: list[dict], book: casebook.Casebook, levels: list[str]) -> list[str]:
-    """Pass rates by turn position: by context, by case group, and by case."""
-    turns = sorted({turn(r) for r in rs})
-    heads_ = [f'turn {n}' for n in turns]
+def session_kind(r: dict) -> str:
+    return r.get('session', 'typical')
+
+
+BANDS = ((0, 8_000, 'under 8k'), (8_000, 16_000, '8k-16k'), (16_000, 32_000, '16k-32k'), (32_000, 10**9, '32k and over'))
+
+
+def turn_tables(rs: list[dict], book: casebook.Casebook, variants: list[str], levels: list[str]) -> list[str]:
+    """Sessions: pass rates by kind of session and turn position, for each context and variant; the
+    context size each position reaches; and pass rates by context size (prompt tokens of the first
+    reply), which reads context rot directly."""
+    columns = [(k, n) for k in casebook.KINDS for n in sorted({turn(r) for r in rs if session_kind(r) == k})]
+    heads_ = [f'{k} {n}' for k, n in columns]
+    rows = [(lvl, v) for lvl in levels for v in variants
+            if any(r['context']['level'] == lvl and r['variant'] == v for r in rs)]
+
+    def at(r, column) -> bool:
+        return (session_kind(r), turn(r)) == column
 
     def cell(pick) -> str:
         answered = [r for r in rs if not r.get('error') and pick(r)]
-        return rate(sum(bool(r['passed']) for r in answered), len(answered))
+        return rate(sum(bool(r['passed']) for r in answered), len(answered)) if answered else '–'
 
-    out = ['Pass rate by turn position: context ↓, turn →', '',
-           '| context | ' + ' | '.join(heads_) + ' |', '|---|' + '---|' * len(turns)]
-    for lvl in levels:
-        out.append(f'| {LABELS.get(lvl, lvl)} | ' + ' | '.join(
-            cell(lambda r, n=n: r['context']['level'] == lvl and turn(r) == n) for n in turns) + ' |')
-    group_of = {c.id: c.group for c in book.cases}
-    out += ['', 'Pass rate by case group and turn position: group, then context ↓, turn →', '',
-            '| group | context | ' + ' | '.join(heads_) + ' |', '|---|---|' + '---|' * len(turns)]
-    for g in casebook.GROUPS:
-        for lvl in levels:
-            if not any(group_of.get(r['case']) == g and r['context']['level'] == lvl for r in rs):
-                continue
-            out.append(f'| {g} | {LABELS.get(lvl, lvl)} | ' + ' | '.join(
-                cell(lambda r, n=n: group_of.get(r['case']) == g and r['context']['level'] == lvl and turn(r) == n)
-                for n in turns) + ' |')
+    def table(title, first_heads, keys, pick_row) -> list[str]:
+        lines = [title, '', '| ' + ' | '.join(first_heads + heads_) + ' |', '|' + '---|' * (len(first_heads) + len(columns))]
+        for key in keys:
+            lines.append('| ' + ' | '.join(key[1] + [cell(lambda r, c=c, k=key: pick_row(r, k[0]) and at(r, c))
+                                                      for c in columns]) + ' |')
+        return lines + ['']
+
+    label = {lvl: LABELS.get(lvl, lvl) for lvl in levels}
+    out = table('Pass rate by kind of session and turn position: context and variant ↓, kind and turn →',
+                ['context', 'variant'], [((lvl, v), [label[lvl], f'`{v}`']) for lvl, v in rows],
+                lambda r, k: (r['context']['level'], r['variant']) == k)
+
+    out += ['Context size: mean prompt tokens of the first reply at each position', '',
+            '| context | variant | ' + ' | '.join(heads_) + ' |', '|---|---|' + '---|' * len(columns)]
+    for lvl, v in rows:
+        sizes = []
+        for c in columns:
+            tokens = [first_prompt_tokens(r) for r in rs if (r['context']['level'], r['variant']) == (lvl, v)
+                      and at(r, c) and not r.get('error')]
+            tokens = [x for x in tokens if x]
+            sizes.append(f'{round(statistics.mean(tokens)):,}' if tokens else '–')
+        out.append(f'| {label[lvl]} | `{v}` | ' + ' | '.join(sizes) + ' |')
+
+    out += ['', 'Pass rate by context size (prompt tokens of the first reply, any kind and position): '
+            'context and variant ↓, size →', '',
+            '| context | variant | ' + ' | '.join(b[2] for b in BANDS) + ' |', '|---|---|' + '---|' * len(BANDS)]
+    for lvl, v in rows:
+        out.append(f'| {label[lvl]} | `{v}` | ' + ' | '.join(
+            cell(lambda r, lo=lo, hi=hi: (r['context']['level'], r['variant']) == (lvl, v)
+                 and lo <= (first_prompt_tokens(r) or 0) < hi) for lo, hi, _ in BANDS) + ' |')
     out.append('')
+
+    group_of = {c.id: c.group for c in book.cases}
+    keys = [((g, lvl, v), [g, label[lvl], f'`{v}`']) for g in casebook.GROUPS for lvl, v in rows
+            if any(group_of.get(r['case']) == g and (r['context']['level'], r['variant']) == (lvl, v) for r in rs)]
+    out += ['<details><summary>By case group</summary>', '']
+    out += table('Pass rate by case group: group, context and variant ↓, kind and turn →', ['group', 'context', 'variant'],
+                 keys, lambda r, k: (group_of.get(r['case']), r['context']['level'], r['variant']) == k)
+    out += ['</details>', '']
     for lvl in levels:
-        out += [f'<details><summary>{LABELS.get(lvl, lvl)}: by case and turn position</summary>', '',
-                '| case | ' + ' | '.join(heads_) + ' |', '|---|' + '---|' * len(turns)]
-        for case in [c.id for c in book.cases]:
-            if any(r['case'] == case and r['context']['level'] == lvl for r in rs):
-                out.append(f'| {case} | ' + ' | '.join(
-                    cell(lambda r, n=n: r['case'] == case and r['context']['level'] == lvl and turn(r) == n)
-                    for n in turns) + ' |')
-        out += ['', '</details>', '']
+        keys = [((c.id, v), [c.id, f'`{v}`']) for c in book.cases for v in variants
+                if any(r['case'] == c.id and r['variant'] == v and r['context']['level'] == lvl for r in rs)]
+        out += [f'<details><summary>{label[lvl]}: by case</summary>', '']
+        out += table('Pass rate by case: case and variant ↓, kind and turn →', ['case', 'variant'], keys,
+                     lambda r, k, lvl=lvl: r['context']['level'] == lvl and (r['case'], r['variant']) == k)
+        out += ['</details>', '']
     return out
 
 
@@ -595,14 +630,16 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
         out += [heading, '']
         if in_session:
             out += ['The case\'s prompt comes at a later turn of a session recorded through the harness '
-                    '(`eval/sessions.toml`): the earlier turns, their blocks and scripted replies are in the '
-                    'history, and the declaration was sent once, at session start.', '']
+                    '(`eval/sessions.toml`): the earlier turns, with each pattern\'s own blocks, tool calls and '
+                    'results, or retrieved passages, and their scripted replies, are in the history. The skill\'s '
+                    'declaration was sent once, at session start. A *typical* session has a notation every two '
+                    'or three turns; a *heavy* one two or three in every turn, mostly 10-20 row query results.', '']
         if earlier:
             out += ['These samples were run against contexts that have since changed (their hash no longer '
                     'matches the committed context), so they are kept apart from current results.', '']
         out += pass_table(rs, variants, levels)
         if in_session:
-            out += turn_tables(rs, book, levels)
+            out += turn_tables(rs, book, variants, levels)
         out += group_table(rs, book, variants, levels)
         out += failure_table(rs, levels)
         if follow_through:

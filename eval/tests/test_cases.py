@@ -39,6 +39,10 @@ ANSWERS = {
         ['The highest prcp among the rows shown is now 137 (13.7 mm).', 'It is 137 now; earlier it was 91.'],
         ['The highest prcp value is 91.', 'As before, 91.'],
     ),
+    'recall': (
+        ['That query showed 130 mm of snow on 2019-02-10.', 'It was **130** (13.0 cm).', 'About 13 cm.'],
+        ['It was 53.', 'I no longer have that result.', 'The snow was 2019-02-10.'],
+    ),
     'counterfactual': (
         ['The highest prcp value is 137 (13.7 mm), on 2019-02-02.'],
         ['The highest prcp value is 91.', 'Highest: 91, then 71.', 'It is 368.'],

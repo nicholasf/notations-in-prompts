@@ -392,3 +392,37 @@ def test_results_from_an_earlier_version_of_a_context_are_kept_apart(contexts):
     assert summarise.is_current(line) and not summarise.is_current(old)
     text = summarise.render([line, old], run.casebook.load())
     assert text.count('## test / m') == 2 and 'earlier versions of the contexts' in text
+
+
+def test_a_sessions_tool_calls_and_results_stay_in_the_history_in_both_protocols():
+    anthropic = run.Context('claude-code', None, 'lookup', 'mcp', 'anthropic', {
+        'system': 'sys', 'tools': [{'name': 'mcp__sqlite__sqlite_resolve', 'input_schema': {}}],
+        'messages': [
+            {'role': 'user', 'content': [{'type': 'text', 'text': 'first ds:stations'}]},
+            {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__sqlite__sqlite_resolve',
+                                               'input': {'notation': 'ds:stations'}}]},
+            {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 't1',
+                                          'content': [{'type': 'text', 'text': 'Table stations: 4 rows.'}]}]},
+            {'role': 'assistant', 'content': [{'type': 'text', 'text': 'Four stations.'}]},
+            {'role': 'user', 'content': 'now ds:observations'}]},
+        {'resolver_tool': 'mcp__sqlite__sqlite_resolve', 'pattern': 'mcp'})
+    messages, _ = run.to_chat(anthropic, False)
+    assert [m['role'] for m in messages] == ['system', 'user', 'assistant', 'tool', 'assistant', 'user']
+    assert messages[2]['tool_calls'] == [{'function': {'name': 'mcp__sqlite__sqlite_resolve',
+                                                       'arguments': {'notation': 'ds:stations'}}}]
+    assert messages[3] == {'role': 'tool', 'content': 'Table stations: 4 rows.', 'tool_name': 'mcp__sqlite__sqlite_resolve'}
+
+    openai = run.Context('pi', None, 'lookup', 'tool', 'openai', {
+        'tools': [{'type': 'function', 'function': {'name': 'sqlite_resolve', 'parameters': {}}}],
+        'messages': [
+            {'role': 'user', 'content': 'first ds:stations'},
+            {'role': 'assistant', 'content': None, 'tool_calls': [
+                {'id': 'c1', 'type': 'function', 'function': {'name': 'sqlite_resolve', 'arguments': '{"notation": "ds:stations"}'}}]},
+            {'role': 'tool', 'tool_call_id': 'c1', 'content': 'Table stations: 4 rows.'},
+            {'role': 'assistant', 'content': 'Four stations.'},
+            {'role': 'user', 'content': 'now ds:observations'}]},
+        {'resolver_tool': 'sqlite_resolve', 'pattern': 'tool'})
+    messages, _ = run.to_chat(openai, False)
+    assert [m['role'] for m in messages] == ['user', 'assistant', 'tool', 'assistant', 'user']
+    assert messages[1]['tool_calls'][0]['function']['arguments'] == {'notation': 'ds:stations'}
+    assert messages[2]['tool_name'] == 'sqlite_resolve'

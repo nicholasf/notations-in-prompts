@@ -36,7 +36,7 @@ nothing about the dataset it is pointed at.
 ```
 dataset-skill/        the skill: SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes
 sqlite/               the same notation as other patterns, each self-contained: tool/ (a tool the model calls),
-                      mcp/ (an MCP server whose tool the model calls)
+                      mcp/ (an MCP server whose tool the model calls), rag/ (retrieval by similarity, the contrast)
 data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
 eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
@@ -108,6 +108,34 @@ Claude Code, against the skill's 100% and 99%.
   are mostly the error repairs above, and extra calls of its own (a `ds:sql` query it wrote to
   check an answer). The 38 samples with no call where a notation was present are all the
   `mention` case, where none is needed.
+- Failures in the error group are now counted by kind (`SUMMARY.md`): of the tool and MCP
+  failures there, every one either *repaired* the notation (called its tool with its own fix and
+  answered from that: tool 40, MCP 38 in pi and 37 in Claude Code) or was still calling its tool
+  at the 5-reply limit. None gave an invented answer.
+
+**RAG as the contrast** (`qwen3.8-27b`, 17 November 2026, 720 samples, pi and Claude Code; see
+`sqlite/rag/README.md`). The same 18 prompts, notations and all, with the 5 chunks of the database
+most similar to the message (nomic-embed-text) added before the model runs, and no notation
+handling. Pass rates: 32% (115/360) in pi, 20% (72/360) in Claude Code.
+
+- The model mostly does not trust the passages: 82% (pi) and 85% (Claude Code) of first replies
+  are a tool call, almost all `bash`/`Bash` looking for the database or a `ds` command. On replay
+  the call fails, and many samples are still trying other tools at the 5-reply limit.
+- Only the two cases that need no data (`mention`, `escaped-mention`) and `join-key` (the foreign
+  key is in the table chunk, which retrieval finds) pass in both contexts. `lookup`, the schema
+  and `ds:sql` cases, and the provenance, look-alike and declaration groups score 0: a row count,
+  a column type or a query result is not in any chunk, or the chunk that has it is not among the
+  top 5.
+- Some passes are right for the wrong reason. `first-count` (75% in pi) passes when retrieval
+  happens to bring back row 8, which holds the lowest value. Half of the error-group passes are
+  the model saying it can't run anything, which the check's "can't" accepts; they do not show the
+  model saw the error.
+- Cost: 3.4 replies per sample in pi and 4.2 in Claude Code, mostly the failed tool calls. That
+  makes 14,058 and 91,544 prompt tokens per correct answer, against the skill's 1,291 and 4,429.
+  The first reply costs about the same as the skill's: the passages are no larger than a
+  `<skill-notation>` block.
+- The follow-through tables in `SUMMARY.md` pool the skill and RAG samples per context. Nearly
+  every detour counted there is RAG's: the skill makes 10 attempts in total.
 
 The previous single-turn run (15 November 2026, with `:sample`, 960 samples) is archived in
 `archive/2026-11-15-single-turn/`: 959 passed (pi 320/320, Claude Code 319/320, Hermes 320/320).

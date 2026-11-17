@@ -326,6 +326,20 @@ def test_failures_are_split_by_kind(contexts):
     assert summarise.failure_kind(detour) == 'cut-off'
 
 
+def test_a_repair_is_its_own_kind_of_failure():
+    base = {'error': None, 'passed': False, 'attempted_tool_call': False, 'answer': 'It has 112 rows.',
+            'context': {'file': 'x'}, 'follow_through': {'steps': [{}, {}, {}]}}
+    fixed = {**base, 'resolver': {'notations_in_prompt': ['ds:observation'], 'calls': [
+        {'notation': 'ds:observation', 'ok': False}, {'notation': 'ds:observations', 'ok': True}]}}
+    assert summarise.repaired(fixed) and summarise.failure_kind(fixed) == 'repaired'
+    reported = {**fixed, 'resolver': {**fixed['resolver'], 'calls': fixed['resolver']['calls'][:1]}}
+    assert not summarise.repaired(reported) and summarise.failure_kind(reported) == 'wrong'
+    extra = {**base, 'resolver': {'notations_in_prompt': ['ds:a'], 'calls': [
+        {'notation': 'ds:a', 'ok': True}, {'notation': 'ds:sql`SELECT 1`', 'ok': True}]}}
+    assert not summarise.repaired(extra)                 # an extra call is not a repair
+    assert not summarise.repaired(base)                  # the skill and RAG cannot repair
+
+
 def test_rescore_keeps_calls_to_the_patterns_tool_apart_from_attempts():
     import rescore
     cases = {c.id: c for c in run.casebook.load().cases}

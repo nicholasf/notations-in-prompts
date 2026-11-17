@@ -170,15 +170,16 @@ def test_invalid_variants_are_rejected(tmp_path, variant, message):
         casebook.load(path)
 
 
-def test_one_approach_per_pattern_the_skill_with_the_declaration_and_the_role_line():
+def test_one_approach_per_pattern_the_skill_with_the_declaration_and_the_role_line_and_rag():
     assert [(v.id, v.pattern, v.declaration, v.instruction, v.contexts) for v in BOOK.variants] == [
         ('approach', 'skill', 'described', 'role', ()),
         ('tool', 'tool', 'off', 'off', ('pi',)),
-        ('mcp', 'mcp', 'off', 'off', ('pi', 'claude-code'))]
+        ('mcp', 'mcp', 'off', 'off', ('pi', 'claude-code')),
+        ('rag', 'rag', 'off', 'off', ('pi', 'claude-code'))]
 
 
 @pytest.mark.parametrize('text, message', [
-    ('id = "v"\npattern = "rag"\n', 'pattern must be one of'),
+    ('id = "v"\npattern = "rerank"\n', 'pattern must be one of'),
     ('id = "v"\npattern = "tool"\ndeclaration = "described"\n', 'belong to the skill pattern'),
     ('id = "v"\npattern = "mcp"\ncontexts = ["goose"]\n', 'unknown contexts'),
 ])

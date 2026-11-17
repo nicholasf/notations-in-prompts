@@ -9,7 +9,7 @@ notation is resolved by a tool or an MCP server instead (the patterns, `sqlite/R
 
 | Path | What it does |
 |---|---|
-| `cases.toml` | the cases (prompts and checks against the fixture's planted values) and one variant per pattern: `approach` (the skill), `tool`, `mcp` |
+| `cases.toml` | the cases (prompts and checks against the fixture's planted values) and one variant per pattern: `approach` (the skill), `tool`, `mcp`, and `rag` as the contrast |
 | `contexts/pi/`, `contexts/claude-code/`, `contexts/hermes/` | real requests recorded through each harness by `harness/record.py` |
 | `run.py` | replays contexts against models from `models.toml`, N times each, and appends results |
 | `rescore.py` | re-scores stored answers after a check in `cases.toml` changes, without calling a model |
@@ -37,6 +37,10 @@ notation is resolved by a tool or an MCP server instead (the patterns, `sqlite/R
   answered by the pattern's own code against the case's database. Calls to it are not tool-call
   attempts; `SUMMARY.md` reports them apart (calls per sample, one call per notation passed
   exactly, calls where none was wanted).
+- **RAG** (`rag`, pi and Claude Code): the contrast, with no notation. On every message the whole
+  message is embedded and the 5 most similar chunks of the database are added before the model
+  runs (`sqlite/rag/README.md`). The retrieval happens once, when the context is recorded, so the
+  replay is as for the skill and needs no embedding model.
 - **Notation**: `ds:observations` as typed. **Expanded form**: what it resolves to.
   **`<skill-notation>` block**: the notation and its expanded form (plus the `<instruction>`
   line). **Error block**: a block for a notation that could not be resolved.
@@ -69,6 +73,14 @@ python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through
 `run.py` records the model's digest or exact ID, the decoding settings and the context's hash
 with every sample, and never the endpoint. Samples are seeded by their index, so a cell's
 samples are the same requests on every run; raising `-n` adds samples rather than repeating them.
+RAG, single turn (18 cases × 2 contexts × 20 = 720 samples). Recording it needs the Ollama
+server with `nomic-embed-text` in `EVAL_RAG_OLLAMA`; the run does not:
+
+```
+EVAL_RAG_OLLAMA=http://localhost:11434 python3 eval/harness/record.py --harness pi --all --only rag
+python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants rag -n 20 --follow-through
+```
+
 The tool and MCP patterns, single turn (18 cases × 3 contexts × 20 = 1,080 samples; the MCP
 pattern needs `sqlite/mcp/.venv` to record):
 

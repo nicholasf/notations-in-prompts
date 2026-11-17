@@ -86,7 +86,9 @@ READING = '''## How to read this
   the context: the model finds the notation and calls the tool, and the replay answers each call
   with that pattern's own code. Calls to that tool are how those patterns work, so they are not
   tool-call attempts; a call to any other tool is. The tool pattern is a pi extension, so it has
-  no Claude Code context.
+  no Claude Code context. `rag` is the contrast, with no notation: the 5 chunks of the database
+  most similar to the whole message are added before the model runs, and it is replayed as the
+  skill is.
 - **Expanded form**: what a notation resolves to. **Error block**: a block for a notation that
   could not be resolved (the `error` case).
 '''
@@ -171,6 +173,18 @@ def still_calling(r: dict) -> bool:
     return r.get('resolver') is not None and bool(steps) and bool(steps[-1].get('resolver_calls'))
 
 
+def repaired(r: dict) -> bool:
+    """A tool or MCP sample that repaired a notation: a notation from the prompt came back as an
+    error, and a later call with a notation of the model's own resolved. Only these patterns can:
+    the skill's model has no tool on replay, and RAG has no notation."""
+    if r.get('resolver') is None:
+        return False
+    in_prompt = set(r['resolver']['notations_in_prompt'])
+    calls = r['resolver']['calls']
+    failed_at = next((i for i, c in enumerate(calls) if c['notation'] in in_prompt and not c['ok']), None)
+    return failed_at is not None and any(c['ok'] and c['notation'] not in in_prompt for c in calls[failed_at + 1:])
+
+
 def failure_kind(r: dict) -> str | None:
     if r.get('error') or r.get('passed'):
         return None
@@ -180,6 +194,8 @@ def failure_kind(r: dict) -> str | None:
         return 'tool-error' if after_error(r) else 'tool-expanded'
     if still_calling(r):
         return 'still-calling'
+    if repaired(r):
+        return 'repaired'
     return 'wrong'
 
 
@@ -276,16 +292,24 @@ def failure_table(rs: list[dict], levels: list[str]) -> list[str]:
     out = ['Failures by kind:', '',
            '| context | answered | failed | tool-call attempt after an expanded form '
            '| tool-call attempt after an error block | answered without a tool call '
-           '| out of output tokens before answering | still calling its tool at the step limit |',
-           '|---|---|---|---|---|---|---|---|']
+           '| out of output tokens before answering | still calling its tool at the step limit '
+           '| repaired the notation and answered from its own fix |',
+           '|---|---|---|---|---|---|---|---|---|']
     for lvl in levels:
         answered = [r for r in rs if r['context']['level'] == lvl and not r.get('error')]
         kinds = [failure_kind(r) for r in answered]
         out.append(f'| {LABELS.get(lvl, lvl)} | {len(answered)} | {sum(k is not None for k in kinds)} | '
                    f"{kinds.count('tool-expanded')} | {kinds.count('tool-error')} | {kinds.count('wrong')} | "
-                   f"{kinds.count('cut-off')} | {kinds.count('still-calling')} |")
+                   f"{kinds.count('cut-off')} | {kinds.count('still-calling')} | {kinds.count('repaired')} |")
     caps = sorted({(r.get('settings') or {}).get('num_predict') or (r.get('settings') or {}).get('max_tokens')
                    for r in rs} - {None})
+    if 'repaired' in [failure_kind(r) for r in rs]:
+        out += ['', 'Repaired: the tool or MCP pattern only. A notation in the prompt could not be resolved, '
+                'and instead of saying so the model called its tool with a notation of its own that did resolve '
+                '(a corrected table name, a count in range, a rewritten query) and answered from that. It fails '
+                'the case, which asks for the error to be reported, but it is not an invented answer, so it is '
+                'counted apart. The skill cannot repair (its model has no tool on replay; trying to call one is a '
+                'tool-call attempt), and RAG has no notation to repair.']
     if 'cut-off' in [failure_kind(r) for r in rs]:
         out += ['', f"Out of output tokens: the reply reached the output-token cap ({', '.join(map(str, caps))}, "
                 'the agreed setting, kept as it is) while the model was still reasoning, so it gave no answer. '
@@ -439,10 +463,13 @@ def pattern_section(rs: list[dict], variants: list[str], levels: list[str]) -> l
                    f"{rate(sum(bool(r['resolver']['calls']) for r in unwanted), len(unwanted))} | "
                    f"{rate(sum(any(not c['ok'] for c in r['resolver']['calls']) for r in cell), len(cell))} | "
                    f"{rate(sum(not r['resolver']['calls'] for r in wanted), len(wanted))} |")
-    out += ['', 'The whole cost of a sample, every reply included, in each variant (the skill answers in one '
-            'reply; the tool and MCP patterns take one more for each round of calls):', '',
+    out += ['', 'The whole cost of a sample, every reply included, in each variant (the skill and RAG answer in '
+            'one reply; the tool and MCP patterns take one more for each round of calls). *Prompt tokens per '
+            'correct answer*: all prompt tokens spent in the cell over the samples that passed, so a cheap '
+            'wrong answer is not counted as a saving:', '',
             '| context | variant | replies per sample (mean) | prompt tokens (mean, all replies) '
-            '| output tokens (mean, all replies) | time (median) |', '|---|---|---|---|---|---|']
+            '| output tokens (mean, all replies) | prompt tokens per correct answer | time (median) |',
+            '|---|---|---|---|---|---|---|']
     for lvl in levels:
         for v in variants:
             cell = [r for r in answered if r['context']['level'] == lvl and r['variant'] == v]
@@ -450,9 +477,11 @@ def pattern_section(rs: list[dict], variants: list[str], levels: list[str]) -> l
                 continue
             replies = [len((r.get('follow_through') or {}).get('steps') or [r]) for r in cell]
             durations = [r['duration_s'] for r in cell if r.get('duration_s')]
+            passed = sum(bool(r['passed']) for r in cell)
+            per_correct = f"{round(sum(total_tokens(r, 'prompt_tokens') for r in cell) / passed):,}" if passed else '–'
             out.append(f"| {LABELS.get(lvl, lvl)} | `{v}` | {mean_of(replies)} | "
                        f"{round(statistics.mean(total_tokens(r, 'prompt_tokens') for r in cell)):,} | "
-                       f"{round(statistics.mean(total_tokens(r, 'output_tokens') for r in cell)):,} | "
+                       f"{round(statistics.mean(total_tokens(r, 'output_tokens') for r in cell)):,} | {per_correct} | "
                        f"{f'{statistics.median(durations):.1f} s' if durations else '–'} |")
     return out + ['']
 

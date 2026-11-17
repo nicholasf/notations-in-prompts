@@ -27,6 +27,12 @@ def tool(name: str) -> dict:
 
 
 def build(case: casebook.Case, variant: casebook.Variant, level: str = 'pi') -> dict:
+    if variant.pattern == 'rag':   # a stand-in for retrieval: no embedding model in the tests
+        retrieved = '<retrieved-context>\n[1] (similarity 0.700)\nTable observations (112 rows).\n</retrieved-context>'
+        body = {'system': SYSTEM_PROMPT, 'messages': [{'role': 'user', 'content': f'{case.prompt}\n\n{retrieved}'}]}
+        return {'provenance': {'context': level, 'case': case.id, 'variant': variant.id, 'prompt': case.prompt,
+                               'pattern': 'rag', 'body_sha256': body_sha256(body)},
+                'request': {'format': 'neutral', 'body': body}}
     if variant.pattern != 'skill':
         name = RESOLVER_TOOLS[variant.pattern]
         body = {'system': SYSTEM_PROMPT, 'messages': [{'role': 'user', 'content': case.prompt}],

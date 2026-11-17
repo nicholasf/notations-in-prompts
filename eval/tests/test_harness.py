@@ -107,6 +107,26 @@ def test_check_pattern_wants_its_tool_declared_and_nothing_added():
         'declaration present although switched off', 'blocks unexpected']
 
 
+def test_check_pattern_wants_the_retrieved_block_after_the_message_for_rag():
+    retrieved = {'messages': [{'role': 'user', 'content': 'q'}, {'role': 'user', 'content': record.RAG_MARKER + '…'}]}
+    assert record.check_pattern(retrieved, 'rag') == []
+    assert record.check_pattern({'messages': [{'role': 'user', 'content': 'q'}]}, 'rag') == ['retrieved block missing']
+    in_system = {'system': record.RAG_MARKER, 'messages': [{'role': 'user', 'content': 'q'}]}
+    assert record.check_pattern(in_system, 'rag') == ['retrieved block landed in the system prompt']
+
+
+def test_rag_needs_its_index_and_an_embedding_server(tmp_path, monkeypatch):
+    monkeypatch.delenv(record.RAG_EMBED_VARIABLE, raising=False)
+    with pytest.raises(record.RecordError, match='no RAG index'):
+        record.rag_env({'SQLITE_RAG_INDEX': str(tmp_path / 'none.json')})
+    (tmp_path / 'i.json').write_text('{}')
+    with pytest.raises(record.RecordError, match=record.RAG_EMBED_VARIABLE):
+        record.rag_env({'SQLITE_RAG_INDEX': str(tmp_path / 'i.json')})
+    monkeypatch.setenv(record.RAG_EMBED_VARIABLE, 'http://embed')
+    assert record.rag_env({'SQLITE_RAG_INDEX': str(tmp_path / 'i.json')})['SQLITE_RAG_OLLAMA'] == 'http://embed'
+    assert record.rag_index(record.REPO / 'data' / 'ghcn.sqlite').is_file()
+
+
 def test_patterns_are_recorded_only_where_they_exist(tmp_path):
     with pytest.raises(record.RecordError, match='only through MCP'):
         record.setup_claude(tmp_path, 'http://stub', {}, 'tool')

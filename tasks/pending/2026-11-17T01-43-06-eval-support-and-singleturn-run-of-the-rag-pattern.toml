@@ -1,0 +1,33 @@
+title = "Eval support and single-turn run of the RAG pattern"
+goal = "A rag variant is recorded in pi and Claude Code and run single-turn at N=20 with qwen3.8-27b, summarised beside the other patterns."
+model = "claude-opus-5-5; the run on qwen3.8-27b"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-17 01:43:06"
+short_code = "20261117014306"
+background = "RAG delivers like the skill (added before the model runs), so replay is as for the skill, tools removed. Same cases and checks. Report tokens per correct answer for every pattern."
+changes = ["casebook variant rag; record.py setup per harness; check the retrieved block landed", "summarise: tokens per correct answer", "record, scan, run, summarise, README"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["N=20 for every rag cell", "SUMMARY.md has the four patterns side by side", "results committed and scanned"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 271 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,271 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

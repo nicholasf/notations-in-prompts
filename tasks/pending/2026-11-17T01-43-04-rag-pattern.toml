@@ -1,0 +1,42 @@
+title = "RAG pattern"
+goal = "Classic RAG over the SQLite database is built as its own pattern beside the skill, tool and MCP, recorded and run single-turn with qwen3.8-27b as the contrast to notations."
+model = "claude-opus-5-5: design, code and review; runs on qwen3.8-27b; embeddings by nomic-embed-text"
+agent = "claude-code"
+status = "pending"
+created = "2026-11-17 01:43:04"
+short_code = "20261117014304"
+background = "Agreed 2026-11-17: RAG as the contrast (exact reference vs similarity search), not a fourth notation pattern. Embeddings with nomic-embed-text through Ollama; the index stored as JSON, to be visualised; standard library only. Retrieval on every message, top 5, prompts identical to the other patterns. Then the multi-turn run across all four."
+changes = ["sqlite/rag/", "eval support and single-turn run"]
+files_to_read = ["sqlite/rag/README.md"]
+open_questions = []
+recommended_approach = ""
+done_when = ["every sub-task completed"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 292 tokens
+- Files: README.md (1,545) → 1,545 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~13,837 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[[sub_tasks]]
+slug = "sqlite-rag-pattern"
+path = "../completed/2026-11-17T01-43-05-sqlite-rag-pattern.toml"
+done = true
+
+[[sub_tasks]]
+slug = "eval-support-and-singleturn-run-of-the-rag-pattern"
+path = "../pending/2026-11-17T01-43-06-eval-support-and-singleturn-run-of-the-rag-pattern.toml"
+done = false

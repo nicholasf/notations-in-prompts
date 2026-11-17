@@ -138,3 +138,11 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-17 — RAG pattern
 
 - RAG built as the contrast pattern (sqlite/rag) and run single-turn: pi 32%, Claude Code 20%, against the skill's 100%/99%.
+
+## 2026-11-17 — Rename sqlite/ to dataset/ and move the skill to dataset/skill
+
+- sqlite/ renamed dataset/; dataset-skill/ moved to dataset/skill/ (hooks/ renamed harnesses/). Model-visible names and Python packages unchanged (dataset_skill, sqlite_tool, sqlite_mcp, sqlite_rag); the installed skill's home stays ~/.agents/skills/dataset-skill. Separation tests for tool, MCP and RAG also forbid 'dataset/skill'. Re-recorded lookup in every pattern and harness: pi (skill, tool, MCP, RAG) and Claude Code RAG hashes identical; Claude Code skill and MCP differ only by Claude Code's own update (2.1.325 to 2.1.326) and the date, nothing from the rename; committed contexts kept.
+
+## 2026-11-17 — Tool and MCP patterns
+
+- Tool and MCP patterns built, recorded and run single-turn beside the skill; the patterns now live under dataset/ (skill, tool, mcp, rag).

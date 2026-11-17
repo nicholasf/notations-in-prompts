@@ -59,7 +59,7 @@ whether a model update or format change caused a regression.
 
 ## Design decisions so far
 
-1. **A vanilla example skill**, not topology: `dataset-skill/` (`name: dataset`, Python package
+1. **A vanilla example skill**, not topology: `dataset/skill/` (`name: dataset`, Python package
    `dataset_skill`), notation key `ds`. It has no private data, works on its own, and the resolver is
    small enough to read.
 2. **A generic SQLite resolver**, reusable on any SQLite file. Introspection maps onto the notation:
@@ -82,7 +82,7 @@ whether a model update or format change caused a regression.
    punctuation are never part of it. All segments are captured, so `ds:a:b:c` is an error rather
    than silently truncated. A hyphen straight after a segment means it is not a notation. A bare
    `ds` is not a notation. `<notation>` holds exactly the matched text; duplicates are expanded once.
-3. **The skill and the dataset are separate.** `dataset-skill/` never refers to `data/` or `eval/`,
+3. **The skill and the dataset are separate.** `dataset/skill/` never refers to `data/` or `eval/`,
    or to any table, column or unit of the fixture; it gets its database path from configuration.
    Its tests build their own synthetic database. `data/` contains no skill code. Only `eval/` refers
    to both. A guard test enforces this.
@@ -141,11 +141,11 @@ readings) cannot be guessed. If one appears in an answer, it came from the expan
 ## Repository layout (scaffold already present)
 
 ```
-dataset-skill/               THE SKILL: works on any SQLite file
+dataset/skill/               THE SKILL: works on any SQLite file
   SKILL.md                   name: dataset, metadata.notation-key: ds
   src/dataset_skill/         backend interface, SQLite backend, notation finder, hooks
-  hooks/claude-code/         settings.example.json
-  hooks/pi/                  pi extension (expansion only)
+  harnesses/claude-code/     settings.example.json
+  harnesses/pi/              pi extension (expansion only)
   tests/                     synthetic DB only; never reads data/
 data/                        THE DATASET: no skill code
   SOURCES.toml               pinned URLs, sha256, licence

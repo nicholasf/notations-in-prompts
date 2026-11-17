@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-record.py — record the request a real harness sends for one prompt, with dataset-skill's hooks
+record.py — record the request a real harness sends for one prompt, with the skill's hooks
 installed, against a stub model.
 
     python3 eval/harness/record.py --harness pi|claude-code|hermes --prompt "..." \
@@ -9,7 +9,7 @@ installed, against a stub model.
 
 For one prompt this:
   1. builds a throwaway world in a new directory under /tmp: its own HOME, the harness's own
-     config dir, a copy of the database, and dataset-skill linked in from this repository,
+     config dir, a copy of the database, and the skill (dataset/skill) linked in from this repository,
   2. installs the hooks there (Claude Code settings.json; the pi extension; Hermes config.yaml),
   3. starts stub_model.py and runs the real harness, headless, against it,
   4. takes the request whose messages contain the prompt, checks that the <skill-notation-key>
@@ -61,7 +61,7 @@ RESOLVER_TOOL = 'sqlite_resolve'
 RAG_MARKER = '<retrieved-context>'
 RAG_EMBED_VARIABLE = 'EVAL_RAG_OLLAMA'   # the Ollama server that embeds each message, for the RAG pattern
 MCP_SERVER = 'sqlite'
-MCP_PYTHON = REPO / 'sqlite' / 'mcp' / '.venv' / 'bin' / 'python'
+MCP_PYTHON = REPO / 'dataset' / 'mcp' / '.venv' / 'bin' / 'python'
 
 
 # ── World ────────────────────────────────────────────────────────────────────
@@ -70,10 +70,10 @@ def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dic
     """Create the world; return the environment every harness runs in."""
     for d in ('home', 'work', 'skills', 'data'):
         (root / d).mkdir()
-    (root / 'skills' / 'dataset-skill').symlink_to(REPO / 'dataset-skill')
-    (root / 'skills' / 'sqlite-tool').symlink_to(REPO / 'sqlite' / 'tool')
-    (root / 'skills' / 'sqlite-mcp').symlink_to(REPO / 'sqlite' / 'mcp')
-    (root / 'skills' / 'sqlite-rag').symlink_to(REPO / 'sqlite' / 'rag')
+    (root / 'skills' / 'dataset-skill').symlink_to(REPO / 'dataset' / 'skill')
+    (root / 'skills' / 'sqlite-tool').symlink_to(REPO / 'dataset' / 'tool')
+    (root / 'skills' / 'sqlite-mcp').symlink_to(REPO / 'dataset' / 'mcp')
+    (root / 'skills' / 'sqlite-rag').symlink_to(REPO / 'dataset' / 'rag')
     shutil.copy(db, root / 'data' / db.name)
     if rag_index(db).is_file():
         shutil.copy(rag_index(db), root / 'data' / rag_index(db).name)
@@ -101,7 +101,7 @@ def rag_index(db: Path) -> Path:
 def rag_env(env: dict[str, str]) -> dict[str, str]:
     """The RAG pattern needs its index and an embedding server for each message."""
     if not Path(env['SQLITE_RAG_INDEX']).is_file():
-        raise RecordError(f"no RAG index {Path(env['SQLITE_RAG_INDEX']).name}: build it (sqlite/rag/README.md)")
+        raise RecordError(f"no RAG index {Path(env['SQLITE_RAG_INDEX']).name}: build it (dataset/rag/README.md)")
     if not os.environ.get(RAG_EMBED_VARIABLE):
         raise RecordError(f'{RAG_EMBED_VARIABLE} is not set: the Ollama server with nomic-embed-text')
     return {**env, 'SQLITE_RAG_OLLAMA': os.environ[RAG_EMBED_VARIABLE]}
@@ -114,7 +114,7 @@ def rag_hook_command(env: dict[str, str], fmt: str) -> str:
 def mcp_server(root: Path, env: dict[str, str]) -> dict:
     """The MCP pattern's server as a harness's MCP config names it: its own venv's python."""
     if not MCP_PYTHON.is_file():
-        raise RecordError('no sqlite/mcp/.venv: create it (see sqlite/mcp/README.md) to record the MCP pattern')
+        raise RecordError('no dataset/mcp/.venv: create it (see dataset/mcp/README.md) to record the MCP pattern')
     home = root / 'skills' / 'sqlite-mcp'
     return {'command': str(home / '.venv' / 'bin' / 'python'), 'args': ['-m', 'sqlite_mcp'],
             'env': {'PYTHONPATH': str(home / 'src'), 'SQLITE_MCP_DB': env['SQLITE_TOOL_DB']}}
@@ -172,7 +172,7 @@ def setup_pi(root: Path, url: str, env: dict[str, str], pattern: str = 'skill'):
     (agent / 'extensions').mkdir(parents=True)
     if pattern == 'skill':
         (agent / 'extensions' / 'dataset.ts').symlink_to(
-            Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'pi' / 'dataset.ts')
+            Path(env['DATASET_SKILL_HOME']) / 'harnesses' / 'pi' / 'dataset.ts')
     elif pattern == 'tool':
         (agent / 'extensions' / 'sqlite-tool.ts').symlink_to(
             Path(env['SQLITE_TOOL_HOME']) / 'harnesses' / 'pi' / 'sqlite-tool.ts')
@@ -206,7 +206,7 @@ def setup_hermes(root: Path, url: str, env: dict[str, str], pattern: str = 'skil
         raise RecordError('Hermes is deferred: only the skill pattern is recorded through it')
     hermes_home = Path(env['HOME']) / '.hermes'
     hermes_home.mkdir(parents=True, exist_ok=True)
-    hook = Path(env['DATASET_SKILL_HOME']) / 'hooks' / 'hermes' / 'hook.sh'
+    hook = Path(env['DATASET_SKILL_HOME']) / 'harnesses' / 'hermes' / 'hook.sh'
     (hermes_home / 'config.yaml').write_text(
         'model:\n'
         '  provider: custom\n'
@@ -510,7 +510,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--keep', action='store_true', help='keep the world directory for inspection')
     args = parser.parse_args(argv)
 
-    sys.path.insert(0, str(REPO / 'dataset-skill' / 'src'))
+    sys.path.insert(0, str(REPO / 'dataset' / 'skill' / 'src'))
     if args.all:
         return record_all(args.harness, set(filter(None, args.only.split(','))) or None)
     if args.tool_failures:

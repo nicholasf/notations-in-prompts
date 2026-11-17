@@ -23,7 +23,7 @@
 
 database = "ghcn.sqlite"        # in data/, unless a case says otherwise
 
-# Variants: one per pattern (sqlite/README.md), each judged on the same cases and checks, and RAG
+# Variants: one per pattern (dataset/README.md), each judged on the same cases and checks, and RAG
 # as the contrast.
 #
 # `approach` is the skill pattern: the <skill-notation-key> declaration at session start (each
@@ -61,7 +61,7 @@ contexts = ["pi", "claude-code"]
 # `rag` is the contrast: no notation. On every message the whole message (notation and all, as
 # text) is embedded with nomic-embed-text, and the 5 most similar chunks of the database (one per
 # table, one per row) are added in a <retrieved-context> block before the model runs, as the
-# skill adds its blocks (sqlite/rag/README.md). Replayed as the skill is, tools removed.
+# skill adds its blocks (dataset/rag/README.md). Replayed as the skill is, tools removed.
 
 [[variant]]
 id = "rag"

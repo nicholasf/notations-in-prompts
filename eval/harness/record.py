@@ -26,6 +26,15 @@ would meet): the stub scripts one call to a built-in tool and one to an unknown 
 harness's wording for each, with the built-in tool names, is written to
 eval/tool-failures/<harness>.json. run.py --follow-through sends that wording back.
 
+With --sessions it records each case asked later in a session instead (eval/sessions.toml):
+the earlier turns go through the real harness one by one, the stub answering each with its
+scripted reply, then the case's prompt, and the request for that last turn is kept. Each harness
+runs a session its own way: pi takes every prompt in one process, Claude Code reads them as
+stream-json in one process, and Hermes runs one `hermes chat -q` per turn with --continue. The
+recording is checked to hold every earlier prompt and reply in order, the declaration, and the
+blocks of the last turn exactly when its prompt has a notation. For a stale case the database
+changes while the stub answers the turn before the last.
+
 Your real HOME and harness config are never read or written. No real model is called.
 """
 
@@ -401,6 +410,197 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
             shutil.rmtree(root, ignore_errors=True)
 
 
+# ── Sessions ─────────────────────────────────────────────────────────────────
+
+def run_session(harness: str, root: Path, env: dict[str, str], prompts: list[str]) -> None:
+    """Run every prompt through the harness as one session, the way that harness continues one."""
+    def run(cmd, **kw):
+        return subprocess.run(cmd, cwd=root / 'work', env=env, capture_output=True, text=True,
+                              timeout=TIMEOUT * len(prompts), **kw)
+
+    if harness == 'pi':   # one process, the prompts in order
+        proc = run(['pi', '-p', '--no-session', '--no-skills', '--no-context-files', '--provider', 'stub',
+                    '--model', MODEL, *prompts], stdin=subprocess.DEVNULL)
+        if proc.returncode:
+            raise RecordError(f'pi exited {proc.returncode}: {proc.stderr.strip()[-300:]}')
+    elif harness == 'claude-code':   # one process, each prompt sent after the last turn's result
+        proc = subprocess.Popen(['claude', '-p', '--input-format', 'stream-json', '--output-format',
+                                 'stream-json', '--verbose'], cwd=root / 'work', env=env, text=True,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            for i, prompt in enumerate(prompts, 1):
+                proc.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': prompt}}) + '\n')
+                proc.stdin.flush()
+                for line in proc.stdout:
+                    if json.loads(line).get('type') == 'result':
+                        break
+                else:
+                    raise RecordError(f'claude ended before turn {i}: {proc.stderr.read().strip()[-300:]}')
+            proc.stdin.close()
+            proc.wait(timeout=TIMEOUT)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+    elif harness == 'hermes':   # one process per turn, continuing the session
+        for i, prompt in enumerate(prompts, 1):
+            proc = run(['hermes', 'chat', '-Q', *(['--continue'] if i > 1 else []), '-q', prompt],
+                       stdin=subprocess.DEVNULL)
+            if proc.returncode:
+                raise RecordError(f'hermes turn {i} exited {proc.returncode}: {proc.stderr.strip()[-300:]}')
+    else:
+        raise RecordError(f'no session driver for {harness}')
+
+
+def in_order(text: str, parts: list[str]) -> str | None:
+    """The first part not found after the previous one in the JSON text, or None if all are in order."""
+    at = 0
+    for part in parts:
+        found = text.find(json.dumps(part)[1:-1], at)
+        if found < 0:
+            return part
+        at = found
+    return None
+
+
+def session_replies(prompts: list[str], replies: list[str], before_reply):
+    """The stub's reply function for a session: a request gets the reply of the turn whose prompt is
+    in its newest user turn. A prompt asked twice is told apart by how often it is in the messages.
+    before_reply(turn) runs first (turns count from 1)."""
+    def reply_for(body):
+        newest = json.dumps(newest_turn(body))
+        everything = json.dumps(body.get('messages') if isinstance(body, dict) else '')
+        matches = [p for p in set(prompts) if json.dumps(p)[1:-1] in newest]
+        if not matches:
+            return None
+        prompt = max(matches, key=len)
+        seen = everything.count(json.dumps(prompt)[1:-1])
+        turns = [i for i, p in enumerate(prompts, 1) if p == prompt]
+        turn = turns[min(seen, len(turns)) - 1]
+        before_reply(turn)
+        return replies[turn - 1]
+    return reply_for
+
+
+def newest_turn(body: dict) -> dict:
+    """The body cut to the messages after the last assistant message."""
+    messages = body.get('messages', [])
+    last = max((i for i, m in enumerate(messages) if m.get('role') == 'assistant'), default=-1)
+    return {'messages': messages[last + 1:]}
+
+
+def record_session(harness: str, turns: list, prompt: str, db: Path, declaration: str, instruction: str,
+                   final_db: Path | None = None, keep: bool = False, pattern: str = 'skill') -> dict:
+    """Record the request for the last turn of a session: the earlier turns (prompt, reply), then prompt."""
+    binary, setup = HARNESSES[harness]
+    if shutil.which(binary) is None:
+        raise RecordError(f'{binary} not found on PATH')
+    from dataset_skill.notation import find_notations  # noqa: PLC0415
+    prompts = [t.prompt for t in turns] + [prompt]
+    replies = [t.reply for t in turns] + [REPLY_LAST]
+
+    root = Path(tempfile.mkdtemp(prefix='dataset-world-', dir='/tmp'))
+    try:
+        env = build_world(root, db, declaration, instruction)
+        world_db = Path(env['DATASET_SKILL_DB'])
+        reply_for = session_replies(prompts, replies, lambda turn: (
+            shutil.copy(final_db, world_db) if final_db and turn == len(prompts) - 1 else None))
+
+        with StubModel(str(root / 'requests.jsonl'), reply_for=reply_for) as stub:
+            _, env = setup(root, stub.url, env, pattern)
+            version = harness_version(binary, env)
+            try:
+                run_session(harness, root, env, prompts)
+            except subprocess.TimeoutExpired as e:
+                raise RecordError(f'{harness} timed out') from e
+            requests = stub.requests()
+
+        found = [r for r in requests if isinstance(r['body'], dict) and r['body'].get('messages')
+                 and json.dumps(prompt)[1:-1] in json.dumps(newest_turn(r['body']))
+                 and json.dumps(prompts[0])[1:-1] in json.dumps(r['body']['messages'])]
+        if not found:
+            raise RecordError(f'no request held the last prompt with the session before it ({len(requests)} requests)')
+        request = found[-1]
+        body = request['body']
+        text = json.dumps(body['messages'])
+        missing = in_order(text, [p for t in turns for p in (t.prompt, t.reply)] + [prompt])
+        if missing:
+            raise RecordError(f'the session history is missing or out of order at {missing[:60]!r}')
+        problems = check(newest_turn(body), False, bool(find_notations(prompt)))
+        problems = [p for p in problems if not p.startswith('declaration')]
+        declared = text.count(json.dumps(DECLARATION_MARKER)[1:-1])
+        if (declaration != 'off') != bool(declared):
+            problems.append('declaration ' + ('missing' if declaration != 'off' else 'present although switched off'))
+        if 'system' in locate(body, DECLARATION_MARKER) + locate(body, BLOCK_MARKER):
+            problems.append('declaration or blocks landed in the system prompt')
+        if problems:
+            raise RecordError('; '.join(problems))
+
+        home = os.path.expanduser('~')
+        request = anonymise(request, [(str(root), PLACEHOLDER), (str(REPO), PLACEHOLDER + '/repo'),
+                                      (home, HOME_PLACEHOLDER), (mangled(str(root)), mangled(PLACEHOLDER)),
+                                      (mangled(str(REPO)), mangled(PLACEHOLDER + '/repo')),
+                                      (mangled(home), mangled(HOME_PLACEHOLDER))])
+        request = {**request, 'body': normalise_ids(request['body'])}
+        return {
+            'provenance': {
+                'harness': harness,
+                'harness_version': version,
+                'recorded_on': dt.date.today().isoformat(),
+                'prompt': prompt,
+                'turn': len(prompts),
+                'earlier_turns_sha256': body_sha256([[t.prompt, t.reply] for t in turns]),
+                'declarations_in_request': declared,
+                'declaration': declaration,
+                'instruction': instruction,
+                'database': (final_db or db).name,
+                'database_content_sha256': database_sha256(final_db or db),
+                **({'earlier_database': db.name, 'earlier_database_content_sha256': database_sha256(db)}
+                   if final_db else {}),
+                'world_placeholder': PLACEHOLDER,
+                'home_placeholder': HOME_PLACEHOLDER,
+                'body_sha256': body_sha256(request['body']),
+            },
+            'request': request,
+        }
+    finally:
+        if keep:
+            print(f'world kept in {root}', file=sys.stderr)
+        else:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+REPLY_LAST = 'stub reply'
+
+
+def record_sessions(harness: str, only: set[str] | None = None, positions: set[int] | None = None) -> int:
+    """Record every case x variant at every session position into eval/contexts/<harness>/."""
+    import casebook  # noqa: PLC0415
+    book = casebook.load()
+    sessions = casebook.load_sessions(book)
+    failures = 0
+    for position in sessions.positions:
+        if positions and position not in positions:
+            continue
+        for case, variant in book.cells(sessions=True):
+            name = f'{case.id}--{variant.id}--turn{position}'
+            if only and case.id not in only and name not in only:
+                continue
+            out = HERE.parent / 'contexts' / harness / f'{name}.json'
+            turns, earlier_db = sessions.earlier(case, position)
+            final_db = case.database_path if earlier_db != case.database else None
+            try:
+                recording = record_session(harness, turns, case.prompt, casebook.DATA / earlier_db,
+                                           variant.declaration, variant.instruction, final_db)
+                recording['provenance'] = {'context': harness, 'case': case.id, 'variant': variant.id,
+                                           **recording['provenance']}
+                write_recording(recording, out)
+                print(f"{out.relative_to(REPO)}  {recording['provenance']['body_sha256'][:12]}", flush=True)
+            except RecordError as e:
+                failures += 1
+                print(f'FAIL {name}: {e}', file=sys.stderr, flush=True)
+    return 1 if failures else 0
+
+
 def tool_result_text(body: dict) -> str | None:
     """The text of the last tool result in a request, in either protocol."""
     for message in reversed(body.get('messages', [])):
@@ -499,7 +699,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--harness', choices=sorted(HARNESSES), required=True)
     parser.add_argument('--all', action='store_true',
                         help='record every case x variant in cases.toml into eval/contexts/<harness>/')
-    parser.add_argument('--only', default='', help='with --all: comma-separated case ids, variant ids or case--variant names')
+    parser.add_argument('--sessions', action='store_true',
+                        help='record every case later in a session, at the positions in eval/sessions.toml')
+    parser.add_argument('--positions', default='', help='with --sessions: comma-separated turn positions')
+    parser.add_argument('--only', default='', help='with --all or --sessions: comma-separated case ids or names')
     parser.add_argument('--tool-failures', action='store_true',
                         help='record what the harness sends back for a tool call when its tools are disabled')
     parser.add_argument('--prompt')
@@ -511,6 +714,9 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     sys.path.insert(0, str(REPO / 'dataset' / 'skill' / 'src'))
+    if args.sessions:
+        return record_sessions(args.harness, set(filter(None, args.only.split(','))) or None,
+                               {int(p) for p in args.positions.split(',') if p} or None)
     if args.all:
         return record_all(args.harness, set(filter(None, args.only.split(','))) or None)
     if args.tool_failures:

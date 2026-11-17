@@ -3,8 +3,8 @@
 run.py — replay recorded contexts against real models, score the answers, keep every sample.
 
     python3 eval/run.py --model <name> [--model ...] [--contexts pi,claude-code,hermes]
-                        [--cases a,b] [--variants a,b] [-n 20] [--tools] [--follow-through]
-                        [--max-requests N] [--dry-run]
+                        [--cases a,b] [--variants a,b] [--turns 1,10,25,50] [-n 20] [--tools]
+                        [--follow-through] [--num-ctx N] [--max-requests N] [--dry-run]
 
 Models come from models.toml (gitignored; copy models.example.toml). For each model, context
 level, case and variant, run.py sends the context's request N times and appends one JSON line per
@@ -15,6 +15,10 @@ What it records with every sample: the model's name, exact ID and digest, the de
 (temperature, num_ctx, seed), the context's body hash and database hash, the answer, any reasoning
 the model returned separately, tool calls, token counts and whether it passed. Never the endpoint,
 a hostname, or anything else from the local environment.
+
+A context's turn is where in the session the case's prompt comes: 1 for a first message, or
+the position of a session recorded by record.py --sessions. Every result line carries it.
+--num-ctx overrides the model's num_ctx for the run (sessions need more), and is recorded.
 
 Tools are stripped from the request in the main run, so a model answers instead of calling one;
 --tools keeps them, for the side run that logs tool calls.
@@ -149,6 +153,11 @@ class Context:
     def resolver_tool(self) -> str:
         """The tool the tool and MCP patterns resolve notations with, as the model sees it; '' for the skill."""
         return self.provenance.get('resolver_tool', '')
+
+    @property
+    def turn(self) -> int:
+        """Where in the session the case's prompt comes: 1 unless recorded as a session."""
+        return self.provenance.get('turn', 1)
 
     @property
     def body_sha256(self) -> str:
@@ -485,6 +494,7 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         'case': context.case,
         'variant': context.variant,
         'pattern': context.pattern,
+        'turn': context.turn,
         'sample': sample,
         'tools': keep_tools,
         'conversion': 'late system messages sent as user messages',
@@ -544,7 +554,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--contexts', default=','.join(LEVELS))
     parser.add_argument('--cases', default='')
     parser.add_argument('--variants', default='')
+    parser.add_argument('--turns', default='', help='comma-separated turn positions (1 is a first message)')
     parser.add_argument('-n', type=int, default=20, help='samples per cell (default 20)')
+    parser.add_argument('--num-ctx', type=int, default=0, help="override the model's num_ctx for this run")
     parser.add_argument('--tools', action='store_true', help='keep tool definitions (the side run)')
     parser.add_argument('--follow-through', action='store_true',
                         help=f'after a tool-call attempt, send back the harness\'s failure and carry on (at most {MAX_STEPS} replies)')
@@ -560,6 +572,8 @@ def main(argv: list[str]) -> int:
             if name not in models:
                 raise RunError(f'no model {name!r} in {args.models_file.name}')
             chosen.append(models[name])
+            if args.num_ctx:
+                chosen[-1].num_ctx = args.num_ctx
         if any(m.provider in PAID_PROVIDERS for m in chosen) and not args.max_requests:
             raise RunError('a paid provider needs an explicit --max-requests')
         levels = [level for level in args.contexts.split(',') if level]
@@ -567,7 +581,8 @@ def main(argv: list[str]) -> int:
         cases = {c.id: c for c in book.cases}
         contexts = [c for c in load_contexts(levels)
                     if (not args.cases or c.case in args.cases.split(','))
-                    and (not args.variants or c.variant in args.variants.split(','))]
+                    and (not args.variants or c.variant in args.variants.split(','))
+                    and (not args.turns or str(c.turn) in args.turns.split(','))]
         unknown = {c.case for c in contexts} - set(cases)
         if unknown:
             raise RunError(f'contexts for cases not in cases.toml: {sorted(unknown)}')

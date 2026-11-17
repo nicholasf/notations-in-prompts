@@ -10,7 +10,8 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
 | Path | What it does |
 |---|---|
 | `cases.toml` | the cases (prompts and checks against the fixture's planted values) and one variant per pattern: `approach` (the skill), `tool`, `mcp`, and `rag` as the contrast |
-| `contexts/pi/`, `contexts/claude-code/`, `contexts/hermes/` | real requests recorded through each harness by `harness/record.py` |
+| `sessions.toml` | the sessions: the turn positions, and the 49 earlier turns (prompts and scripted replies) that come before a case's prompt |
+| `contexts/pi/`, `contexts/claude-code/`, `contexts/hermes/` | real requests recorded through each harness by `harness/record.py`: `{case}--{variant}.json` for a first message, `{case}--{variant}--turn{n}.json` for turn n of a session |
 | `run.py` | replays contexts against models from `models.toml`, N times each, and appends results |
 | `rescore.py` | re-scores stored answers after a check in `cases.toml` changes, without calling a model |
 | `summarise.py` | `results/` → `SUMMARY.md` |
@@ -41,6 +42,13 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
   message is embedded and the 5 most similar chunks of the database are added before the model
   runs (`dataset/rag/README.md`). The retrieval happens once, when the context is recorded, so the
   replay is as for the skill and needs no embedding model.
+- **Turn position**: where in a session the case's prompt comes. Turn 1 is a first message. At
+  turn 10, 25 or 50 the earlier turns of `sessions.toml` come first, run through the real
+  harness one by one with the stub giving each its scripted reply. The history then holds their
+  blocks and replies, and the declaration was sent once, at session start. The earlier turns
+  use every form, with look-alikes of the cases' notations, and none shows a value a case is
+  scored on. A **stale** case asks its question early on against the real data, and then again
+  at the position after the data has changed: the newest block must win.
 - **Notation**: `ds:observations` as typed. **Expanded form**: what it resolves to.
   **`<skill-notation>` block**: the notation and its expanded form (plus the `<instruction>`
   line). **Error block**: a block for a notation that could not be resolved.
@@ -56,6 +64,7 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
 ```
 python3 eval/harness/record.py --harness pi --all      # record every cell through a harness (pi, claude-code, hermes)
 python3 eval/harness/record.py --harness pi --all --only tool,mcp   # only some variants (or cases)
+python3 eval/harness/record.py --harness pi --sessions # record every cell at every session position
 cp models.example.toml models.toml                     # once; list your models (gitignored)
 python3 eval/run.py --model <name> -n 20               # resumes if interrupted
 python3 eval/rescore.py                                # after changing a check in cases.toml
@@ -68,6 +77,13 @@ tool-call attempt is followed to the end (18 cases × 3 contexts × 20 = 1,080 s
 
 ```
 python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through
+```
+
+The session run: every case at turns 10, 25 and 50 in every context (17 cases × 3 positions ×
+3 contexts × 20 = 3,060 samples), with a context window large enough for 50 turns:
+
+```
+python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through --turns 10,25,50 --num-ctx 65536
 ```
 
 `run.py` records the model's digest or exact ID, the decoding settings and the context's hash

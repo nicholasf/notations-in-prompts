@@ -33,8 +33,8 @@ branch = ""
 
 [[sub_tasks]]
 slug = "salvage-the-multiturn-branch-onto-main"
-path = "../pending/2026-11-17T19-02-11-salvage-the-multiturn-branch-onto-main.toml"
-done = false
+path = "../completed/2026-11-17T19-02-11-salvage-the-multiturn-branch-onto-main.toml"
+done = true
 
 [[sub_tasks]]
 slug = "typical-and-heavy-session-scripts-and-the-recall-case"

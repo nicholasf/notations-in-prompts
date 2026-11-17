@@ -150,3 +150,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-18 — Multi-turn contexts for qwen3.8-27b (deprecated)
 
 - Superseded: multi-turn now covers every pattern and two kinds of session (typical and heavy)
+
+## 2026-11-18 — Salvage the multi-turn branch onto main
+
+- Ported sessions.toml, casebook sessions, the session recorder (record.py --sessions), stub reply functions, run.py --turns/--num-ctx and the summary's turn-position section from feature/multi-turn onto main; merged with the pattern support (group keys now carry the session flag). Old recordings not carried over. A turn-10 lookup session records in pi 1.5.0 and Claude Code 2.1.326; the declaration is in the request once (SessionStart does not re-fire in Claude Code's stream-json session).

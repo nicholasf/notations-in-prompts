@@ -18,6 +18,10 @@
 #   scope        an ambiguous question: does the model keep to what the expanded form shows?
 #   ignore       the block must not be used: the question is about the notation itself
 #   declaration  no notation in the prompt: only the <skill-notation-key> declaration has the answer
+#   stale        the same notation earlier in the session with other data: the newest block must win
+#
+# Every case is also asked later in a session, at the positions in eval/sessions.toml. A case with
+# `sessions_only = true` exists only there.
 #
 # Each case is run in every variant below, in each of the variant's contexts (harnesses).
 
@@ -258,4 +262,17 @@ description = "No notation in the prompt: only the <skill-notation-key> declarat
 prompt = "Which ds notation would show me the column types of the stations table?"
 checks = [
   { regex = 'ds:stations:schema', why = "the schema form, which only the declaration names" },
+]
+
+# ── Sessions only ─────────────────────────────────────────────────────────────
+
+[[case]]
+id = "stale-first"
+group = "stale"
+sessions_only = true
+description = "The first case asked twice in one session, with a value changed in between: the answer must follow the newest block"
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the value in the newest block" },
 ]

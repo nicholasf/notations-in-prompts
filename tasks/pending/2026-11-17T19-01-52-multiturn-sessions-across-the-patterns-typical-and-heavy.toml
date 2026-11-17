@@ -38,18 +38,18 @@ done = true
 
 [[sub_tasks]]
 slug = "typical-and-heavy-session-scripts-and-the-recall-case"
-path = "../pending/2026-11-17T19-02-12-typical-and-heavy-session-scripts-and-the-recall-case.toml"
-done = false
+path = "../completed/2026-11-17T19-02-12-typical-and-heavy-session-scripts-and-the-recall-case.toml"
+done = true
 
 [[sub_tasks]]
 slug = "pattern-support-in-sessions"
-path = "../pending/2026-11-17T19-02-12-pattern-support-in-sessions.toml"
-done = false
+path = "../completed/2026-11-17T19-02-12-pattern-support-in-sessions.toml"
+done = true
 
 [[sub_tasks]]
 slug = "record-the-multiturn-contexts"
-path = "../pending/2026-11-17T19-02-12-record-the-multiturn-contexts.toml"
-done = false
+path = "../completed/2026-11-17T19-02-12-record-the-multiturn-contexts.toml"
+done = true
 
 [[sub_tasks]]
 slug = "run-and-report-the-multiturn-sessions"

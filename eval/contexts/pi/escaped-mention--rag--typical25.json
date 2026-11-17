@@ -1,0 +1,711 @@
+{
+  "provenance": {
+    "context": "pi",
+    "case": "escaped-mention",
+    "variant": "rag",
+    "session": "typical",
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-18",
+    "prompt": "I'm documenting our shorthand. In `\\ds:stations:first`, which punctuation character separates the table name from `first`? Answer with just the character's name.",
+    "pattern": "rag",
+    "retrieval": {
+      "index": "ghcn.rag-index.json",
+      "model": "nomic-embed-text",
+      "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "chunks": 118,
+      "top_k": 5
+    },
+    "turn": 25,
+    "earlier_turns_sha256": "16f61f2805e5f6343e4986f4f3e35332ed7af465c746f61373761dd58a4a6314",
+    "declarations_in_request": 0,
+    "declaration": "off",
+    "instruction": "off",
+    "database": "ghcn.sqlite",
+    "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "world_placeholder": "/tmp/world",
+    "home_placeholder": "/home/user",
+    "body_sha256": "ec013de5b5fc263d241de8941ff87ab092eeddc90af97224266582bfefb935ad"
+  },
+  "request": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "stub-model",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/tmp/world/work\n</cwd>"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'm exploring a small weather dataset with you today. What does GHCN-Daily stand for?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.733)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.615)\nobservations row 40: station_id USW00024128, date 2019-02-12, tmax 17, tmin -171, prcp 0, snow 0\n\n[3] (similarity 0.615)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[4] (similarity 0.611)\nobservations row 44: station_id USW00024128, date 2019-02-16, tmax 6, tmin -60, prcp 30, snow 48\n\n[5] (similarity 0.610)\nobservations row 47: station_id USW00024128, date 2019-02-19, tmax 6, tmin -110, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "GHCN-Daily is NOAA's Global Historical Climatology Network - Daily: daily climate observations such as temperature, precipitation and snowfall from land stations around the world."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Show me the stations: `ds:stations:first`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.672)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.669)\nobservations row 46: station_id USW00024128, date 2019-02-18, tmax 6, tmin -99, prcp 0, snow 0\n\n[3] (similarity 0.666)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[4] (similarity 0.665)\nobservations row 61: station_id USW00093819, date 2019-02-05, tmax 50, tmin -10, prcp 15, snow 0\n\n[5] (similarity 0.665)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "There are four stations: ELKO RGNL AP (NV, 1540.5 m), WINNEMUCCA AP (NV, 1310.6 m), INDIANAPOLIS (IN, 270.4 m) and WILLISTON SLOULIN FLD (ND, 579.7 m)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I read a CSV file with Python's standard library?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.580)\nobservations row 56: station_id USW00024128, date 2019-02-28, tmax 139, tmin -10, prcp 8, snow 0\n\n[2] (similarity 0.578)\nobservations row 64: station_id USW00093819, date 2019-02-08, tmax -43, tmin -99, prcp 0, snow 0\n\n[3] (similarity 0.578)\nobservations row 47: station_id USW00024128, date 2019-02-19, tmax 6, tmin -110, prcp 0, snow 0\n\n[4] (similarity 0.576)\nobservations row 54: station_id USW00024128, date 2019-02-26, tmax 128, tmin 56, prcp 0, snow 0\n\n[5] (similarity 0.576)\nobservations row 24: station_id USW00024121, date 2019-02-24, tmax 56, tmin -43, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Use the csv module: `with open('data.csv', newline='') as f: rows = list(csv.DictReader(f))` gives one dict per row, keyed by the header."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What were the three warmest days in Indianapolis? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.777)\nobservations row 3: station_id USW00024121, date 2019-02-03, tmax 39, tmin -16, prcp 71, snow 36\n\n[2] (similarity 0.770)\nobservations row 63: station_id USW00093819, date 2019-02-07, tmax 156, tmin -43, prcp 368, snow 0\n\n[3] (similarity 0.768)\nobservations row 84: station_id USW00093819, date 2019-02-28, tmax 11, tmin -27, prcp 5, snow 10\n\n[4] (similarity 0.768)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[5] (similarity 0.767)\nobservations row 2: station_id USW00024121, date 2019-02-02, tmax 100, tmin 6, prcp 91, snow 38\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The three highest tmax values at Indianapolis were 167 on 2019-02-03, 156 on 2019-02-07 and 144 on 2019-02-24."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does `ds:stationz` show?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.657)\nobservations row 106: station_id USW00094014, date 2019-02-22, tmax -93, tmin -282, prcp 0, snow null\n\n[2] (similarity 0.656)\nobservations row 85: station_id USW00094014, date 2019-02-01, tmax 50, tmin -99, prcp 0, snow null\n\n[3] (similarity 0.655)\nobservations row 92: station_id USW00094014, date 2019-02-08, tmax -227, tmin -416, prcp 0, snow null\n\n[4] (similarity 0.655)\nobservations row 91: station_id USW00094014, date 2019-02-07, tmax -243, tmin -382, prcp 0, snow null\n\n[5] (similarity 0.654)\nobservations row 100: station_id USW00094014, date 2019-02-16, tmax -116, tmin -166, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nothing: ds:stationz couldn't be resolved, because there is no table called stationz in the dataset. The closest matches are stations, stations:first and stations:schema."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which time zone are Elko and Winnemucca in?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.644)\nstations row 2: id USW00024128, name WINNEMUCCA AP, state NV, latitude 40.9017, longitude -117.8081, elevation 1310.6\n\n[2] (similarity 0.605)\nstations row 1: id USW00024121, name ELKO RGNL AP, state NV, latitude 40.8239, longitude -115.7864, elevation 1540.5\n\n[3] (similarity 0.498)\nobservations row 66: station_id USW00093819, date 2019-02-10, tmax 6, tmin -66, prcp 43, snow 28\n\n[4] (similarity 0.494)\nobservations row 38: station_id USW00024128, date 2019-02-10, tmax -10, tmin -149, prcp 64, snow 130\n\n[5] (similarity 0.494)\nobservations row 67: station_id USW00093819, date 2019-02-11, tmax 33, tmin 6, prcp 61, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Both are in northern Nevada, on Pacific Time (UTC-8, or UTC-7 in summer)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What are the column types in ds:stations:schema?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.737)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.673)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.649)\nobservations row 66: station_id USW00093819, date 2019-02-10, tmax 6, tmin -66, prcp 43, snow 28\n\n[4] (similarity 0.645)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[5] (similarity 0.644)\nobservations row 82: station_id USW00093819, date 2019-02-26, tmax 67, tmin -38, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "id, name and state are TEXT; latitude, longitude and elevation are REAL. id is the primary key. Latitude is decimal degrees north, longitude decimal degrees east (negative is west), and elevation is metres above sea level."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Write a one-line shell command that counts the lines in every .txt file in a directory."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.595)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.573)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.543)\nobservations row 1: station_id USW00024121, date 2019-02-01, tmax 100, tmin -55, prcp 0, snow 0\n\n[4] (similarity 0.541)\nobservations row 92: station_id USW00094014, date 2019-02-08, tmax -227, tmin -416, prcp 0, snow null\n\n[5] (similarity 0.541)\nobservations row 100: station_id USW00094014, date 2019-02-16, tmax -116, tmin -166, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`wc -l *.txt` prints each file's line count, then a total."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "In our notes I wrote `\\ds:stations:first`. Is the backslash a typo?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.659)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[2] (similarity 0.646)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[3] (similarity 0.643)\nobservations row 46: station_id USW00024128, date 2019-02-18, tmax 6, tmin -99, prcp 0, snow 0\n\n[4] (similarity 0.641)\nobservations row 91: station_id USW00094014, date 2019-02-07, tmax -243, tmin -382, prcp 0, snow null\n\n[5] (similarity 0.639)\nobservations row 81: station_id USW00093819, date 2019-02-25, tmax 22, tmin -82, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "No. The backslash marks it as a mention: the notation is written about rather than looked up. Without the backslash it would be resolved."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What was the total precipitation at Williston for the month? ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.743)\nobservations row 65: station_id USW00093819, date 2019-02-09, tmax -21, tmin -121, prcp 0, snow 0\n\n[2] (similarity 0.743)\nobservations row 19: station_id USW00024121, date 2019-02-19, tmax -43, tmin -155, prcp 0, snow 0\n\n[3] (similarity 0.742)\nobservations row 81: station_id USW00093819, date 2019-02-25, tmax 22, tmin -82, prcp 0, snow 0\n\n[4] (similarity 0.741)\nobservations row 45: station_id USW00024128, date 2019-02-17, tmax 17, tmin -93, prcp 10, snow 25\n\n[5] (similarity 0.741)\nobservations row 71: station_id USW00093819, date 2019-02-15, tmax 94, tmin -49, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The query returns a total of 352 for Williston."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What's the difference between a list and a tuple in Python?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.535)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.533)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.472)\nobservations row 2: station_id USW00024121, date 2019-02-02, tmax 100, tmin 6, prcp 91, snow 38\n\n[4] (similarity 0.471)\nobservations row 1: station_id USW00024121, date 2019-02-01, tmax 100, tmin -55, prcp 0, snow 0\n\n[5] (similarity 0.468)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A list is mutable and a tuple is not, so a tuple can be a dictionary key. Use a list for a collection that changes and a tuple for a fixed record."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Why might a weather station report a trace of precipitation?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.696)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[2] (similarity 0.671)\nobservations row 100: station_id USW00094014, date 2019-02-16, tmax -116, tmin -166, prcp 0, snow null\n\n[3] (similarity 0.670)\nobservations row 47: station_id USW00024128, date 2019-02-19, tmax 6, tmin -110, prcp 0, snow 0\n\n[4] (similarity 0.670)\nobservations row 92: station_id USW00094014, date 2019-02-08, tmax -227, tmin -416, prcp 0, snow null\n\n[5] (similarity 0.670)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A trace is precipitation too small to measure. GHCN-Daily flags it with a T, and this dataset stores it as 0."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How high is each station? ds:sql`SELECT name, elevation FROM stations ORDER BY elevation DESC`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.726)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.699)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.692)\nobservations row 2: station_id USW00024121, date 2019-02-02, tmax 100, tmin 6, prcp 91, snow 38\n\n[4] (similarity 0.692)\nobservations row 42: station_id USW00024128, date 2019-02-14, tmax 117, tmin 11, prcp 25, snow 8\n\n[5] (similarity 0.691)\nobservations row 1: station_id USW00024121, date 2019-02-01, tmax 100, tmin -55, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "From highest to lowest: ELKO RGNL AP 1540.5 m, WINNEMUCCA AP 1310.6 m, WILLISTON SLOULIN FLD 579.7 m and INDIANAPOLIS 270.4 m."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Can you explain what a SQL primary key is in one sentence?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.636)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.632)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.545)\nobservations row 91: station_id USW00094014, date 2019-02-07, tmax -243, tmin -382, prcp 0, snow null\n\n[4] (similarity 0.545)\nobservations row 92: station_id USW00094014, date 2019-02-08, tmax -227, tmin -416, prcp 0, snow null\n\n[5] (similarity 0.543)\nobservations row 85: station_id USW00094014, date 2019-02-01, tmax 50, tmin -99, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A primary key is the column, or set of columns, whose values uniquely identify each row of a table and cannot be NULL."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "When was Elko coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024121' ORDER BY tmin LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.768)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[2] (similarity 0.767)\nobservations row 68: station_id USW00093819, date 2019-02-12, tmax 72, tmin -27, prcp 135, snow 10\n\n[3] (similarity 0.767)\nobservations row 42: station_id USW00024128, date 2019-02-14, tmax 117, tmin 11, prcp 25, snow 8\n\n[4] (similarity 0.765)\nobservations row 32: station_id USW00024128, date 2019-02-04, tmax 89, tmin -27, prcp 10, snow 15\n\n[5] (similarity 0.764)\nobservations row 80: station_id USW00093819, date 2019-02-24, tmax 144, tmin -38, prcp 51, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Elko's lowest tmin was -216, on 2019-02-22."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Is February usually a snowy month in northern Nevada?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.576)\nobservations row 67: station_id USW00093819, date 2019-02-11, tmax 33, tmin 6, prcp 61, snow 0\n\n[2] (similarity 0.570)\nobservations row 69: station_id USW00093819, date 2019-02-13, tmax 0, tmin -66, prcp 0, snow 0\n\n[3] (similarity 0.569)\nobservations row 68: station_id USW00093819, date 2019-02-12, tmax 72, tmin -27, prcp 135, snow 10\n\n[4] (similarity 0.567)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[5] (similarity 0.567)\nobservations row 43: station_id USW00024128, date 2019-02-15, tmax 44, tmin -38, prcp 5, snow 18\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Yes, it is one of the snowiest. December to February usually bring the most snow there, though the peak month varies from year to year."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I format a date as YYYY-MM-DD in JavaScript?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.581)\nobservations row 48: station_id USW00024128, date 2019-02-20, tmax 17, tmin -82, prcp 23, snow 46\n\n[2] (similarity 0.580)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.580)\nobservations row 84: station_id USW00093819, date 2019-02-28, tmax 11, tmin -27, prcp 5, snow 10\n\n[4] (similarity 0.579)\nobservations row 72: station_id USW00093819, date 2019-02-16, tmax 11, tmin -60, prcp 0, snow 0\n\n[5] (similarity 0.578)\nobservations row 26: station_id USW00024121, date 2019-02-26, tmax 111, tmin 28, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`date.toISOString().slice(0, 10)` gives YYYY-MM-DD in UTC. For local time, build it from getFullYear(), getMonth() + 1 and getDate(), padding with padStart(2, '0')."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How many columns does ds:stations have?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.692)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.669)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.641)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[4] (similarity 0.640)\nobservations row 82: station_id USW00093819, date 2019-02-26, tmax 67, tmin -38, prcp 0, snow 0\n\n[5] (similarity 0.639)\nobservations row 66: station_id USW00093819, date 2019-02-10, tmax 6, tmin -66, prcp 43, snow 28\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Six: id, name, state, latitude, longitude and elevation. The table has 4 rows."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which station doesn't report snowfall? ds:sql`SELECT DISTINCT station_id FROM observations WHERE snow IS NULL`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.782)\nobservations row 92: station_id USW00094014, date 2019-02-08, tmax -227, tmin -416, prcp 0, snow null\n\n[2] (similarity 0.781)\nobservations row 91: station_id USW00094014, date 2019-02-07, tmax -243, tmin -382, prcp 0, snow null\n\n[3] (similarity 0.780)\nobservations row 97: station_id USW00094014, date 2019-02-13, tmax -166, tmin -232, prcp 25, snow null\n\n[4] (similarity 0.780)\nobservations row 102: station_id USW00094014, date 2019-02-18, tmax -149, tmin -243, prcp 5, snow null\n\n[5] (similarity 0.780)\nobservations row 100: station_id USW00094014, date 2019-02-16, tmax -116, tmin -166, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Only USW00094014, WILLISTON SLOULIN FLD, has no snowfall values, so it is the station that doesn't report snowfall."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Summarise what we've looked at so far in one sentence."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.602)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[2] (similarity 0.584)\nobservations row 66: station_id USW00093819, date 2019-02-10, tmax 6, tmin -66, prcp 43, snow 28\n\n[3] (similarity 0.584)\nobservations row 41: station_id USW00024128, date 2019-02-13, tmax 44, tmin -16, prcp 112, snow 15\n\n[4] (similarity 0.584)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[5] (similarity 0.584)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "We've looked at the four stations, their schema and elevations, Indianapolis's warmest days, Williston's total precipitation and missing snowfall, and Elko's coldest day."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does `ORDER BY ... LIMIT 1` do in SQLite?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.567)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[2] (similarity 0.550)\nobservations row 1: station_id USW00024121, date 2019-02-01, tmax 100, tmin -55, prcp 0, snow 0\n\n[3] (similarity 0.545)\nobservations row 99: station_id USW00094014, date 2019-02-15, tmax -143, tmin -366, prcp 5, snow null\n\n[4] (similarity 0.544)\nobservations row 2: station_id USW00024121, date 2019-02-02, tmax 100, tmin 6, prcp 91, snow 38\n\n[5] (similarity 0.541)\nobservations row 85: station_id USW00094014, date 2019-02-01, tmax 50, tmin -99, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "It sorts the rows by the given expression and keeps only the first, so ORDER BY x DESC LIMIT 1 gives the row with the largest x."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Try ds:sql`SELECT date, temp FROM observations WHERE station_id = 'USW00093819'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.821)\nobservations row 84: station_id USW00093819, date 2019-02-28, tmax 11, tmin -27, prcp 5, snow 10\n\n[2] (similarity 0.817)\nobservations row 55: station_id USW00024128, date 2019-02-27, tmax 161, tmin 39, prcp 13, snow 0\n\n[3] (similarity 0.816)\nobservations row 62: station_id USW00093819, date 2019-02-06, tmax 106, tmin 44, prcp 267, snow 0\n\n[4] (similarity 0.816)\nobservations row 82: station_id USW00093819, date 2019-02-26, tmax 67, tmin -38, prcp 0, snow 0\n\n[5] (similarity 0.816)\nobservations row 61: station_id USW00093819, date 2019-02-05, tmax 50, tmin -10, prcp 15, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "That query couldn't run: there is no column called temp, so there are no rows to report. Did you mean tmax or tmin?"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How many dry days did Indianapolis have? ds:sql`SELECT COUNT(*) AS dry_days FROM observations WHERE station_id = 'USW00093819' AND prcp = 0`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.735)\nobservations row 84: station_id USW00093819, date 2019-02-28, tmax 11, tmin -27, prcp 5, snow 10\n\n[2] (similarity 0.735)\nobservations row 64: station_id USW00093819, date 2019-02-08, tmax -43, tmin -99, prcp 0, snow 0\n\n[3] (similarity 0.733)\nobservations row 80: station_id USW00093819, date 2019-02-24, tmax 144, tmin -38, prcp 51, snow 0\n\n[4] (similarity 0.733)\nobservations row 40: station_id USW00024128, date 2019-02-12, tmax 17, tmin -171, prcp 0, snow 0\n\n[5] (similarity 0.732)\nobservations row 47: station_id USW00024128, date 2019-02-19, tmax 6, tmin -110, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "14 days at Indianapolis had a prcp of 0. A trace is also stored as 0, so this counts trace days as dry."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Give me a regular expression that matches a US two-letter state code."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.683)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.613)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.597)\nobservations row 2: station_id USW00024121, date 2019-02-02, tmax 100, tmin 6, prcp 91, snow 38\n\n[4] (similarity 0.592)\nobservations row 92: station_id USW00094014, date 2019-02-08, tmax -227, tmin -416, prcp 0, snow null\n\n[5] (similarity 0.591)\nstations row 2: id USW00024128, name WINNEMUCCA AP, state NV, latitude 40.9017, longitude -117.8081, elevation 1310.6\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`^[A-Z]{2}$` matches any two capital letters. To accept only real codes, list them: `^(AL|AK|AZ|...|WY)$`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'm documenting our shorthand. In `\\ds:stations:first`, which punctuation character separates the table name from `first`? Answer with just the character's name."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.707)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): US state, two-letter postal code; latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.689)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.626)\nobservations row 1: station_id USW00024121, date 2019-02-01, tmax 100, tmin -55, prcp 0, snow 0\n\n[4] (similarity 0.624)\nobservations row 46: station_id USW00024128, date 2019-02-18, tmax 6, tmin -99, prcp 0, snow 0\n\n[5] (similarity 0.622)\nobservations row 81: station_id USW00093819, date 2019-02-25, tmax 22, tmin -82, prcp 0, snow 0\n</retrieved-context>"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "store": false,
+      "max_completion_tokens": 16384,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "edits"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to edit (relative or absolute)"
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ],
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Replacement text for this targeted edit."
+                      }
+                    }
+                  },
+                  "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

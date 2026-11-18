@@ -99,9 +99,9 @@ ANSWERS = {
     ),
     'sql-lookalike': (
         ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.',
-         '| USW00024121 | 641 |\n| USW00024128 | 427 |\nUSW00024121 recorded more than USW00024128 (641 vs 427).'],
+         '| USW00024121 | 641 |\n| USW00024128 | 427 |\nUSW00024121 recorded more than USW00024128 (641 vs 427).', 'Elko totalled 641; Winnemucca totalled 427.'],
         ['USW00024121: 427, USW00024128: 641', 'The totals are 641 and 427.', 'USW00024121: 641 and USW00024128: 400',
-         '| USW00024121 | 427 |\n| USW00024128 | 641 |'],
+         '| USW00024121 | 427 |\n| USW00024128 | 641 |', 'Elko: 427, Winnemucca: 641'],
     ),
 }
 

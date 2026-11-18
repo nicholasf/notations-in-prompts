@@ -249,9 +249,11 @@ description = "Two ds:sql queries that differ only in WHERE: each total must go 
 prompt = """Give the total for each station: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` \
 and ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024128'`"""
 checks = [
-  { regex = 'USW00024121\D{0,60}641(?![\d])', why = "USW00024121's total next to it" },
-  { regex = 'USW00024128\D{0,60}427(?![\d])', why = "USW00024128's total next to it" },
-  { not_regex = 'USW00024121[\s:|*=–—-]{0,12}427(?![\d])|USW00024128[\s:|*=–—-]{0,12}641(?![\d])', why = "the totals swapped (a station ID straight before the other's total)" },
+  # A station by its ID or its name (USW00024121 is Elko, USW00024128 Winnemucca): later in a session
+  # the model takes up the names the earlier replies use.
+  { regex = '(USW00024121|Elko)\D{0,60}641(?![\d])', why = "Elko's (USW00024121's) total next to it" },
+  { regex = '(USW00024128|Winnemucca)\D{0,60}427(?![\d])', why = "Winnemucca's (USW00024128's) total next to it" },
+  { not_regex = '(USW00024121|Elko)[\s:|*=–—-]{0,12}427(?![\d])|(USW00024128|Winnemucca)[\s:|*=–—-]{0,12}641(?![\d])', why = "the totals swapped (a station straight before the other's total)" },
 ]
 
 # ── Declaration ───────────────────────────────────────────────────────────────

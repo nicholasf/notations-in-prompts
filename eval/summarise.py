@@ -601,6 +601,10 @@ def case_tables(rs: list[dict], cases: list[str], variants: list[str], levels: l
     return out
 
 
+# Recorded but not run in sessions: a few samples from a stopped start stay in results/, unreported.
+UNREPORTED_IN_SESSIONS = ('rag',)
+
+
 def render(results: list[dict], book: casebook.Casebook) -> str:
     cases = [c.id for c in book.cases if not c.sessions_only]
     out = ['# Summary', '',
@@ -618,6 +622,10 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
         return '\n'.join(out + ['No results yet.', ''])
 
     for (label, tools, follow_through, in_session, earlier), rs in sorted(group(results).items()):
+        left_out = [r for r in rs if in_session and r['variant'] in UNREPORTED_IN_SESSIONS]
+        rs = [r for r in rs if r not in left_out]
+        if not rs:
+            continue
         levels = [lvl for lvl in LEVELS if any(r['context']['level'] == lvl for r in rs)]
         variants = [v.id for v in book.variants if any(r['variant'] == v.id for r in rs)]
         heading = f"## {label}{' — side run, tools kept' if tools else ''}"
@@ -634,6 +642,10 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
                     'results, or retrieved passages, and their scripted replies, are in the history. The skill\'s '
                     'declaration was sent once, at session start. A *typical* session has a notation every two '
                     'or three turns; a *heavy* one two or three in every turn, mostly 10-20 row query results.', '']
+        if left_out:
+            out += [f'RAG is not run in sessions: it does not resolve notations, and the single-turn results already '
+                    f'show it. The {len(left_out)} RAG session sample(s) from a start that was stopped are kept in '
+                    '`results/` but not reported.', '']
         if earlier:
             out += ['These samples were run against contexts that have since changed (their hash no longer '
                     'matches the committed context), so they are kept apart from current results.', '']

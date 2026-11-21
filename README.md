@@ -75,6 +75,41 @@ skill is in the context:
 A tool-call attempt always fails, and lowering their rate is a goal in itself; `SUMMARY.md`
 reports them by motive.
 
+**Single turn with `<notation>` blocks** (`qwen3.8-27b`, 18 November 2026, 720 samples): 717
+passed (pi 359/360, Claude Code 358/360), after the rename re-recorded every skill context. No
+sample tried a tool. Of the 3 failures, one is a check miss (pi on `error` said the dataset
+"doesn't have a table named `observation`", which the check's wording does not cover), one is
+Claude Code reaching the output cap on `first-count-error` as before, and one is Claude Code on
+`sql-aggregate` saying it had no tools to run the query, beside a block that held the total.
+
+**Multi-turn sessions** (`qwen3.8-27b`, 18 November 2026, 6,000 samples; `eval/sessions.toml`).
+Every case asked at turn 10, 25 or 50 of a session, after the earlier turns and their replies: a
+*typical* session with a notation every two or three turns, and a *heavy* one with two to four in
+every turn (124 in all, mostly 10-20 row query results), up to 51k prompt tokens in pi and 54k in
+Claude Code at turn 50. Two cases exist only in sessions: `stale-first` asks a question at turn 2
+and again later, after the data has changed; `recall` asks about a value shown only in turn 3's
+block. The skill, the tool pattern (pi) and the MCP pattern (pi, Claude Code), N=10 each; RAG was
+not run in sessions (see below).
+
+- No context rot at these lengths. The skill passed 99.8% (1198/1200) in pi and 99.5%
+  (1194/1200) in Claude Code, with no drop from turn 10 to 50 or from typical to heavy. The tool
+  pattern passed 93% (1121/1200), MCP 93% (1120/1200) in pi and 91% (1096/1200) in Claude Code,
+  also with no drop by position or size.
+- `recall` passed 100% in every pattern: the model finds a value 47 turns back.
+- Stale data is where the patterns part. With the skill, `stale-first` passed 120/120: the hook
+  resolves the notation again on every message, so the later block holds the new value. With a
+  tool, the model often does not call it again: 61 of 180 tool and MCP samples answered 91, the
+  value from the earlier turn, against the current 137 (typical sessions 45/90 passed, heavy
+  74/90).
+- The error group, the tool patterns' weak point in single turn (3-7%), does better in sessions:
+  27-37% at typical turn 10, 73-97% in heavy sessions. The earlier turns hold error results with
+  replies that report them, and the model follows that example more than it repairs the notation.
+  The skill passed the error group 100% in sessions in both contexts but one sample.
+- `sql-lookalike`'s check was widened during this run: later in a session the model names
+  stations the way the earlier replies do ("Elko totalled 641"), which was right but failed a
+  check that wanted the station ID; the stored scores were rescored (232 samples).
+- Claude Code's MCP run lost 118 samples to a dropped connection to the model; they were rerun.
+
 **Single turn, `:first` with a count** (`qwen3.8-27b`, 15 November 2026, 720 samples): 715
 passed (pi 360/360, Claude Code 355/360). The form `ds:{table}:sample` became `ds:{table}:first`,
 with an optional count (`ds:{table}:first:{n}`), to show a notation taking a parameter; that
@@ -148,7 +183,10 @@ The previous single-turn run (15 November 2026, with `:sample`, 960 samples) is 
 correctly when the tool call failed. No sample tried a tool after an expanded form, which was the
 main cause of failure in the first run.
 
-Next: multi-turn sessions, with the question at turns 10, 25 and 50.
+RAG was dropped from the multi-turn run: it does not resolve a notation, so a longer session
+cannot change what retrieval returns. It is kept as a counterpoint to notations, for a separate
+experiment on the kind of question it suits: plain-language questions whose answers are passages
+of prose, where nobody can name the answer in advance.
 
 The first test run (`qwen3.8-27b`, 14 November 2026, 2,700 samples, an earlier form with a
 session-start hint) is archived in `archive/2026-11-14-first-run/`. Every failure there was a

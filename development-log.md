@@ -166,3 +166,11 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-18 — Record the multi-turn contexts
 
 - 840 session contexts recorded (pi 480: skill, tool, MCP, RAG; Claude Code 360: skill, MCP, RAG), pi 1.5.0 and Claude Code 2.1.326, no failures, scanned.
+
+## 2026-11-22 — Run and report the multi-turn sessions
+
+- Ran skill, tool and MCP sessions (typical and heavy, turns 10/25/50, N=10; 6,000 samples) and the skill single turn with <notation> blocks (720). No context rot; stale data separates the patterns. RAG dropped from sessions. sql-lookalike check widened and results rescored. README Status and SUMMARY.md updated.
+
+## 2026-11-22 — Multi-turn sessions across the patterns: typical and heavy
+
+- All sub-tasks done: 840 session contexts recorded; skill, tool and MCP run in typical and heavy sessions at turns 10/25/50 (RAG dropped after single turn). No context rot; stale data separates the skill from tool and MCP.

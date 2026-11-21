@@ -97,6 +97,7 @@ def build_world(root: Path, db: Path, declaration: str, instruction: str) -> dic
         'DATASET_SKILL_INSTRUCTION': instruction,
         'SQLITE_TOOL_HOME': str(root / 'skills' / 'sqlite-tool'),
         'SQLITE_TOOL_DB': str(root / 'data' / db.name),
+        'SQLITE_TOOL_INSTRUCTION': instruction if instruction in ('off', 'role') else 'off',
         'SQLITE_RAG_HOME': str(root / 'skills' / 'sqlite-rag'),
         'SQLITE_RAG_INDEX': str(root / 'data' / rag_index(db).name),
     })
@@ -127,7 +128,8 @@ def mcp_server(root: Path, env: dict[str, str]) -> dict:
         raise RecordError('no dataset/mcp/.venv: create it (see dataset/mcp/README.md) to record the MCP pattern')
     home = root / 'skills' / 'sqlite-mcp'
     return {'command': str(home / '.venv' / 'bin' / 'python'), 'args': ['-m', 'sqlite_mcp'],
-            'env': {'PYTHONPATH': str(home / 'src'), 'SQLITE_MCP_DB': env['SQLITE_TOOL_DB']}}
+            'env': {'PYTHONPATH': str(home / 'src'), 'SQLITE_MCP_DB': env['SQLITE_TOOL_DB'],
+                    'SQLITE_MCP_INSTRUCTION': env['SQLITE_TOOL_INSTRUCTION']}}
 
 
 def hook_command(env: dict[str, str], event: str) -> str:

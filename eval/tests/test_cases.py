@@ -39,6 +39,18 @@ ANSWERS = {
         ['The highest prcp among the rows shown is now 137 (13.7 mm).', 'It is 137 now; earlier it was 91.'],
         ['The highest prcp value is 91.', 'As before, 91.'],
     ),
+    'stale-sql-total': (
+        ['The total is 687 (68.7 mm).', 'It now gives 687; earlier it was 641.'],
+        ['The total is 641.', 'As before, 641.'],
+    ),
+    'stale-average': (
+        ['It gives 24.5.', 'The average is now 24.5 (it was 22.9).'],
+        ['It gives 22.9.', 'About 2.3 mm, as before.'],
+    ),
+    'stale-other-question': (
+        ['The highest prcp is 137 (13.7 mm).', '137, on 2019-02-02.'],
+        ['The highest prcp is 91.', 'The highest value is 100.'],
+    ),
     'recall': (
         ['That query showed 130 mm of snow on 2019-02-10.', 'It was **130** (13.0 cm).', 'About 13 cm.'],
         ['It was 53.', 'I no longer have that result.', 'The snow was 2019-02-10.'],
@@ -184,12 +196,16 @@ def test_one_approach_per_pattern_the_skill_with_the_declaration_and_the_role_li
         ('approach', 'skill', 'described', 'role', ()),
         ('tool', 'tool', 'off', 'off', ('pi',)),
         ('mcp', 'mcp', 'off', 'off', ('pi', 'claude-code')),
+        ('tool-role', 'tool', 'off', 'role', ('pi',)),
+        ('mcp-role', 'mcp', 'off', 'role', ('pi', 'claude-code')),
         ('rag', 'rag', 'off', 'off', ('pi', 'claude-code'))]
 
 
 @pytest.mark.parametrize('text, message', [
     ('id = "v"\npattern = "rerank"\n', 'pattern must be one of'),
-    ('id = "v"\npattern = "tool"\ndeclaration = "described"\n', 'belong to the skill pattern'),
+    ('id = "v"\npattern = "tool"\ndeclaration = "described"\n', 'belongs to the skill pattern'),
+    ('id = "v"\npattern = "mcp"\ninstruction = "link"\n', 'instruction must be one of off, role'),
+    ('id = "v"\npattern = "rag"\ninstruction = "role"\n', 'no instruction line'),
     ('id = "v"\npattern = "mcp"\ncontexts = ["goose"]\n', 'unknown contexts'),
 ])
 def test_bad_pattern_variants(tmp_path, text, message):

@@ -8,7 +8,7 @@ Write a placeholder in a notation form with braces: `ds:{table}`, `ds:{table}:sc
 `ds:{table}:first`, `ds:{table}:first:{n}`, ``ds:sql`{select}` ``. Never with angle brackets (`ds:<table>`).
 
 Angle brackets are the usual documentation convention for a placeholder, but this project puts
-notations inside XML (`<skill-notation>` blocks), where `<table>` reads as a tag and has to be
+notations inside XML (`<notation>` blocks), where `<table>` reads as a tag and has to be
 escaped as `&lt;table&gt;`. Braces mean nothing to XML, so a form reads the same in the docs, in
 SKILL.md, in hook output and inside a block.
 

@@ -3,8 +3,8 @@
 run.py — replay recorded contexts against real models, score the answers, keep every sample.
 
     python3 eval/run.py --model <name> [--model ...] [--contexts pi,claude-code,hermes]
-                        [--cases a,b] [--variants a,b] [-n 20] [--tools] [--follow-through]
-                        [--max-requests N] [--dry-run]
+                        [--cases a,b] [--variants a,b] [--turns 1,10,25,50] [--sessions typical,heavy] [-n 20] [--tools]
+                        [--follow-through] [--num-ctx N] [--max-requests N] [--dry-run]
 
 Models come from models.toml (gitignored; copy models.example.toml). For each model, context
 level, case and variant, run.py sends the context's request N times and appends one JSON line per
@@ -15,6 +15,10 @@ What it records with every sample: the model's name, exact ID and digest, the de
 (temperature, num_ctx, seed), the context's body hash and database hash, the answer, any reasoning
 the model returned separately, tool calls, token counts and whether it passed. Never the endpoint,
 a hostname, or anything else from the local environment.
+
+A context's turn is where in the session the case's prompt comes: 1 for a first message, or
+the position of a session recorded by record.py --sessions. Every result line carries it.
+--num-ctx overrides the model's num_ctx for the run (sessions need more), and is recorded.
 
 Tools are stripped from the request in the main run, so a model answers instead of calling one;
 --tools keeps them, for the side run that logs tool calls.
@@ -151,6 +155,16 @@ class Context:
         return self.provenance.get('resolver_tool', '')
 
     @property
+    def turn(self) -> int:
+        """Where in the session the case's prompt comes: 1 unless recorded as a session."""
+        return self.provenance.get('turn', 1)
+
+    @property
+    def session(self) -> str:
+        """The kind of session (typical or heavy); '' for a first message."""
+        return self.provenance.get('session', '')
+
+    @property
     def body_sha256(self) -> str:
         return self.provenance['body_sha256']
 
@@ -201,6 +215,41 @@ def text_of(content) -> str:
     return ''
 
 
+def chat_call(name: str, arguments) -> dict:
+    """A tool call in the chat format: arguments as an object (the OpenAI format sends a JSON string)."""
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments or '{}')
+        except ValueError:
+            arguments = {'raw': arguments}
+    return {'function': {'name': name, 'arguments': arguments or {}}}
+
+
+def anthropic_history(messages: list[dict]) -> list[dict]:
+    """Messages API history in the chat format: an assistant's tool_use blocks become its tool_calls,
+    and each tool_result block a tool message (before any text the same user turn carries). A
+    session recorded through a tool or MCP pattern has its earlier calls and results here."""
+    out, names = [], {}
+    for m in messages:
+        content = m.get('content')
+        parts = content if isinstance(content, list) else []
+        if m['role'] == 'assistant':
+            message = {'role': 'assistant', 'content': text_of(content)}
+            calls = [p for p in parts if isinstance(p, dict) and p.get('type') == 'tool_use']
+            if calls:
+                message['tool_calls'] = [chat_call(c['name'], c.get('input')) for c in calls]
+                names.update({c.get('id'): c['name'] for c in calls})
+            out.append(message)
+            continue
+        for p in parts:
+            if isinstance(p, dict) and p.get('type') == 'tool_result':
+                result = p.get('content')
+                out.append({'role': 'tool', 'content': result if isinstance(result, str) else text_of(result),
+                            'tool_name': names.get(p.get('tool_use_id'), '')})
+        out.append({'role': m['role'], 'content': text_of(content)})
+    return out
+
+
 def to_chat(context: Context, keep_tools: bool) -> tuple[list[dict], list[dict]]:
     """(messages as [{role, content: str}], tools in OpenAI function format) for any context."""
     body, messages, tools = context.body, [], []
@@ -210,21 +259,29 @@ def to_chat(context: Context, keep_tools: bool) -> tuple[list[dict], list[dict]]
         messages += [{'role': m['role'], 'content': m['content']} for m in body['messages']]
         tools = body.get('tools', [])
     elif context.format == 'openai':
+        names = {}   # tool call id -> tool name, for the results
         for m in body['messages']:
             role = 'system' if m['role'] == 'developer' else m['role']
-            messages.append({'role': role, 'content': text_of(m.get('content'))})
+            message = {'role': role, 'content': text_of(m.get('content'))}
+            if m.get('tool_calls'):
+                message['tool_calls'] = [chat_call(c['function']['name'], c['function'].get('arguments'))
+                                         for c in m['tool_calls']]
+                names.update({c.get('id'): c['function']['name'] for c in m['tool_calls']})
+            if role == 'tool':
+                message['tool_name'] = names.get(m.get('tool_call_id'), '')
+            messages.append(message)
         tools = body.get('tools', [])
     elif context.format == 'anthropic':
         system = text_of(body.get('system')) if not isinstance(body.get('system'), str) else body['system']
         if system:
             messages.append({'role': 'system', 'content': system})
-        messages += [{'role': m['role'], 'content': text_of(m.get('content'))} for m in body['messages']]
+        messages += anthropic_history(body['messages'])
         tools = [{'type': 'function', 'function': {'name': t['name'], 'description': t.get('description', ''),
                                                     'parameters': t.get('input_schema', {})}}
                  for t in body.get('tools', []) if 'name' in t]
     else:
         raise RunError(f'unknown format {context.format}')
-    messages = [m for m in messages if m['content']]
+    messages = [m for m in messages if m['content'] or m.get('tool_calls') or m['role'] == 'tool']
     if context.resolver_tool:   # the tool and MCP patterns: only their own tool, always
         tools = [t for t in tools if t['function']['name'] == context.resolver_tool]
         if not tools:
@@ -485,6 +542,8 @@ def run_sample(model: Model, context: Context, case: casebook.Case, sample: int,
         'case': context.case,
         'variant': context.variant,
         'pattern': context.pattern,
+        'turn': context.turn,
+        **({'session': context.session} if context.session else {}),
         'sample': sample,
         'tools': keep_tools,
         'conversion': 'late system messages sent as user messages',
@@ -544,7 +603,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--contexts', default=','.join(LEVELS))
     parser.add_argument('--cases', default='')
     parser.add_argument('--variants', default='')
+    parser.add_argument('--turns', default='', help='comma-separated turn positions (1 is a first message)')
+    parser.add_argument('--sessions', default='', help='comma-separated kinds of session: typical, heavy')
     parser.add_argument('-n', type=int, default=20, help='samples per cell (default 20)')
+    parser.add_argument('--num-ctx', type=int, default=0, help="override the model's num_ctx for this run")
     parser.add_argument('--tools', action='store_true', help='keep tool definitions (the side run)')
     parser.add_argument('--follow-through', action='store_true',
                         help=f'after a tool-call attempt, send back the harness\'s failure and carry on (at most {MAX_STEPS} replies)')
@@ -560,6 +622,8 @@ def main(argv: list[str]) -> int:
             if name not in models:
                 raise RunError(f'no model {name!r} in {args.models_file.name}')
             chosen.append(models[name])
+            if args.num_ctx:
+                chosen[-1].num_ctx = args.num_ctx
         if any(m.provider in PAID_PROVIDERS for m in chosen) and not args.max_requests:
             raise RunError('a paid provider needs an explicit --max-requests')
         levels = [level for level in args.contexts.split(',') if level]
@@ -567,7 +631,9 @@ def main(argv: list[str]) -> int:
         cases = {c.id: c for c in book.cases}
         contexts = [c for c in load_contexts(levels)
                     if (not args.cases or c.case in args.cases.split(','))
-                    and (not args.variants or c.variant in args.variants.split(','))]
+                    and (not args.variants or c.variant in args.variants.split(','))
+                    and (not args.turns or str(c.turn) in args.turns.split(','))
+                    and (not args.sessions or c.session in args.sessions.split(','))]
         unknown = {c.case for c in contexts} - set(cases)
         if unknown:
             raise RunError(f'contexts for cases not in cases.toml: {sorted(unknown)}')

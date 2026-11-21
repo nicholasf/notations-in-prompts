@@ -5,15 +5,16 @@
     "variant": "approach",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-15",
+    "recorded_on": "2026-11-18",
     "prompt": "What prcp value is recorded for station USW00024121 on 2019-02-02? ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`",
+    "pattern": "skill",
     "declaration": "described",
     "instruction": "role",
     "database": "ghcn-counterfactual.sqlite",
     "database_content_sha256": "5c784c267bcb001faf512c71a7a56867fba514fdf0f769cc9053b435003545d9",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "57f4d50b824b8216fea1959722e49a8965eb417b998e5210d6d1a6b39d67e034"
+    "body_sha256": "49c52e6eaf9de83c074134d5f6eae63ceb54e538d8e49de559577f712ca0b630"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +39,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`</notation>\n  <instruction>This is the data ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'\n    1 row:\n    date | prcp\n    2019-02-02 | 137\n  </expanded>\n</skill-notation>"
+              "text": "<notation-key source=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</notation-key>\n\n<notation source=\"dataset\" key=\"ds\" ref=\"ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'`\">\n  <instruction>This is the data ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date = '2019-02-02'\n    1 row:\n    date | prcp\n    2019-02-02 | 137\n  </expanded>\n</notation>"
             }
           ]
         }

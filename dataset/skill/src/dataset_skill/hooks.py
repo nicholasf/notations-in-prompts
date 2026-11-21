@@ -3,8 +3,8 @@
     python -m dataset_skill hook session-start [--format text|claude|hermes]
     python -m dataset_skill hook prompt        [--format text|claude|hermes]   (prompt on stdin)
 
-session-start prints the <skill-notation-key> declaration of the notation key and its forms,
-once per session. prompt reads the user's prompt and prints a <skill-notation> block for each ds
+session-start prints the <notation-key> declaration of the notation key and its forms,
+once per session. prompt reads the user's prompt and prints a <notation> block for each ds
 notation in it, or nothing.
 
 --format claude reads Claude Code's hook JSON on stdin and writes

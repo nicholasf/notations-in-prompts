@@ -1,0 +1,38 @@
+title = "Pattern support in sessions"
+goal = "Sessions record and replay for the tool, MCP and RAG patterns as each would really accumulate history."
+model = "claude-opus-5-5"
+agent = "claude-code"
+status = "completed"
+created = "2026-11-17 19:02:12"
+short_code = "20261117190212"
+background = ""
+changes = ["stub_model.py: scripted earlier turns for tool and MCP issue the pattern's tool call for each notation, then the scripted reply; the real resolver answers, so results in the history are genuine", "RAG: retrieval runs on every earlier turn through the hook, so retrieved blocks accrue", "run.py replays the final turn per pattern as in single turn (resolver calls answered by the pattern's own code)", "confirm qwen3.8-27b fits on the inference machine's GPU at num_ctx 65536"]
+files_to_read = []
+open_questions = []
+recommended_approach = ""
+done_when = ["one session per pattern and harness records and replays", "pytest passes"]
+preflight = '''
+## Pre-flight ⏳ L1 (local)
+
+- Spec: 252 tokens
+- Files: (none listed)
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~12,252 tokens
+- Complexity: L1 — fits comfortably — well within context window
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""
+
+[results]
+tests = "407 pass, 1 skipped"
+files_changed = "eval/harness/record.py, stub_model.py, run.py, tests"
+summary = "Earlier turns of tool and MCP sessions: the stub calls the pattern's tool once per notation (own call and message ids, since Claude Code merges responses sharing a message id) and the real resolver answers; the recorder checks the count of results. Claude Code sessions get the setup's MCP config, --allowedTools for the resolver, and a watchdog. RAG retrieves on every turn; a stale RAG session swaps the index with the database. run.py keeps tool calls and results in a recorded history on replay (they were dropped as non-text). qwen3.8-27b at num_ctx 65536 is 100% on the GPU."

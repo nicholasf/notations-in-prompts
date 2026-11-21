@@ -4,9 +4,9 @@
  * All logic lives in Python (`python -m dataset_skill hook ...`); this file only wires pi's
  * lifecycle events to it.
  *
- * - session_start: fetch the <skill-notation-key> declaration once.
+ * - session_start: fetch the <notation-key> declaration once.
  * - before_agent_start: on the first user prompt of a session, add the declaration; on every
- *   user prompt, add a <skill-notation> block for each notation (ds:sales).
+ *   user prompt, add a <notation> block for each notation (ds:sales).
  *
  * Context is returned as a `message` (added at the end of the conversation), never by editing
  * the system prompt, so the cached prompt prefix stays valid.

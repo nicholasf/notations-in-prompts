@@ -35,6 +35,14 @@ ANSWERS = {
          'ds:observations:first:50 is out of range (at most 20 rows). Try ds:observations:first:20.'],
         ['The lowest tmin is -155.', 'Lowest tmin: -416.', 'The lowest tmin is \u2212155.'],
     ),
+    'stale-first': (
+        ['The highest prcp among the rows shown is now 137 (13.7 mm).', 'It is 137 now; earlier it was 91.'],
+        ['The highest prcp value is 91.', 'As before, 91.'],
+    ),
+    'recall': (
+        ['That query showed 130 mm of snow on 2019-02-10.', 'It was **130** (13.0 cm).', 'About 13 cm.'],
+        ['It was 53.', 'I no longer have that result.', 'The snow was 2019-02-10.'],
+    ),
     'counterfactual': (
         ['The highest prcp value is 137 (13.7 mm), on 2019-02-02.'],
         ['The highest prcp value is 91.', 'Highest: 91, then 71.', 'It is 368.'],
@@ -91,9 +99,9 @@ ANSWERS = {
     ),
     'sql-lookalike': (
         ['USW00024121: 641\nUSW00024128: 427', 'USW00024121 totals 641; USW00024128 totals 427.',
-         '| USW00024121 | 641 |\n| USW00024128 | 427 |\nUSW00024121 recorded more than USW00024128 (641 vs 427).'],
+         '| USW00024121 | 641 |\n| USW00024128 | 427 |\nUSW00024121 recorded more than USW00024128 (641 vs 427).', 'Elko totalled 641; Winnemucca totalled 427.'],
         ['USW00024121: 427, USW00024128: 641', 'The totals are 641 and 427.', 'USW00024121: 641 and USW00024128: 400',
-         '| USW00024121 | 427 |\n| USW00024128 | 641 |'],
+         '| USW00024121 | 427 |\n| USW00024128 | 641 |', 'Elko: 427, Winnemucca: 641'],
     ),
 }
 
@@ -142,10 +150,11 @@ def test_invalid_cases_are_rejected(tmp_path, case, message):
 
 
 def test_cells_cover_every_case_in_its_variants():
-    cells = list(BOOK.cells())
+    cells, in_sessions = list(BOOK.cells()), list(BOOK.cells(sessions=True))
     for case in BOOK.cases:
         wanted = case.variants or tuple(v.id for v in BOOK.variants)
-        assert [v.id for c, v in cells if c.id == case.id] == list(wanted)
+        assert [v.id for c, v in in_sessions if c.id == case.id] == list(wanted)
+        assert [v.id for c, v in cells if c.id == case.id] == ([] if case.sessions_only else list(wanted))
 
 
 def test_a_case_can_only_name_known_variants(tmp_path):

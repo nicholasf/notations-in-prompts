@@ -5,15 +5,16 @@
     "variant": "approach",
     "harness": "pi",
     "harness_version": "1.5.0",
-    "recorded_on": "2026-11-15",
+    "recorded_on": "2026-11-18",
     "prompt": "List the prcp values from ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`",
+    "pattern": "skill",
     "declaration": "described",
     "instruction": "role",
     "database": "ghcn.sqlite",
     "database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",
-    "body_sha256": "dfa5615191cab569827e97b6d5d84fa988b9b48342a3e07ff1930652fde6b7d4"
+    "body_sha256": "0594a32e5e4499d53c2a1f52e7f7f281e55893096aea3eef573e5a19d171d600"
   },
   "request": {
     "path": "/v1/chat/completions",
@@ -38,7 +39,7 @@
           "content": [
             {
               "type": "text",
-              "text": "<skill-notation-key skill=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</skill-notation-key>\n\n<skill-notation skill=\"dataset\" key=\"ds\">\n  <notation>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`</notation>\n  <instruction>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'` in the user's message was looked up and could not be resolved. Your role is to evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.</instruction>\n  <error>\n    The query could not be run: no such column: prcpp.\n  </error>\n</skill-notation>"
+              "text": "<notation-key source=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</notation-key>\n\n<notation source=\"dataset\" key=\"ds\" ref=\"ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'`\">\n  <instruction>ds:sql`SELECT date, prcpp FROM observations WHERE station_id = 'USW00024121'` in the user's message was looked up and could not be resolved. Your role is to evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.</instruction>\n  <error>\n    The query could not be run: no such column: prcpp.\n  </error>\n</notation>"
             }
           ]
         }

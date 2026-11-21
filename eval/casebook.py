@@ -14,7 +14,7 @@ DATA = REPO / 'data'
 CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
 INSTRUCTIONS = ('off', 'link', 'role')           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
-GROUPS = ('read', 'provenance', 'look-alike', 'error', 'scope', 'ignore', 'declaration')
+GROUPS = ('read', 'provenance', 'look-alike', 'error', 'scope', 'ignore', 'declaration', 'stale', 'recall')
 PATTERNS = ('skill', 'tool', 'mcp', 'rag')   # how data reaches the model: see dataset/README.md
 HARNESSES = ('pi', 'claude-code', 'hermes')
 
@@ -55,6 +55,7 @@ class Case:
     group: str
     checks: tuple[Check, ...] = field(default_factory=tuple)
     variants: tuple[str, ...] = ()      # empty: every variant
+    sessions_only: bool = False         # asked only later in a session (eval/sessions.toml)
 
     @property
     def database_path(self) -> Path:
@@ -66,9 +67,12 @@ class Casebook:
     cases: tuple[Case, ...]
     variants: tuple[Variant, ...]
 
-    def cells(self):
-        """Every (case, variant) pair, in file order; a case that lists variants gets only those."""
+    def cells(self, sessions: bool = False):
+        """Every (case, variant) pair, in file order; a case that lists variants gets only those.
+        A sessions-only case is a cell only of sessions."""
         for case in self.cases:
+            if case.sessions_only and not sessions:
+                continue
             for variant in self.variants:
                 if not case.variants or variant.id in case.variants:
                     yield case, variant
@@ -129,7 +133,7 @@ def load(path: Path = CASES) -> Casebook:
     cases = []
     for c in raw.get('case', []):
         where = f"case {c.get('id', '?')}"
-        extra = set(c) - {'id', 'description', 'prompt', 'database', 'group', 'checks', 'variants'}
+        extra = set(c) - {'id', 'description', 'prompt', 'database', 'group', 'checks', 'variants', 'sessions_only'}
         if extra:
             raise CaseError(f'{where}: unknown keys {sorted(extra)}')
         if c.get('group') not in GROUPS:
@@ -138,7 +142,7 @@ def load(path: Path = CASES) -> Casebook:
         if not checks:
             raise CaseError(f'{where}: no checks')
         cases.append(Case(c['id'], c.get('description', ''), c['prompt'], c.get('database', default_db),
-                          c['group'], checks, tuple(c.get('variants', ()))))
+                          c['group'], checks, tuple(c.get('variants', ())), bool(c.get('sessions_only', False))))
 
     for kind, items in (('case', cases), ('variant', variants)):
         ids = [i.id for i in items]
@@ -158,3 +162,86 @@ def load(path: Path = CASES) -> Casebook:
         if not case.database_path.is_file():
             raise CaseError(f'case {case.id}: no database {case.database_path.relative_to(REPO)}')
     return Casebook(tuple(cases), tuple(variants))
+
+
+# ── Sessions (eval/sessions.toml) ────────────────────────────────────────────
+
+SESSIONS = EVAL / 'sessions.toml'
+KINDS = ('typical', 'heavy')   # the two scripts of earlier turns
+
+
+@dataclass(frozen=True)
+class Turn:
+    prompt: str
+    reply: str
+
+
+@dataclass(frozen=True)
+class Insert:
+    """An extra earlier turn for one case: its own question against older data (stale), or the
+    block a later question refers back to (recall)."""
+    case: str
+    at: int                       # the turn it takes in the session
+    turn: Turn
+    earlier_database: str = ''    # stale: the database the session runs on until the last turn
+
+
+@dataclass(frozen=True)
+class Sessions:
+    positions: tuple[int, ...]
+    scripts: dict                 # kind -> tuple[Turn, ...]
+    avoid: tuple[str, ...]
+    inserts: tuple[Insert, ...]
+
+    @property
+    def turns(self) -> tuple[Turn, ...]:
+        """Every scripted turn, of both kinds."""
+        return tuple(t for kind in KINDS for t in self.scripts[kind])
+
+    def earlier(self, case: Case, position: int, kind: str = 'typical') -> tuple[list[Turn], str]:
+        """The turns before the case's prompt at this position, and the database they run on."""
+        insert = next((i for i in self.inserts if i.case == case.id), None)
+        turns = list(self.scripts[kind])
+        if insert:
+            turns.insert(insert.at - 1, insert.turn)
+        return turns[:position - 1], (insert.earlier_database or case.database) if insert else case.database
+
+
+def load_sessions(book: Casebook, path: Path = SESSIONS) -> Sessions:
+    raw = tomllib.loads(path.read_text())
+    extra = set(raw) - {'positions', 'avoid', 'insert', *KINDS}
+    if extra:
+        raise CaseError(f'{path.name}: unknown keys {sorted(extra)}')
+    positions = tuple(raw.get('positions', ()))
+    if not positions or any(not isinstance(p, int) or p < 2 for p in positions):
+        raise CaseError(f'{path.name}: positions must be turn numbers above 1')
+    scripts = {}
+    for kind in KINDS:
+        turns = []
+        for i, t in enumerate(raw.get(kind, []), 1):
+            if set(t) != {'prompt', 'reply'} or not t['prompt'] or not t['reply']:
+                raise CaseError(f'{path.name}: {kind} turn {i} needs exactly a prompt and a reply')
+            turns.append(Turn(t['prompt'], t['reply']))
+        if max(positions) - 1 > len(turns):
+            raise CaseError(f'{path.name}: position {max(positions)} needs {max(positions) - 1} earlier {kind} '
+                            f'turns, there are {len(turns)}')
+        if len({t.prompt for t in turns}) != len(turns):
+            raise CaseError(f'{path.name}: {kind} turns must have different prompts')
+        scripts[kind] = tuple(turns)
+    inserts = []
+    for s in raw.get('insert', []):
+        if not {'case', 'at', 'prompt', 'reply'} <= set(s) <= {'case', 'at', 'prompt', 'reply', 'earlier_database'}:
+            raise CaseError(f'{path.name}: an [[insert]] needs case, at, prompt and reply (and may have earlier_database)')
+        if s['case'] not in {c.id for c in book.cases}:
+            raise CaseError(f"{path.name}: insert case {s['case']} is not in cases.toml")
+        if s.get('earlier_database') and not (DATA / s['earlier_database']).is_file():
+            raise CaseError(f"{path.name}: no database {s['earlier_database']}")
+        if not 1 <= s['at'] < min(positions):
+            raise CaseError(f"{path.name}: insert turn {s['at']} must come before every position")
+        inserts.append(Insert(s['case'], s['at'], Turn(s['prompt'], s['reply']), s.get('earlier_database', '')))
+    prompts = [t.prompt for kind in KINDS for t in scripts[kind]] + [c.prompt for c in book.cases]
+    for kind in KINDS:
+        for t in scripts[kind]:
+            if any(t.prompt != p and t.prompt in p for p in prompts):
+                raise CaseError(f'{path.name}: the prompt {t.prompt!r} is part of another prompt')
+    return Sessions(positions, scripts, tuple(raw.get('avoid', ())), tuple(inserts))

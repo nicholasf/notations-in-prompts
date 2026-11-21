@@ -28,6 +28,10 @@ skill, one column per variant, and in a section of their own on their tool calls
 sample, whether the model called once for each notation in the prompt and passed each exactly,
 calls where none was wanted, and the whole cost of a sample (every reply, not only the first).
 
+Samples asked later in a session (a context recorded by record.py --sessions, turn above 1)
+are reported in their own section, with pass rates by turn position, never averaged in with
+first-message samples.
+
 A sample whose context hash is not the committed context's current hash was run against an
 earlier version of that context (re-recorded after a change, say). Those samples are reported
 in their own section, never averaged in with current ones.
@@ -61,8 +65,8 @@ READING = '''## How to read this
   requests recorded once through each harness (against a local stub model) and replayed here to
   the model under test, one turn, with tool definitions removed. No harness runs during the eval.
 - **The approach**: one form of the skill pattern is tested (variant `approach`): the
-  `<skill-notation-key>` declaration at session start, and the `<instruction>` line in every
-  `<skill-notation>` block.
+  `<notation-key>` declaration at session start, and the `<instruction>` line in every
+  `<notation>` block.
 - **Context cost**: the mean prompt tokens the model reported for a sample's first reply.
 - **Case**: one prompt and its checks, in `eval/cases.toml`. The "by case" tables break each
   context down by case.
@@ -70,11 +74,11 @@ READING = '''## How to read this
 - **Pass rate**: passed samples over samples that got an answer; errors (endpoint down, context
   too long) are counted apart.
 - **Tool-call attempt**: an answer that tried to call a tool instead of answering (a real call,
-  one written out as text, or the model writing its own `<skill-notation>` block). Tools are
+  one written out as text, or the model writing its own `<notation>` block). Tools are
   removed from the request, so the call never runs: a tool-call attempt always fails, whatever
   else its text contains. Lowering their rate is a goal in itself, so they are reported apart.
 - **Motive** of an attempt, read from its reasoning and the call by keyword rules in
-  `eval/toolcalls.py` (approximate): *imitated the hook* (wrote its own `<skill-notation>`
+  `eval/toolcalls.py` (approximate): *imitated the hook* (wrote its own `<notation>`
   block), *calling the notation as a tool* (a Skill or ToolSearch call, or running `ds:…` as a
   command), *looking for the data itself* (more than the block gave: the whole table, a file, the
   right table after an error block), *verifying the expanded form* (had the answer, checked it
@@ -132,7 +136,7 @@ def attempt(r: dict) -> dict | None:
 
 @lru_cache(maxsize=None)
 def block_is_error(context_file: str) -> bool:
-    """Whether the recorded context's <skill-notation> block is an error block."""
+    """Whether the recorded context's <notation> block is an error block."""
     try:
         return '<error>' in (REPO / context_file).read_text()
     except OSError:
@@ -208,8 +212,12 @@ def model_label(r: dict) -> str:
     return f"{r['runner']} / {r['model']['name']} `{r['model']['digest'][:12]}`"
 
 
+def turn(r: dict) -> int:
+    return r.get('turn', 1)
+
+
 def group(results: list[dict]) -> dict:
-    """{(model label, tools, follow-through, earlier contexts): [result, ...]}
+    """{(model label, tools, follow-through, in a session, earlier contexts): [result, ...]}
 
     Follow-through is a property of the skill's samples. Tool and MCP samples follow their own
     tool's calls anyway, so they join the same model's skill samples (follow-through or not, in
@@ -220,13 +228,85 @@ def group(results: list[dict]) -> dict:
         if r.get('resolver') is not None:
             patterned.append(r)
         else:
-            groups[(model_label(r), r['tools'], is_follow_through(r), not is_current(r))].append(r)
+            groups[(model_label(r), r['tools'], is_follow_through(r), turn(r) > 1, not is_current(r))].append(r)
     for r in patterned:
-        label, earlier = model_label(r), not is_current(r)
-        key = next((k for k in [(label, r['tools'], True, earlier), (label, r['tools'], False, earlier)]
-                    if k in groups), (label, r['tools'], False, earlier))
+        label, session, earlier = model_label(r), turn(r) > 1, not is_current(r)
+        key = next((k for k in [(label, r['tools'], True, session, earlier), (label, r['tools'], False, session, earlier)]
+                    if k in groups), (label, r['tools'], False, session, earlier))
         groups[key].append(r)
     return groups
+
+
+def session_kind(r: dict) -> str:
+    return r.get('session', 'typical')
+
+
+BANDS = ((0, 8_000, 'under 8k'), (8_000, 16_000, '8k-16k'), (16_000, 32_000, '16k-32k'), (32_000, 10**9, '32k and over'))
+
+
+def turn_tables(rs: list[dict], book: casebook.Casebook, variants: list[str], levels: list[str]) -> list[str]:
+    """Sessions: pass rates by kind of session and turn position, for each context and variant; the
+    context size each position reaches; and pass rates by context size (prompt tokens of the first
+    reply), which reads context rot directly."""
+    columns = [(k, n) for k in casebook.KINDS for n in sorted({turn(r) for r in rs if session_kind(r) == k})]
+    heads_ = [f'{k} {n}' for k, n in columns]
+    rows = [(lvl, v) for lvl in levels for v in variants
+            if any(r['context']['level'] == lvl and r['variant'] == v for r in rs)]
+
+    def at(r, column) -> bool:
+        return (session_kind(r), turn(r)) == column
+
+    def cell(pick) -> str:
+        answered = [r for r in rs if not r.get('error') and pick(r)]
+        return rate(sum(bool(r['passed']) for r in answered), len(answered)) if answered else '–'
+
+    def table(title, first_heads, keys, pick_row) -> list[str]:
+        lines = [title, '', '| ' + ' | '.join(first_heads + heads_) + ' |', '|' + '---|' * (len(first_heads) + len(columns))]
+        for key in keys:
+            lines.append('| ' + ' | '.join(key[1] + [cell(lambda r, c=c, k=key: pick_row(r, k[0]) and at(r, c))
+                                                      for c in columns]) + ' |')
+        return lines + ['']
+
+    label = {lvl: LABELS.get(lvl, lvl) for lvl in levels}
+    out = table('Pass rate by kind of session and turn position: context and variant ↓, kind and turn →',
+                ['context', 'variant'], [((lvl, v), [label[lvl], f'`{v}`']) for lvl, v in rows],
+                lambda r, k: (r['context']['level'], r['variant']) == k)
+
+    out += ['Context size: mean prompt tokens of the first reply at each position', '',
+            '| context | variant | ' + ' | '.join(heads_) + ' |', '|---|---|' + '---|' * len(columns)]
+    for lvl, v in rows:
+        sizes = []
+        for c in columns:
+            tokens = [first_prompt_tokens(r) for r in rs if (r['context']['level'], r['variant']) == (lvl, v)
+                      and at(r, c) and not r.get('error')]
+            tokens = [x for x in tokens if x]
+            sizes.append(f'{round(statistics.mean(tokens)):,}' if tokens else '–')
+        out.append(f'| {label[lvl]} | `{v}` | ' + ' | '.join(sizes) + ' |')
+
+    out += ['', 'Pass rate by context size (prompt tokens of the first reply, any kind and position): '
+            'context and variant ↓, size →', '',
+            '| context | variant | ' + ' | '.join(b[2] for b in BANDS) + ' |', '|---|---|' + '---|' * len(BANDS)]
+    for lvl, v in rows:
+        out.append(f'| {label[lvl]} | `{v}` | ' + ' | '.join(
+            cell(lambda r, lo=lo, hi=hi: (r['context']['level'], r['variant']) == (lvl, v)
+                 and lo <= (first_prompt_tokens(r) or 0) < hi) for lo, hi, _ in BANDS) + ' |')
+    out.append('')
+
+    group_of = {c.id: c.group for c in book.cases}
+    keys = [((g, lvl, v), [g, label[lvl], f'`{v}`']) for g in casebook.GROUPS for lvl, v in rows
+            if any(group_of.get(r['case']) == g and (r['context']['level'], r['variant']) == (lvl, v) for r in rs)]
+    out += ['<details><summary>By case group</summary>', '']
+    out += table('Pass rate by case group: group, context and variant ↓, kind and turn →', ['group', 'context', 'variant'],
+                 keys, lambda r, k: (group_of.get(r['case']), r['context']['level'], r['variant']) == k)
+    out += ['</details>', '']
+    for lvl in levels:
+        keys = [((c.id, v), [c.id, f'`{v}`']) for c in book.cases for v in variants
+                if any(r['case'] == c.id and r['variant'] == v and r['context']['level'] == lvl for r in rs)]
+        out += [f'<details><summary>{label[lvl]}: by case</summary>', '']
+        out += table('Pass rate by case: case and variant ↓, kind and turn →', ['case', 'variant'], keys,
+                     lambda r, k, lvl=lvl: r['context']['level'] == lvl and (r['case'], r['variant']) == k)
+        out += ['</details>', '']
+    return out
 
 
 def persistence(steps: list[dict]) -> str:
@@ -521,8 +601,12 @@ def case_tables(rs: list[dict], cases: list[str], variants: list[str], levels: l
     return out
 
 
+# Recorded but not run in sessions: a few samples from a stopped start stay in results/, unreported.
+UNREPORTED_IN_SESSIONS = ('rag',)
+
+
 def render(results: list[dict], book: casebook.Casebook) -> str:
-    cases = [c.id for c in book.cases]
+    cases = [c.id for c in book.cases if not c.sessions_only]
     out = ['# Summary', '',
            'Generated by `python3 eval/summarise.py` from `results/`. Do not edit by hand.', '',
            READING]
@@ -537,19 +621,37 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
     if not results:
         return '\n'.join(out + ['No results yet.', ''])
 
-    for (label, tools, follow_through, earlier), rs in sorted(group(results).items()):
+    for (label, tools, follow_through, in_session, earlier), rs in sorted(group(results).items()):
+        left_out = [r for r in rs if in_session and r['variant'] in UNREPORTED_IN_SESSIONS]
+        rs = [r for r in rs if r not in left_out]
+        if not rs:
+            continue
         levels = [lvl for lvl in LEVELS if any(r['context']['level'] == lvl for r in rs)]
         variants = [v.id for v in book.variants if any(r['variant'] == v.id for r in rs)]
         heading = f"## {label}{' — side run, tools kept' if tools else ''}"
         if follow_through:
             heading += ' — the skill with follow-through after tool calls'
+        if in_session:
+            heading += ' — later in a session'
         if earlier:
             heading += ' — earlier versions of the contexts'
         out += [heading, '']
+        if in_session:
+            out += ['The case\'s prompt comes at a later turn of a session recorded through the harness '
+                    '(`eval/sessions.toml`): the earlier turns, with each pattern\'s own blocks, tool calls and '
+                    'results, or retrieved passages, and their scripted replies, are in the history. The skill\'s '
+                    'declaration was sent once, at session start. A *typical* session has a notation every two '
+                    'or three turns; a *heavy* one two or three in every turn, mostly 10-20 row query results.', '']
+        if left_out:
+            out += [f'RAG is not run in sessions: it does not resolve notations, and the single-turn results already '
+                    f'show it. The {len(left_out)} RAG session sample(s) from a start that was stopped are kept in '
+                    '`results/` but not reported.', '']
         if earlier:
             out += ['These samples were run against contexts that have since changed (their hash no longer '
                     'matches the committed context), so they are kept apart from current results.', '']
         out += pass_table(rs, variants, levels)
+        if in_session:
+            out += turn_tables(rs, book, variants, levels)
         out += group_table(rs, book, variants, levels)
         out += failure_table(rs, levels)
         if follow_through:
@@ -560,7 +662,8 @@ def render(results: list[dict], book: casebook.Casebook) -> str:
             out += pattern_section(rs, variants, levels)
         out += context_cost_table(rs, variants, levels)
         out += timing_table(rs, levels)
-        out += case_tables(rs, cases, variants, levels)
+        if not in_session:
+            out += case_tables(rs, cases, variants, levels)
     return '\n'.join(out)
 
 

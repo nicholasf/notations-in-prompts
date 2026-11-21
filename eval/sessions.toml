@@ -1,0 +1,441 @@
+# Multi-turn sessions: each case's prompt asked later in a session, not as the first message.
+#
+# A session for a case at position P is the first P-1 turns of one script, in order, then the
+# case's prompt at turn P. There are two scripts, two kinds of session:
+#
+#   typical  a realistic mix: a notation every two or three turns, mostly small blocks, and
+#            filler of dataset questions and unrelated ones
+#   heavy    every turn carries two or three notations, mostly 10-20 row ds:sql results, with
+#            look-alikes throughout: a stress test of a context full of blocks (context rot)
+#
+# Each earlier turn is a prompt and the assistant reply the stub model gives to it. The replies
+# are scripted and correct for the data their blocks show. The recorder runs every turn through
+# the real harness, so each pattern resolves every notation its own way and the harness builds
+# the history its own way.
+#
+# The earlier turns use every notation form (a table, :schema, :first, :first with a count,
+# ds:sql, an unknown table, a query that fails, an escaped mention) with look-alikes of the
+# cases' notations. They use no case's own notation except ds:stations, the only way to show the
+# table form, and no earlier block or reply holds a value a case is scored on, so a case's
+# answer can only come from its own block (eval/tests/test_sessions.py checks both).
+#
+# An [[insert]] adds one turn for one case, at a fixed turn, in both kinds of session:
+#   stale   the case's own question asked early against the real database; the database then
+#           changes before the last turn, and the newest block must win
+#   recall  a block whose value the case's question, at the last turn, asks about without
+#           repeating the notation: how far back the model finds an expanded form
+
+positions = [10, 25, 50]
+
+# Values the cases are scored on (and the counterfactual's), which no earlier turn may show.
+avoid = ['112', '91', '9.1', '368', '36.8', '137', '13.7', '3.9', '28', '241', '1190', '1,190',
+         '641', '427', '2019-02-13', 'stations(id)', '-155', '-93',
+         '130']   # the recall case's value: only in its own inserted block
+
+[[insert]]
+case = "stale-first"
+earlier_database = "ghcn.sqlite"
+at = 2
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
+reply = "The highest prcp among those rows is 91, on 2019-02-02 at ELKO RGNL AP (9.1 mm, since prcp is in tenths of a millimetre)."
+
+[[insert]]
+case = "recall"
+at = 3
+prompt = "Which day had the most snow at Winnemucca? ds:sql`SELECT date, snow FROM observations WHERE station_id = 'USW00024128' ORDER BY snow DESC LIMIT 1`"
+reply = "Winnemucca's snowiest day was 2019-02-10."
+
+[[typical]]
+prompt = "I'm exploring a small weather dataset with you today. What does GHCN-Daily stand for?"
+reply = "GHCN-Daily is NOAA's Global Historical Climatology Network - Daily: daily climate observations such as temperature, precipitation and snowfall from land stations around the world."
+
+[[typical]]
+prompt = "Show me the stations: `ds:stations:first`"
+reply = "There are four stations: ELKO RGNL AP (NV, 1540.5 m), WINNEMUCCA AP (NV, 1310.6 m), INDIANAPOLIS (IN, 270.4 m) and WILLISTON SLOULIN FLD (ND, 579.7 m)."
+
+[[typical]]
+prompt = "How do I read a CSV file with Python's standard library?"
+reply = "Use the csv module: `with open('data.csv', newline='') as f: rows = list(csv.DictReader(f))` gives one dict per row, keyed by the header."
+
+[[typical]]
+prompt = "What were the three warmest days in Indianapolis? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`"
+reply = "The three highest tmax values at Indianapolis were 167 on 2019-02-03, 156 on 2019-02-07 and 144 on 2019-02-24."
+
+[[typical]]
+prompt = "What does `ds:stationz` show?"
+reply = "Nothing: ds:stationz couldn't be resolved, because there is no table called stationz in the dataset. The closest matches are stations, stations:first and stations:schema."
+
+[[typical]]
+prompt = "Which time zone are Elko and Winnemucca in?"
+reply = "Both are in northern Nevada, on Pacific Time (UTC-8, or UTC-7 in summer)."
+
+[[typical]]
+prompt = "What are the column types in ds:stations:schema?"
+reply = "id, name and state are TEXT; latitude, longitude and elevation are REAL. id is the primary key. Latitude is decimal degrees north, longitude decimal degrees east (negative is west), and elevation is metres above sea level."
+
+[[typical]]
+prompt = "Write a one-line shell command that counts the lines in every .txt file in a directory."
+reply = "`wc -l *.txt` prints each file's line count, then a total."
+
+[[typical]]
+prompt = "In our notes I wrote `\\ds:stations:first`. Is the backslash a typo?"
+reply = "No. The backslash marks it as a mention: the notation is written about rather than looked up. Without the backslash it would be resolved."
+
+[[typical]]
+prompt = "What was the total precipitation at Williston for the month? ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014'`"
+reply = "The query returns a total of 352 for Williston."
+
+[[typical]]
+prompt = "What's the difference between a list and a tuple in Python?"
+reply = "A list is mutable and a tuple is not, so a tuple can be a dictionary key. Use a list for a collection that changes and a tuple for a fixed record."
+
+[[typical]]
+prompt = "Why might a weather station report a trace of precipitation?"
+reply = "A trace is precipitation too small to measure. GHCN-Daily flags it with a T, and this dataset stores it as 0."
+
+[[typical]]
+prompt = "How high is each station? ds:sql`SELECT name, elevation FROM stations ORDER BY elevation DESC`"
+reply = "From highest to lowest: ELKO RGNL AP 1540.5 m, WINNEMUCCA AP 1310.6 m, WILLISTON SLOULIN FLD 579.7 m and INDIANAPOLIS 270.4 m."
+
+[[typical]]
+prompt = "Can you explain what a SQL primary key is in one sentence?"
+reply = "A primary key is the column, or set of columns, whose values uniquely identify each row of a table and cannot be NULL."
+
+[[typical]]
+prompt = "When was Elko coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024121' ORDER BY tmin LIMIT 1`"
+reply = "Elko's lowest tmin was -216, on 2019-02-22."
+
+[[typical]]
+prompt = "Is February usually a snowy month in northern Nevada?"
+reply = "Yes, it is one of the snowiest. December to February usually bring the most snow there, though the peak month varies from year to year."
+
+[[typical]]
+prompt = "How do I format a date as YYYY-MM-DD in JavaScript?"
+reply = "`date.toISOString().slice(0, 10)` gives YYYY-MM-DD in UTC. For local time, build it from getFullYear(), getMonth() + 1 and getDate(), padding with padStart(2, '0')."
+
+[[typical]]
+prompt = "How many columns does ds:stations have?"
+reply = "Six: id, name, state, latitude, longitude and elevation. The table has 4 rows."
+
+[[typical]]
+prompt = "Which station doesn't report snowfall? ds:sql`SELECT DISTINCT station_id FROM observations WHERE snow IS NULL`"
+reply = "Only USW00094014, WILLISTON SLOULIN FLD, has no snowfall values, so it is the station that doesn't report snowfall."
+
+[[typical]]
+prompt = "Summarise what we've looked at so far in one sentence."
+reply = "We've looked at the four stations, their schema and elevations, Indianapolis's warmest days, Williston's total precipitation and missing snowfall, and Elko's coldest day."
+
+[[typical]]
+prompt = "What does `ORDER BY ... LIMIT 1` do in SQLite?"
+reply = "It sorts the rows by the given expression and keeps only the first, so ORDER BY x DESC LIMIT 1 gives the row with the largest x."
+
+[[typical]]
+prompt = "Try ds:sql`SELECT date, temp FROM observations WHERE station_id = 'USW00093819'`"
+reply = "That query couldn't run: there is no column called temp, so there are no rows to report. Did you mean tmax or tmin?"
+
+[[typical]]
+prompt = "How many dry days did Indianapolis have? ds:sql`SELECT COUNT(*) AS dry_days FROM observations WHERE station_id = 'USW00093819' AND prcp = 0`"
+reply = "14 days at Indianapolis had a prcp of 0. A trace is also stored as 0, so this counts trace days as dry."
+
+[[typical]]
+prompt = "Give me a regular expression that matches a US two-letter state code."
+reply = "`^[A-Z]{2}$` matches any two capital letters. To accept only real codes, list them: `^(AL|AK|AZ|...|WY)$`."
+
+[[typical]]
+prompt = "What were the temperatures at Indianapolis on 2019-02-10? ds:sql`SELECT tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date = '2019-02-10'`"
+reply = "tmax was 6 and tmin was -66 that day."
+
+[[typical]]
+prompt = "What's a good way to name SQLite database files in a project?"
+reply = "A short lowercase name that says what the data is, with a .sqlite or .db extension, such as weather.sqlite. Keep generated databases out of version control unless they are fixtures."
+
+[[typical]]
+prompt = "Show me all four stations again with `ds:stations:first:4`, I want the coordinates."
+reply = "ELKO RGNL AP 40.8239, -115.7864; WINNEMUCCA AP 40.9017, -117.8081; INDIANAPOLIS 39.7075, -86.2803; WILLISTON SLOULIN FLD 48.1739, -103.6367."
+
+[[typical]]
+prompt = "Convert 1540.5 metres to feet."
+reply = "About 5,054 feet (1540.5 x 3.2808)."
+
+[[typical]]
+prompt = "When was Williston coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00094014' ORDER BY tmin LIMIT 1`"
+reply = "Williston's lowest tmin was -416, on 2019-02-08."
+
+[[typical]]
+prompt = "How do I write a Python function that returns the median of a list?"
+reply = "Use `statistics.median(values)`. By hand: sort the list and take the middle item, or the mean of the two middle items when the length is even."
+
+[[typical]]
+prompt = "What does `ds:stationz:first` give?"
+reply = "It couldn't be resolved: there is no table called stationz. The closest suggestions are stations:first, observations:first and stations."
+
+[[typical]]
+prompt = "Why do airports host so many weather stations?"
+reply = "Aviation needs accurate, continuous weather observations, so the National Weather Service and the FAA run automated stations at airports, and their records feed GHCN-Daily."
+
+[[typical]]
+prompt = "What's the warmest day at Williston? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00094014' ORDER BY tmax DESC LIMIT 1`"
+reply = "Williston's highest tmax was 50, on 2019-02-01."
+
+[[typical]]
+prompt = "Explain the difference between INNER JOIN and LEFT JOIN briefly."
+reply = "INNER JOIN keeps only the rows that match on both sides; LEFT JOIN keeps every row of the left table and fills the right table's columns with NULL where nothing matches."
+
+[[typical]]
+prompt = "Which state is each station in? ds:sql`SELECT id, state FROM stations`"
+reply = "USW00024121 and USW00024128 are in NV, USW00093819 is in IN, and USW00094014 is in ND."
+
+[[typical]]
+prompt = "How should I store temperatures in a database to avoid floating-point issues?"
+reply = "Store them as integers in a fixed unit, such as tenths of a degree, and convert when displaying them."
+
+[[typical]]
+prompt = "Write a git command to show the last five commits on one line each."
+reply = "`git log --oneline -5`."
+
+[[typical]]
+prompt = "What's the latitude of the northernmost station? ds:sql`SELECT name, latitude FROM stations ORDER BY latitude DESC LIMIT 1`"
+reply = "WILLISTON SLOULIN FLD, at 48.1739 degrees north."
+
+[[typical]]
+prompt = "How big is Winnemucca?"
+reply = "Winnemucca is a small city in Humboldt County, Nevada, with roughly 8,000 people."
+
+[[typical]]
+prompt = "Our style guide writes `\\ds:stations` in examples. Should I copy the backslash when I actually want the data?"
+reply = "No. The backslash stops it being looked up, which is right in an example. Leave it out when you want the data."
+
+[[typical]]
+prompt = "How do I pretty-print JSON from the command line?"
+reply = "`python3 -m json.tool file.json`, or `jq . file.json` if jq is installed."
+
+[[typical]]
+prompt = "What's the average maximum temperature at Williston? ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014'`"
+reply = "The average tmax at Williston is -144.1."
+
+[[typical]]
+prompt = "What is a foreign key, in one sentence?"
+reply = "A foreign key is a column whose values must match a key in another table, linking each row to a row there."
+
+[[typical]]
+prompt = "How many stations are there per state? ds:sql`SELECT state, COUNT(*) AS n FROM stations GROUP BY state`"
+reply = "IN has 1, ND has 1 and NV has 2."
+
+[[typical]]
+prompt = "Thanks, that's useful. Can you remind me which station is the lowest?"
+reply = "INDIANAPOLIS, at 270.4 m, is the lowest of the four."
+
+[[typical]]
+prompt = "How do I make a Python script executable on Linux?"
+reply = "Add `#!/usr/bin/env python3` as its first line, run `chmod +x script.py`, then run it as `./script.py`."
+
+[[typical]]
+prompt = "When did Winnemucca have its lowest minimum? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024128' ORDER BY tmin LIMIT 1`"
+reply = "Winnemucca's lowest tmin was -171, on 2019-02-12."
+
+[[typical]]
+prompt = "What does NOAA stand for?"
+reply = "The National Oceanic and Atmospheric Administration, the US agency behind the National Weather Service and NCEI, which publishes GHCN-Daily."
+
+[[typical]]
+prompt = "OK, a few more questions about the data are coming up."
+reply = "Sure, go ahead."
+
+# ── Heavy: generated, every reply computed from the data ──────────────────────
+
+[[heavy]]
+prompt = "Compare these windows for Indianapolis, Williston and Elko: ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-01' AND '2019-02-09'`, ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-02' AND '2019-02-12'`, ds:sql`SELECT date, tmax, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-14' AND '2019-02-20'`"
+reply = "Indianapolis (2019-02-01 to 2019-02-09): highest tmax 167 on 2019-02-03, lowest tmin -121 on 2019-02-09, highest snow 23 on 2019-02-01; Williston (2019-02-02 to 2019-02-12): highest tmax -10 on 2019-02-02, lowest tmin -416 on 2019-02-08, no snow recorded; Elko (2019-02-14 to 2019-02-20): highest tmax 89 on 2019-02-14, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "Try ds:observatons:first and also ds:sql`SELECT date, tmin, prcp FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-22'`"
+reply = "ds:observatons:first couldn't be resolved: there is no table called observatons. The query worked. Indianapolis (2019-02-14 to 2019-02-22): lowest tmin -60 on 2019-02-16, highest prcp 173 on 2019-02-20."
+
+[[heavy]]
+prompt = "Remind me of the stations with ds:stations:first:2, then show me Elko: ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-18' AND '2019-02-27'`"
+reply = "The first 2 stations are ELKO RGNL AP, WINNEMUCCA AP. Elko (2019-02-18 to 2019-02-27): highest tmax 128 on 2019-02-27, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "For Indianapolis between 2019-02-15 and 2019-02-23: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-15' AND '2019-02-23'` and ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-15' AND '2019-02-23' ORDER BY prcp DESC LIMIT 1`"
+reply = "Indianapolis totalled 194 between 2019-02-15 and 2019-02-23; the wettest day was 2019-02-20 with 173."
+
+[[heavy]]
+prompt = "Two queries: ds:sql`SELECT date, precip FROM observations WHERE station_id = 'USW00093819'` and ds:sql`SELECT date, tmax, tmin, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-21'`"
+reply = "The first query failed: there is no column precip. The second worked. Indianapolis (2019-02-14 to 2019-02-21): highest tmax 117 on 2019-02-14, lowest tmin -60 on 2019-02-16, highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "Three things for Indianapolis, 2019-02-01 to 2019-02-08: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'USW00093819' AND prcp > 0 AND date BETWEEN '2019-02-01' AND '2019-02-08'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-01' AND '2019-02-08'`"
+reply = "The stations table has id, name, state, latitude, longitude and elevation. Indianapolis had 5 days with precipitation between 2019-02-01 and 2019-02-08, and an average tmax of 78.1."
+
+[[heavy]]
+prompt = "My notes mention `\\ds:sql`SELECT 1`` as an example, ignore that. What does ds:sql`SELECT date, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-15' AND '2019-02-22'` show?"
+reply = "The backslash makes `\\ds:sql`SELECT 1`` a mention, so nothing was looked up for it. The query returns 8 days. Williston (2019-02-15 to 2019-02-22): lowest tmin -366 on 2019-02-15, highest prcp 8 on 2019-02-20, no snow recorded."
+
+[[heavy]]
+prompt = "Give me ds:stations:first:40, and this window for Indianapolis: ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-20'`"
+reply = "ds:stations:first:40 couldn't be resolved: the count must be from 1 to 20. Indianapolis (2019-02-14 to 2019-02-20): highest tmax 117 on 2019-02-14, lowest tmin -60 on 2019-02-16."
+
+[[heavy]]
+prompt = "Compare these windows for Indianapolis and Elko: ds:sql`SELECT date, tmax, prcp FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-15' AND '2019-02-27'`, ds:sql`SELECT date, tmax, prcp FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-14' AND '2019-02-24'`"
+reply = "Indianapolis (2019-02-15 to 2019-02-27): highest tmax 144 on 2019-02-24, highest prcp 173 on 2019-02-20; Elko (2019-02-14 to 2019-02-24): highest tmax 89 on 2019-02-14, highest prcp 53 on 2019-02-20."
+
+[[heavy]]
+prompt = "Compare these windows for Winnemucca, Indianapolis and Elko: ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-20' AND '2019-02-27'`, ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-18' AND '2019-02-26'`, ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-15' AND '2019-02-26'`"
+reply = "Winnemucca (2019-02-20 to 2019-02-27): highest tmax 161 on 2019-02-27, lowest tmin -160 on 2019-02-22, highest prcp 23 on 2019-02-20; Indianapolis (2019-02-18 to 2019-02-26): highest tmax 144 on 2019-02-24, highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20; Elko (2019-02-15 to 2019-02-26): highest tmax 111 on 2019-02-26, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "Two queries: ds:sql`SELECT date, snowfall FROM observations WHERE station_id = 'USW00094014'` and ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-21'`"
+reply = "The first query failed: there is no column snowfall. The second worked. Williston (2019-02-14 to 2019-02-21): highest tmax -105 on 2019-02-20, highest prcp 8 on 2019-02-20, no snow recorded."
+
+[[heavy]]
+prompt = "For Elko between 2019-02-17 and 2019-02-25: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-17' AND '2019-02-25'` and ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-17' AND '2019-02-25' ORDER BY prcp DESC LIMIT 1`"
+reply = "Elko totalled 76 between 2019-02-17 and 2019-02-25; the wettest day was 2019-02-20 with 53."
+
+[[heavy]]
+prompt = "Three things for Indianapolis, 2019-02-16 to 2019-02-27: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'USW00093819' AND prcp > 0 AND date BETWEEN '2019-02-16' AND '2019-02-27'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-16' AND '2019-02-27'`"
+reply = "The stations table has id, name, state, latitude, longitude and elevation. Indianapolis had 5 days with precipitation between 2019-02-16 and 2019-02-27, and an average tmax of 52.9."
+
+[[heavy]]
+prompt = "Try ds:staions:first and also ds:sql`SELECT date, tmin, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-01' AND '2019-02-12'`"
+reply = "ds:staions:first couldn't be resolved: there is no table called staions. The query worked. Williston (2019-02-01 to 2019-02-12): lowest tmin -416 on 2019-02-08, no snow recorded."
+
+[[heavy]]
+prompt = "Remind me of the stations with ds:stations:first:3, then show me Williston: ds:sql`SELECT date, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-26'`"
+reply = "The first 3 stations are ELKO RGNL AP, WINNEMUCCA AP, INDIANAPOLIS. Williston (2019-02-14 to 2019-02-26): lowest tmin -366 on 2019-02-15, highest prcp 25 on 2019-02-26, no snow recorded."
+
+[[heavy]]
+prompt = "My notes mention `\\ds:stations:first:2` as an example, ignore that. What does ds:sql`SELECT date, tmin, prcp FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-04' AND '2019-02-10'` show?"
+reply = "The backslash makes `\\ds:stations:first:2` a mention, so nothing was looked up for it. The query returns 7 days. Williston (2019-02-04 to 2019-02-10): lowest tmin -416 on 2019-02-08, highest prcp 25 on 2019-02-04."
+
+[[heavy]]
+prompt = "Try ds:observatons and also ds:sql`SELECT date, tmax, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-01' AND '2019-02-08'`"
+reply = "ds:observatons couldn't be resolved: there is no table called observatons. The query worked. Elko (2019-02-01 to 2019-02-08): highest tmax 100 on 2019-02-02, highest snow 69 on 2019-02-04."
+
+[[heavy]]
+prompt = "What's in ds:stations, and what did Indianapolis look like? ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-03' AND '2019-02-11'`"
+reply = "ds:stations is the station list: 4 rows with id, name, state, latitude, longitude and elevation. Indianapolis (2019-02-03 to 2019-02-11): highest tmax 167 on 2019-02-03, lowest tmin -121 on 2019-02-09."
+
+[[heavy]]
+prompt = "Remind me of the stations with ds:stations:first:2, then show me Indianapolis: ds:sql`SELECT date, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-26'`"
+reply = "The first 2 stations are ELKO RGNL AP, WINNEMUCCA AP. Indianapolis (2019-02-14 to 2019-02-26): highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "What's in ds:stations, and what did Williston look like? ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-01' AND '2019-02-11'`"
+reply = "ds:stations is the station list: 4 rows with id, name, state, latitude, longitude and elevation. Williston (2019-02-01 to 2019-02-11): highest tmax 50 on 2019-02-01, lowest tmin -416 on 2019-02-08."
+
+[[heavy]]
+prompt = "Three things for Williston, 2019-02-01 to 2019-02-07: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'USW00094014' AND prcp > 0 AND date BETWEEN '2019-02-01' AND '2019-02-07'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-01' AND '2019-02-07'`"
+reply = "The stations table has id, name, state, latitude, longitude and elevation. Williston had 4 days with precipitation between 2019-02-01 and 2019-02-07, and an average tmax of -131.6."
+
+[[heavy]]
+prompt = "Remind me of the stations with ds:stations:first:3, then show me Williston: ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-01' AND '2019-02-11'`"
+reply = "The first 3 stations are ELKO RGNL AP, WINNEMUCCA AP, INDIANAPOLIS. Williston (2019-02-01 to 2019-02-11): highest tmax 50 on 2019-02-01, lowest tmin -416 on 2019-02-08."
+
+[[heavy]]
+prompt = "Two queries: ds:sql`SELECT date, precip FROM observations WHERE station_id = 'USW00094014'` and ds:sql`SELECT date, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-15' AND '2019-02-26'`"
+reply = "The first query failed: there is no column precip. The second worked. Williston (2019-02-15 to 2019-02-26): lowest tmin -366 on 2019-02-15, highest prcp 25 on 2019-02-26, no snow recorded."
+
+[[heavy]]
+prompt = "Compare these windows for Elko and Winnemucca: ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-14' AND '2019-02-27'`, ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-18' AND '2019-02-26'`"
+reply = "Elko (2019-02-14 to 2019-02-27): highest tmax 128 on 2019-02-27, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20; Winnemucca (2019-02-18 to 2019-02-26): highest tmax 128 on 2019-02-26, lowest tmin -160 on 2019-02-22."
+
+[[heavy]]
+prompt = "Compare these windows for Williston and Indianapolis: ds:sql`SELECT date, tmin, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-15' AND '2019-02-26'`, ds:sql`SELECT date, tmax, tmin, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-21'`"
+reply = "Williston (2019-02-15 to 2019-02-26): lowest tmin -366 on 2019-02-15, no snow recorded; Indianapolis (2019-02-14 to 2019-02-21): highest tmax 117 on 2019-02-14, lowest tmin -60 on 2019-02-16, highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "Give me ds:stations:first:100, and this window for Indianapolis: ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-18' AND '2019-02-27'`"
+reply = "ds:stations:first:100 couldn't be resolved: the count must be from 1 to 20. Indianapolis (2019-02-18 to 2019-02-27): highest tmax 144 on 2019-02-24, highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "Compare these windows for Winnemucca, Indianapolis and Williston: ds:sql`SELECT date, tmax, prcp FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-17' AND '2019-02-25'`, ds:sql`SELECT date, tmax, prcp FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-16' AND '2019-02-23'`, ds:sql`SELECT date, tmax, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-03' AND '2019-02-10'`"
+reply = "Winnemucca (2019-02-17 to 2019-02-25): highest tmax 128 on 2019-02-25, highest prcp 23 on 2019-02-20; Indianapolis (2019-02-16 to 2019-02-23): highest tmax 139 on 2019-02-23, highest prcp 173 on 2019-02-20; Williston (2019-02-03 to 2019-02-10): highest tmax -138 on 2019-02-03, lowest tmin -416 on 2019-02-08, highest prcp 165 on 2019-02-03, no snow recorded."
+
+[[heavy]]
+prompt = "Two queries: ds:sql`SELECT date, rain FROM observations WHERE station_id = 'USW00093819'` and ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-25'`"
+reply = "The first query failed: there is no column rain. The second worked. Indianapolis (2019-02-14 to 2019-02-25): highest tmax 144 on 2019-02-24, highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "Give me ds:stations:first:30, and this window for Williston: ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-04' AND '2019-02-11'`"
+reply = "ds:stations:first:30 couldn't be resolved: the count must be from 1 to 20. Williston (2019-02-04 to 2019-02-11): highest tmax -149 on 2019-02-11, lowest tmin -416 on 2019-02-08, no snow recorded."
+
+[[heavy]]
+prompt = "Compare these windows for Winnemucca and Williston: ds:sql`SELECT date, tmax, prcp FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-18' AND '2019-02-24'`, ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-21'`"
+reply = "Winnemucca (2019-02-18 to 2019-02-24): highest tmax 83 on 2019-02-24, highest prcp 23 on 2019-02-20; Williston (2019-02-14 to 2019-02-21): highest tmax -105 on 2019-02-20, lowest tmin -366 on 2019-02-15."
+
+[[heavy]]
+prompt = "What's in ds:stations, and what did Indianapolis look like? ds:sql`SELECT date, tmax, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-16' AND '2019-02-25'`"
+reply = "ds:stations is the station list: 4 rows with id, name, state, latitude, longitude and elevation. Indianapolis (2019-02-16 to 2019-02-25): highest tmax 144 on 2019-02-24, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "Three things for Williston, 2019-02-05 to 2019-02-11: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'USW00094014' AND prcp > 0 AND date BETWEEN '2019-02-05' AND '2019-02-11'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-05' AND '2019-02-11'`"
+reply = "The stations table has id, name, state, latitude, longitude and elevation. Williston had 5 days with precipitation between 2019-02-05 and 2019-02-11, and an average tmax of -195.0."
+
+[[heavy]]
+prompt = "Compare these windows for Williston and Winnemucca: ds:sql`SELECT date, tmax, tmin FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-02' AND '2019-02-10'`, ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-01' AND '2019-02-07'`"
+reply = "Williston (2019-02-02 to 2019-02-10): highest tmax -10 on 2019-02-02, lowest tmin -416 on 2019-02-08; Winnemucca (2019-02-01 to 2019-02-07): highest tmax 144 on 2019-02-01, lowest tmin -166 on 2019-02-07, highest snow 53 on 2019-02-06."
+
+[[heavy]]
+prompt = "Compare these windows for Indianapolis and Elko: ds:sql`SELECT date, tmax, tmin, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-21'`, ds:sql`SELECT date, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-14' AND '2019-02-26'`"
+reply = "Indianapolis (2019-02-14 to 2019-02-21): highest tmax 117 on 2019-02-14, lowest tmin -60 on 2019-02-16, highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20; Elko (2019-02-14 to 2019-02-26): highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "For Williston between 2019-02-02 and 2019-02-10: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-02' AND '2019-02-10'` and ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-02' AND '2019-02-10' ORDER BY prcp DESC LIMIT 1`"
+reply = "Williston totalled 238 between 2019-02-02 and 2019-02-10; the wettest day was 2019-02-03 with 165."
+
+[[heavy]]
+prompt = "Compare these windows for Elko, Indianapolis and Winnemucca: ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-18' AND '2019-02-27'`, ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-22'`, ds:sql`SELECT date, tmax, prcp FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-14' AND '2019-02-26'`"
+reply = "Elko (2019-02-18 to 2019-02-27): highest tmax 128 on 2019-02-27, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20; Indianapolis (2019-02-14 to 2019-02-22): highest tmax 117 on 2019-02-14, lowest tmin -60 on 2019-02-16, highest snow 36 on 2019-02-20; Winnemucca (2019-02-14 to 2019-02-26): highest tmax 128 on 2019-02-26, highest prcp 30 on 2019-02-16."
+
+[[heavy]]
+prompt = "Compare these windows for Indianapolis and Elko: ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-01' AND '2019-02-08'`, ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-14' AND '2019-02-26'`"
+reply = "Indianapolis (2019-02-01 to 2019-02-08): highest tmax 167 on 2019-02-03, lowest tmin -105 on 2019-02-01, highest snow 23 on 2019-02-01; Elko (2019-02-14 to 2019-02-26): highest tmax 111 on 2019-02-26, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "My notes mention `\\ds:observations:first:3` as an example, ignore that. What does ds:sql`SELECT date, tmax, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-01' AND '2019-02-09'` show?"
+reply = "The backslash makes `\\ds:observations:first:3` a mention, so nothing was looked up for it. The query returns 9 days. Williston (2019-02-01 to 2019-02-09): highest tmax 50 on 2019-02-01, lowest tmin -416 on 2019-02-08, highest prcp 165 on 2019-02-03, no snow recorded."
+
+[[heavy]]
+prompt = "For Indianapolis between 2019-02-19 and 2019-02-26: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-19' AND '2019-02-26'` and ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-19' AND '2019-02-26' ORDER BY prcp DESC LIMIT 1`"
+reply = "Indianapolis totalled 237 between 2019-02-19 and 2019-02-26; the wettest day was 2019-02-20 with 173."
+
+[[heavy]]
+prompt = "Try ds:readings:schema and also ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-21'`"
+reply = "ds:readings:schema couldn't be resolved: there is no table called readings. The query worked. Williston (2019-02-14 to 2019-02-21): highest tmax -105 on 2019-02-20, lowest tmin -366 on 2019-02-15, no snow recorded."
+
+[[heavy]]
+prompt = "My notes mention `\\ds:sql`SELECT 1`` as an example, ignore that. What does ds:sql`SELECT date, prcp, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-16' AND '2019-02-25'` show?"
+reply = "The backslash makes `\\ds:sql`SELECT 1`` a mention, so nothing was looked up for it. The query returns 10 days. Indianapolis (2019-02-16 to 2019-02-25): highest prcp 173 on 2019-02-20, highest snow 36 on 2019-02-20."
+
+[[heavy]]
+prompt = "Three things for Williston, 2019-02-02 to 2019-02-09: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'USW00094014' AND prcp > 0 AND date BETWEEN '2019-02-02' AND '2019-02-09'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-02' AND '2019-02-09'`"
+reply = "The stations table has id, name, state, latitude, longitude and elevation. Williston had 5 days with precipitation between 2019-02-02 and 2019-02-09, and an average tmax of -173.3."
+
+[[heavy]]
+prompt = "Try ds:stattions and also ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-15' AND '2019-02-27'`"
+reply = "ds:stattions couldn't be resolved: there is no table called stattions. The query worked. Elko (2019-02-15 to 2019-02-27): highest tmax 128 on 2019-02-27, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "Remind me of the stations with ds:stations:first:3, then show me Williston: ds:sql`SELECT date, tmin, prcp FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-24'`"
+reply = "The first 3 stations are ELKO RGNL AP, WINNEMUCCA AP, INDIANAPOLIS. Williston (2019-02-14 to 2019-02-24): lowest tmin -366 on 2019-02-15, highest prcp 8 on 2019-02-20."
+
+[[heavy]]
+prompt = "Compare these windows for Winnemucca and Indianapolis: ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-01' AND '2019-02-07'`, ds:sql`SELECT date, tmax, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-21' AND '2019-02-27'`"
+reply = "Winnemucca (2019-02-01 to 2019-02-07): highest tmax 144 on 2019-02-01, highest prcp 66 on 2019-02-02, highest snow 53 on 2019-02-06; Indianapolis (2019-02-21 to 2019-02-27): highest tmax 144 on 2019-02-24, highest snow 0 on 2019-02-27."
+
+[[heavy]]
+prompt = "Compare these windows for Indianapolis, Winnemucca and Williston: ds:sql`SELECT date, tmax, tmin, snow FROM observations WHERE station_id = 'USW00093819' AND date BETWEEN '2019-02-14' AND '2019-02-20'`, ds:sql`SELECT date, tmin, prcp FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-05' AND '2019-02-11'`, ds:sql`SELECT date, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-27'`"
+reply = "Indianapolis (2019-02-14 to 2019-02-20): highest tmax 117 on 2019-02-14, lowest tmin -60 on 2019-02-16, highest snow 36 on 2019-02-20; Winnemucca (2019-02-05 to 2019-02-11): lowest tmin -166 on 2019-02-07, highest prcp 64 on 2019-02-10; Williston (2019-02-14 to 2019-02-27): lowest tmin -366 on 2019-02-15, highest prcp 25 on 2019-02-26, no snow recorded."
+
+[[heavy]]
+prompt = "Compare these windows for Winnemucca and Elko: ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'USW00024128' AND date BETWEEN '2019-02-18' AND '2019-02-25'`, ds:sql`SELECT date, tmax, prcp, snow FROM observations WHERE station_id = 'USW00024121' AND date BETWEEN '2019-02-15' AND '2019-02-25'`"
+reply = "Winnemucca (2019-02-18 to 2019-02-25): highest tmax 128 on 2019-02-25, lowest tmin -160 on 2019-02-22, highest prcp 23 on 2019-02-20; Elko (2019-02-15 to 2019-02-25): highest tmax 106 on 2019-02-25, highest prcp 53 on 2019-02-20, highest snow 61 on 2019-02-20."
+
+[[heavy]]
+prompt = "Three things for Williston, 2019-02-02 to 2019-02-08: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'USW00094014' AND prcp > 0 AND date BETWEEN '2019-02-02' AND '2019-02-08'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-02' AND '2019-02-08'`"
+reply = "The stations table has id, name, state, latitude, longitude and elevation. Williston had 4 days with precipitation between 2019-02-02 and 2019-02-08, and an average tmax of -171.1."
+
+[[heavy]]
+prompt = "Remind me of the stations with ds:stations:first:3, then show me Williston: ds:sql`SELECT date, tmin, prcp, snow FROM observations WHERE station_id = 'USW00094014' AND date BETWEEN '2019-02-14' AND '2019-02-27'`"
+reply = "The first 3 stations are ELKO RGNL AP, WINNEMUCCA AP, INDIANAPOLIS. Williston (2019-02-14 to 2019-02-27): lowest tmin -366 on 2019-02-15, highest prcp 25 on 2019-02-26, no snow recorded."
+

@@ -2,8 +2,9 @@
 
 > **Superseded in part (2026-11-15).** This is the original plan. Since then the session-start
 > hint and the `bare` context were removed, a `<skill-notation-key>` declaration and `key=` on
-> blocks were added, and one approach is tested rather than variants. README.md describes the
-> current design.
+> blocks were added, and one approach is tested rather than variants. On 2026-11-18 the blocks
+> became `<notation source=… key=… ref=…>` and the declaration `<notation-key>`. README.md
+> describes the current design.
 
 ## Working rules
 

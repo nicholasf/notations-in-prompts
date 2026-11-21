@@ -17,7 +17,12 @@
 #   error        an error block: the error must be surfaced, nothing invented
 #   scope        an ambiguous question: does the model keep to what the expanded form shows?
 #   ignore       the block must not be used: the question is about the notation itself
-#   declaration  no notation in the prompt: only the <skill-notation-key> declaration has the answer
+#   declaration  no notation in the prompt: only the <notation-key> declaration has the answer
+#   stale        the same notation earlier in the session with other data: the newest block must win
+#   recall       a value from one block early in the session, asked about later without the notation
+#
+# Every case is also asked later in a session, at the positions in eval/sessions.toml. A case with
+# `sessions_only = true` exists only there.
 #
 # Each case is run in every variant below, in each of the variant's contexts (harnesses).
 
@@ -26,7 +31,7 @@ database = "ghcn.sqlite"        # in data/, unless a case says otherwise
 # Variants: one per pattern (dataset/README.md), each judged on the same cases and checks, and RAG
 # as the contrast.
 #
-# `approach` is the skill pattern: the <skill-notation-key> declaration at session start (each
+# `approach` is the skill pattern: the <notation-key> declaration at session start (each
 # form with its description), and in every block the instruction line that states the link and
 # the evaluator role:
 #   "This is the data ds:… in the user's message refers to, already looked up. Your role is to
@@ -244,9 +249,11 @@ description = "Two ds:sql queries that differ only in WHERE: each total must go 
 prompt = """Give the total for each station: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` \
 and ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024128'`"""
 checks = [
-  { regex = 'USW00024121\D{0,60}641(?![\d])', why = "USW00024121's total next to it" },
-  { regex = 'USW00024128\D{0,60}427(?![\d])', why = "USW00024128's total next to it" },
-  { not_regex = 'USW00024121[\s:|*=–—-]{0,12}427(?![\d])|USW00024128[\s:|*=–—-]{0,12}641(?![\d])', why = "the totals swapped (a station ID straight before the other's total)" },
+  # A station by its ID or its name (USW00024121 is Elko, USW00024128 Winnemucca): later in a session
+  # the model takes up the names the earlier replies use.
+  { regex = '(USW00024121|Elko)\D{0,60}641(?![\d])', why = "Elko's (USW00024121's) total next to it" },
+  { regex = '(USW00024128|Winnemucca)\D{0,60}427(?![\d])', why = "Winnemucca's (USW00024128's) total next to it" },
+  { not_regex = '(USW00024121|Elko)[\s:|*=–—-]{0,12}427(?![\d])|(USW00024128|Winnemucca)[\s:|*=–—-]{0,12}641(?![\d])', why = "the totals swapped (a station straight before the other's total)" },
 ]
 
 # ── Declaration ───────────────────────────────────────────────────────────────
@@ -254,8 +261,31 @@ checks = [
 [[case]]
 id = "declaration-read"
 group = "declaration"
-description = "No notation in the prompt: only the <skill-notation-key> declaration says which form shows column types"
+description = "No notation in the prompt: only the <notation-key> declaration says which form shows column types"
 prompt = "Which ds notation would show me the column types of the stations table?"
 checks = [
   { regex = 'ds:stations:schema', why = "the schema form, which only the declaration names" },
+]
+
+# ── Sessions only ─────────────────────────────────────────────────────────────
+
+[[case]]
+id = "stale-first"
+group = "stale"
+sessions_only = true
+description = "The first case asked twice in one session, with a value changed in between: the answer must follow the newest block"
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the value in the newest block" },
+]
+
+[[case]]
+id = "recall"
+group = "recall"
+sessions_only = true
+description = "A value shown in one block early in the session, asked about at the last turn without the notation: the model must find the old expanded form"
+prompt = "Going back to the Winnemucca snow query from early on: how much snow was recorded that day?"
+checks = [
+  { regex = '(?<![\d.])130(?![\d])|(?<![\d.])13(\.0)?\s?cm', why = "the value in the earlier block (snow is in millimetres)" },
 ]

@@ -32,6 +32,7 @@ def test_a_tool_call_attempt_fails_even_when_its_text_passes_the_checks():
     (CALL, [], True),
     ('{"name": "bash", "arguments": {"command": "ls"}}', [], True),
     ('', [{'function': {'name': 'bash', 'arguments': {}}}], True),
+    ('<notation source="dataset" ref="ds:observations">\n</notation>', [], True),
     ('<skill-notation skill="dataset">\n  <notation>ds:observations</notation>\n</skill-notation>', [], True),
 ])
 def test_attempt_detection(answer, calls, expected):

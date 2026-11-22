@@ -3,14 +3,13 @@
 Written by hand (22 November 2026) from the generated tables below, which are the source for
 every number. `eval/summarise.py` puts this file at the top of SUMMARY.md.
 
-### The four approaches, and one variant
+### The four approaches
 
 | Name | How the notation is handled | Harnesses |
 |---|---|---|
 | **Skill** | A hook resolves the notation before the model runs and adds a `<notation>` block holding the expanded form; a `<notation-key>` declaration at session start lists the forms | pi, Claude Code |
 | **Tool** | The model sees `ds:…` and calls a native `sqlite_resolve` tool itself | pi |
 | **MCP** | The same as Tool, but the tool comes from an MCP server | pi, Claude Code |
-| **Tool + line**, **MCP + line** | Tool and MCP with the Skill's instruction line at the start of every tool result ("…Your role is to evaluate it…"). A test of whether the line explains the Skill's lead on errors | pi; MCP also Claude Code |
 | **RAG** | No resolution at all: the 5 database chunks most similar to the message are added. The counterpoint | pi, Claude Code |
 
 ### The 18 cases
@@ -55,8 +54,6 @@ Where a cell gives a range, the two ends are pi and Claude Code.
 | **Skill** | 99.4–99.7% | 98% | 99.5–99.8% | 100% | 100% |
 | **Tool** | 84% | 3% | 93% | 77% | 100% |
 | **MCP** | 83–84% | 0–7% | 91–93% | 62–65% | 100% |
-| **Tool + line** | 94% | 62% | not run | not run | not run |
-| **MCP + line** | 89–93% | 32–60% | not run | not run | not run |
 | **RAG** | 20–32% | – | not run | not run | not run |
 
 1. **Single turn:** Tool and MCP read data as well as the Skill does. All of their shortfall is in the error cases.

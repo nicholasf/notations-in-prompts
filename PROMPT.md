@@ -1,4 +1,4 @@
-# skill-notation-example: agent instructions
+# notations-in-prompts: agent instructions
 
 > **Superseded in part (2026-11-15).** This is the original plan. Since then the session-start
 > hint and the `bare` context were removed, a `<skill-notation-key>` declaration and `key=` on

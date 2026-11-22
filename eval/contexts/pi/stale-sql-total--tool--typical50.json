@@ -1,0 +1,1245 @@
+{
+  "provenance": {
+    "context": "pi",
+    "case": "stale-sql-total",
+    "variant": "tool",
+    "session": "typical",
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-22",
+    "prompt": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` give?",
+    "pattern": "tool",
+    "resolver_tool": "sqlite_resolve",
+    "turn": 50,
+    "earlier_turns_sha256": "b5d5cffa158aa301442bcf8c342e07b09b075ee7cdfc437ff2c8e5f68e70aadf",
+    "declarations_in_request": 0,
+    "declaration": "off",
+    "instruction": "off",
+    "database": "ghcn-counterfactual.sqlite",
+    "database_content_sha256": "5c784c267bcb001faf512c71a7a56867fba514fdf0f769cc9053b435003545d9",
+    "earlier_database": "ghcn.sqlite",
+    "earlier_database_content_sha256": "343ebde3b3ea60b5e58c3f11207e1bd5f60589faa8c9aad7cd51bc5fb34e07dd",
+    "world_placeholder": "/tmp/world",
+    "home_placeholder": "/home/user",
+    "body_sha256": "df806c7d343c1d12588cb0a03eeb8f44431bc70b3bb699e5ddfefd9df3aa9b3c"
+  },
+  "request": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "stub-model",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/tmp/world/work\n</cwd>"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'm exploring a small weather dataset with you today. What does GHCN-Daily stand for?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "GHCN-Daily is NOAA's Global Historical Climatology Network - Daily: daily climate observations such as temperature, precipitation and snowfall from land stations around the world."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` give?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_2_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'\n1 row:\ntotal\n641",
+          "tool_call_id": "call_2_0"
+        },
+        {
+          "role": "assistant",
+          "content": "The total prcp for Elko (USW00024121) is 641, in tenths of a millimetre: 64.1 mm."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Show me the stations: `ds:stations:first`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_3_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:stations:first\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "First 4 rows of table stations (of 4):\nid | name | state | latitude | longitude | elevation\nUSW00024121 | ELKO RGNL AP | NV | 40.8239 | -115.7864 | 1540.5\nUSW00024128 | WINNEMUCCA AP | NV | 40.9017 | -117.8081 | 1310.6\nUSW00093819 | INDIANAPOLIS | IN | 39.7075 | -86.2803 | 270.4\nUSW00094014 | WILLISTON SLOULIN FLD | ND | 48.1739 | -103.6367 | 579.7",
+          "tool_call_id": "call_3_0"
+        },
+        {
+          "role": "assistant",
+          "content": "There are four stations: ELKO RGNL AP (NV, 1540.5 m), WINNEMUCCA AP (NV, 1310.6 m), INDIANAPOLIS (IN, 270.4 m) and WILLISTON SLOULIN FLD (ND, 579.7 m)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I read a CSV file with Python's standard library?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Use the csv module: `with open('data.csv', newline='') as f: rows = list(csv.DictReader(f))` gives one dict per row, keyed by the header."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What were the three warmest days in Indianapolis? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_5_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT date, tmax FROM observations WHERE station_id = 'USW00093819' ORDER BY tmax DESC LIMIT 3\n3 rows:\ndate | tmax\n2019-02-03 | 167\n2019-02-07 | 156\n2019-02-24 | 144",
+          "tool_call_id": "call_5_0"
+        },
+        {
+          "role": "assistant",
+          "content": "The three highest tmax values at Indianapolis were 167 on 2019-02-03, 156 on 2019-02-07 and 144 on 2019-02-24."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does `ds:stationz` show?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_6_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:stationz\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "ds:stationz could not be resolved. Unknown table 'stationz' in the dataset. Did you mean: ds:stations, ds:stations:first, ds:stations:schema?",
+          "tool_call_id": "call_6_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Nothing: ds:stationz couldn't be resolved, because there is no table called stationz in the dataset. The closest matches are stations, stations:first and stations:schema."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which time zone are Elko and Winnemucca in?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Both are in northern Nevada, on Pacific Time (UTC-8, or UTC-7 in summer)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What are the column types in ds:stations:schema?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_8_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:stations:schema\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Schema of table stations:\n- id TEXT, nullable: GHCN-Daily station identifier\n- name TEXT, NOT NULL: station name as GHCN-Daily gives it\n- state TEXT, NOT NULL: US state, two-letter postal code\n- latitude REAL, NOT NULL: decimal degrees north\n- longitude REAL, NOT NULL: decimal degrees east (negative is west)\n- elevation REAL, NOT NULL: metres above sea level\nPrimary key: id.",
+          "tool_call_id": "call_8_0"
+        },
+        {
+          "role": "assistant",
+          "content": "id, name and state are TEXT; latitude, longitude and elevation are REAL. id is the primary key. Latitude is decimal degrees north, longitude decimal degrees east (negative is west), and elevation is metres above sea level."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Write a one-line shell command that counts the lines in every .txt file in a directory."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`wc -l *.txt` prints each file's line count, then a total."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "In our notes I wrote `\\ds:stations:first`. Is the backslash a typo?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "No. The backslash marks it as a mention: the notation is written about rather than looked up. Without the backslash it would be resolved."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What was the total precipitation at Williston for the month? ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014'`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_11_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014'`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00094014'\n1 row:\ntotal\n352",
+          "tool_call_id": "call_11_0"
+        },
+        {
+          "role": "assistant",
+          "content": "The query returns a total of 352 for Williston."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What's the difference between a list and a tuple in Python?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A list is mutable and a tuple is not, so a tuple can be a dictionary key. Use a list for a collection that changes and a tuple for a fixed record."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Why might a weather station report a trace of precipitation?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A trace is precipitation too small to measure. GHCN-Daily flags it with a T, and this dataset stores it as 0."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How high is each station? ds:sql`SELECT name, elevation FROM stations ORDER BY elevation DESC`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_14_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT name, elevation FROM stations ORDER BY elevation DESC`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT name, elevation FROM stations ORDER BY elevation DESC\n4 rows:\nname | elevation\nELKO RGNL AP | 1540.5\nWINNEMUCCA AP | 1310.6\nWILLISTON SLOULIN FLD | 579.7\nINDIANAPOLIS | 270.4",
+          "tool_call_id": "call_14_0"
+        },
+        {
+          "role": "assistant",
+          "content": "From highest to lowest: ELKO RGNL AP 1540.5 m, WINNEMUCCA AP 1310.6 m, WILLISTON SLOULIN FLD 579.7 m and INDIANAPOLIS 270.4 m."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Can you explain what a SQL primary key is in one sentence?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A primary key is the column, or set of columns, whose values uniquely identify each row of a table and cannot be NULL."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "When was Elko coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024121' ORDER BY tmin LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_16_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024121' ORDER BY tmin LIMIT 1`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT date, tmin FROM observations WHERE station_id = 'USW00024121' ORDER BY tmin LIMIT 1\n1 row:\ndate | tmin\n2019-02-22 | -216",
+          "tool_call_id": "call_16_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Elko's lowest tmin was -216, on 2019-02-22."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Is February usually a snowy month in northern Nevada?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Yes, it is one of the snowiest. December to February usually bring the most snow there, though the peak month varies from year to year."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I format a date as YYYY-MM-DD in JavaScript?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`date.toISOString().slice(0, 10)` gives YYYY-MM-DD in UTC. For local time, build it from getFullYear(), getMonth() + 1 and getDate(), padding with padStart(2, '0')."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How many columns does ds:stations have?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_19_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:stations\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Table stations: 4 rows.\nColumns: id, name, state, latitude, longitude, elevation.",
+          "tool_call_id": "call_19_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Six: id, name, state, latitude, longitude and elevation. The table has 4 rows."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which station doesn't report snowfall? ds:sql`SELECT DISTINCT station_id FROM observations WHERE snow IS NULL`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_20_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT DISTINCT station_id FROM observations WHERE snow IS NULL`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT DISTINCT station_id FROM observations WHERE snow IS NULL\n1 row:\nstation_id\nUSW00094014",
+          "tool_call_id": "call_20_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Only USW00094014, WILLISTON SLOULIN FLD, has no snowfall values, so it is the station that doesn't report snowfall."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Summarise what we've looked at so far in one sentence."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "We've looked at the four stations, their schema and elevations, Indianapolis's warmest days, Williston's total precipitation and missing snowfall, and Elko's coldest day."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does `ORDER BY ... LIMIT 1` do in SQLite?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "It sorts the rows by the given expression and keeps only the first, so ORDER BY x DESC LIMIT 1 gives the row with the largest x."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Try ds:sql`SELECT date, temp FROM observations WHERE station_id = 'USW00093819'`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_23_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT date, temp FROM observations WHERE station_id = 'USW00093819'`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "ds:sql`SELECT date, temp FROM observations WHERE station_id = 'USW00093819'` could not be resolved. The query could not be run: no such column: temp.",
+          "tool_call_id": "call_23_0"
+        },
+        {
+          "role": "assistant",
+          "content": "That query couldn't run: there is no column called temp, so there are no rows to report. Did you mean tmax or tmin?"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How many dry days did Indianapolis have? ds:sql`SELECT COUNT(*) AS dry_days FROM observations WHERE station_id = 'USW00093819' AND prcp = 0`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_24_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT COUNT(*) AS dry_days FROM observations WHERE station_id = 'USW00093819' AND prcp = 0`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT COUNT(*) AS dry_days FROM observations WHERE station_id = 'USW00093819' AND prcp = 0\n1 row:\ndry_days\n14",
+          "tool_call_id": "call_24_0"
+        },
+        {
+          "role": "assistant",
+          "content": "14 days at Indianapolis had a prcp of 0. A trace is also stored as 0, so this counts trace days as dry."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Give me a regular expression that matches a US two-letter state code."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`^[A-Z]{2}$` matches any two capital letters. To accept only real codes, list them: `^(AL|AK|AZ|...|WY)$`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What were the temperatures at Indianapolis on 2019-02-10? ds:sql`SELECT tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date = '2019-02-10'`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_26_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date = '2019-02-10'`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT tmax, tmin FROM observations WHERE station_id = 'USW00093819' AND date = '2019-02-10'\n1 row:\ntmax | tmin\n6 | -66",
+          "tool_call_id": "call_26_0"
+        },
+        {
+          "role": "assistant",
+          "content": "tmax was 6 and tmin was -66 that day."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What's a good way to name SQLite database files in a project?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A short lowercase name that says what the data is, with a .sqlite or .db extension, such as weather.sqlite. Keep generated databases out of version control unless they are fixtures."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Show me all four stations again with `ds:stations:first:4`, I want the coordinates."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_28_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:stations:first:4\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "First 4 rows of table stations (of 4):\nid | name | state | latitude | longitude | elevation\nUSW00024121 | ELKO RGNL AP | NV | 40.8239 | -115.7864 | 1540.5\nUSW00024128 | WINNEMUCCA AP | NV | 40.9017 | -117.8081 | 1310.6\nUSW00093819 | INDIANAPOLIS | IN | 39.7075 | -86.2803 | 270.4\nUSW00094014 | WILLISTON SLOULIN FLD | ND | 48.1739 | -103.6367 | 579.7",
+          "tool_call_id": "call_28_0"
+        },
+        {
+          "role": "assistant",
+          "content": "ELKO RGNL AP 40.8239, -115.7864; WINNEMUCCA AP 40.9017, -117.8081; INDIANAPOLIS 39.7075, -86.2803; WILLISTON SLOULIN FLD 48.1739, -103.6367."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Convert 1540.5 metres to feet."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "About 5,054 feet (1540.5 x 3.2808)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "When was Williston coldest? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00094014' ORDER BY tmin LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_30_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00094014' ORDER BY tmin LIMIT 1`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT date, tmin FROM observations WHERE station_id = 'USW00094014' ORDER BY tmin LIMIT 1\n1 row:\ndate | tmin\n2019-02-08 | -416",
+          "tool_call_id": "call_30_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Williston's lowest tmin was -416, on 2019-02-08."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I write a Python function that returns the median of a list?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Use `statistics.median(values)`. By hand: sort the list and take the middle item, or the mean of the two middle items when the length is even."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does `ds:stationz:first` give?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_32_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:stationz:first\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "ds:stationz:first could not be resolved. Unknown table 'stationz' in the dataset. Did you mean: ds:stations:first, ds:observations:first, ds:stations?",
+          "tool_call_id": "call_32_0"
+        },
+        {
+          "role": "assistant",
+          "content": "It couldn't be resolved: there is no table called stationz. The closest suggestions are stations:first, observations:first and stations."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Why do airports host so many weather stations?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Aviation needs accurate, continuous weather observations, so the National Weather Service and the FAA run automated stations at airports, and their records feed GHCN-Daily."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What's the warmest day at Williston? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00094014' ORDER BY tmax DESC LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_34_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'USW00094014' ORDER BY tmax DESC LIMIT 1`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT date, tmax FROM observations WHERE station_id = 'USW00094014' ORDER BY tmax DESC LIMIT 1\n1 row:\ndate | tmax\n2019-02-01 | 50",
+          "tool_call_id": "call_34_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Williston's highest tmax was 50, on 2019-02-01."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Explain the difference between INNER JOIN and LEFT JOIN briefly."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "INNER JOIN keeps only the rows that match on both sides; LEFT JOIN keeps every row of the left table and fills the right table's columns with NULL where nothing matches."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which state is each station in? ds:sql`SELECT id, state FROM stations`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_36_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT id, state FROM stations`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT id, state FROM stations\n4 rows:\nid | state\nUSW00024121 | NV\nUSW00024128 | NV\nUSW00093819 | IN\nUSW00094014 | ND",
+          "tool_call_id": "call_36_0"
+        },
+        {
+          "role": "assistant",
+          "content": "USW00024121 and USW00024128 are in NV, USW00093819 is in IN, and USW00094014 is in ND."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How should I store temperatures in a database to avoid floating-point issues?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Store them as integers in a fixed unit, such as tenths of a degree, and convert when displaying them."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Write a git command to show the last five commits on one line each."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`git log --oneline -5`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What's the latitude of the northernmost station? ds:sql`SELECT name, latitude FROM stations ORDER BY latitude DESC LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_39_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT name, latitude FROM stations ORDER BY latitude DESC LIMIT 1`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT name, latitude FROM stations ORDER BY latitude DESC LIMIT 1\n1 row:\nname | latitude\nWILLISTON SLOULIN FLD | 48.1739",
+          "tool_call_id": "call_39_0"
+        },
+        {
+          "role": "assistant",
+          "content": "WILLISTON SLOULIN FLD, at 48.1739 degrees north."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How big is Winnemucca?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Winnemucca is a small city in Humboldt County, Nevada, with roughly 8,000 people."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Our style guide writes `\\ds:stations` in examples. Should I copy the backslash when I actually want the data?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "No. The backslash stops it being looked up, which is right in an example. Leave it out when you want the data."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I pretty-print JSON from the command line?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`python3 -m json.tool file.json`, or `jq . file.json` if jq is installed."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What's the average maximum temperature at Williston? ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014'`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_43_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014'`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'USW00094014'\n1 row:\navg_tmax\n-144.1",
+          "tool_call_id": "call_43_0"
+        },
+        {
+          "role": "assistant",
+          "content": "The average tmax at Williston is -144.1."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is a foreign key, in one sentence?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "A foreign key is a column whose values must match a key in another table, linking each row to a row there."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How many stations are there per state? ds:sql`SELECT state, COUNT(*) AS n FROM stations GROUP BY state`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_45_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT state, COUNT(*) AS n FROM stations GROUP BY state`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT state, COUNT(*) AS n FROM stations GROUP BY state\n3 rows:\nstate | n\nIN | 1\nND | 1\nNV | 2",
+          "tool_call_id": "call_45_0"
+        },
+        {
+          "role": "assistant",
+          "content": "IN has 1, ND has 1 and NV has 2."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Thanks, that's useful. Can you remind me which station is the lowest?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "INDIANAPOLIS, at 270.4 m, is the lowest of the four."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I make a Python script executable on Linux?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Add `#!/usr/bin/env python3` as its first line, run `chmod +x script.py`, then run it as `./script.py`."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "When did Winnemucca have its lowest minimum? ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024128' ORDER BY tmin LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_48_0",
+              "type": "function",
+              "function": {
+                "name": "sqlite_resolve",
+                "arguments": "{\"notation\":\"ds:sql`SELECT date, tmin FROM observations WHERE station_id = 'USW00024128' ORDER BY tmin LIMIT 1`\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "Query: SELECT date, tmin FROM observations WHERE station_id = 'USW00024128' ORDER BY tmin LIMIT 1\n1 row:\ndate | tmin\n2019-02-12 | -171",
+          "tool_call_id": "call_48_0"
+        },
+        {
+          "role": "assistant",
+          "content": "Winnemucca's lowest tmin was -171, on 2019-02-12."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does NOAA stand for?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The National Oceanic and Atmospheric Administration, the US agency behind the National Weather Service and NCEI, which publishes GHCN-Daily."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` give?"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "store": false,
+      "max_completion_tokens": 16384,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "edits"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to edit (relative or absolute)"
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ],
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Replacement text for this targeted edit."
+                      }
+                    }
+                  },
+                  "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "sqlite_resolve",
+            "description": "Resolve a ds notation in the user's message against the SQLite database, and return what it refers to. A notation is `ds:` followed by a form:\n- ds:{table}: row count, columns, foreign keys\n- ds:{table}:schema: each column's type, nullability and primary key, and its comment from the CREATE TABLE\n- ds:{table}:first: the first 5 rows, in table order\n- ds:{table}:first:{n}: the first n rows, in table order (n from 1 to 20)\n- ds:sql`{select}`: the query as run, and the rows it returns (at most 20)\nCall sqlite_resolve once for each notation the user wrote, passing it exactly as written, and answer from what it returns. Do not call it for a notation escaped with a backslash (\\ds:...): that is a mention of the notation, not a use. If the result is an error, say so and do not guess what the notation refers to.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "notation": {
+                  "type": "string",
+                  "description": "One notation exactly as the user wrote it, e.g. ds:{table}:first:{n}."
+                }
+              },
+              "required": [
+                "notation"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}

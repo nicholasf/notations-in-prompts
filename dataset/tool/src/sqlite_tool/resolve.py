@@ -1,11 +1,15 @@
 """What a call to the tool returns.
 
-    resolve(notation, database) -> Result(ok, text)
+    resolve(notation, database, instruction='off') -> Result(ok, text)
 
 `text` is the expanded form when `ok`, and otherwise why the notation could not be resolved,
 with suggestions, written as notations the model can pass back, where there are any. Every
 failure is a result, never an exception, so the harness always has something to hand back to
 the model.
+
+With instruction 'role' (SQLITE_TOOL_INSTRUCTION=role), the text starts with an instruction line saying how the
+result relates to the notation: the same wording as the skill's <instruction> line, so the
+patterns can be compared with it and without it. The default, 'off', adds nothing.
 """
 
 from __future__ import annotations
@@ -18,6 +22,8 @@ from .definition import KEY
 from .notation import payload as read_payload
 from .sqlite_backend import NotFound, SQLiteBackend
 
+INSTRUCTION_VARIABLE = 'SQLITE_TOOL_INSTRUCTION'
+INSTRUCTIONS = ('off', 'role')
 DB_VARIABLE = 'SQLITE_TOOL_DB'
 
 
@@ -37,7 +43,27 @@ def reason(e: NotFound) -> str:
     return f"{e.message} Did you mean: {', '.join(KEY + ':' + s for s in e.suggestions)}?"
 
 
-def resolve(notation: str, database: str | Path | None) -> Result:
+def instruction_line(notation: str, ok: bool) -> str:
+    """The instruction line for a result, in the skill's 'role' wording."""
+    notation = notation.strip()
+    if ok:
+        return (f"This is the data {notation} in the user's message refers to, already looked up. "
+                'Your role is to evaluate it: answer from it. There is nothing more to fetch.')
+    return (f"{notation} in the user's message was looked up and could not be resolved. Your role is to "
+            'evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.')
+
+
+def resolve(notation: str, database: str | Path | None, instruction: str = 'off') -> Result:
+    """What the tool returns for the notation; with instruction 'role', after an instruction line."""
+    if instruction not in INSTRUCTIONS:
+        raise ValueError(f'instruction must be one of {", ".join(INSTRUCTIONS)}, not {instruction!r}')
+    result = resolve_only(notation, database)
+    if instruction == 'off':
+        return result
+    return Result(result.ok, f'{instruction_line(notation, result.ok)}\n\n{result.text}')
+
+
+def resolve_only(notation: str, database: str | Path | None) -> Result:
     try:
         payload = read_payload(notation)
     except NotFound as e:

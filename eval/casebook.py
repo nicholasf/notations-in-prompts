@@ -13,7 +13,8 @@ CASES = EVAL / 'cases.toml'
 DATA = REPO / 'data'
 CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
-INSTRUCTIONS = ('off', 'link', 'role')           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
+INSTRUCTIONS = ('off', 'link', 'role')
+RESULT_INSTRUCTIONS = ('off', 'role')     # the tool and MCP patterns: an instruction line on each result           # the <instruction> line (DATASET_SKILL_INSTRUCTION)
 GROUPS = ('read', 'provenance', 'look-alike', 'error', 'scope', 'ignore', 'declaration', 'stale', 'recall')
 PATTERNS = ('skill', 'tool', 'mcp', 'rag')   # how data reaches the model: see dataset/README.md
 HARNESSES = ('pi', 'claude-code', 'hermes')
@@ -38,7 +39,7 @@ class Variant:
     id: str
     description: str
     declaration: str   # one of DECLARATIONS (the skill pattern; 'off' for the others)
-    instruction: str   # one of INSTRUCTIONS (the skill pattern; 'off' for the others)
+    instruction: str   # one of INSTRUCTIONS (the skill); RESULT_INSTRUCTIONS (tool, MCP: on each result); 'off' for RAG
     pattern: str = 'skill'                  # one of PATTERNS
     contexts: tuple[str, ...] = ()          # the harnesses it is recorded in; empty: every one
 
@@ -121,8 +122,12 @@ def load(path: Path = CASES) -> Casebook:
             for key, allowed in (('declaration', DECLARATIONS), ('instruction', INSTRUCTIONS)):
                 if v.get(key) not in allowed:
                     raise CaseError(f'{where}: {key} must be one of {", ".join(allowed)}')
-        elif 'declaration' in v or 'instruction' in v:
-            raise CaseError(f'{where}: declaration and instruction belong to the skill pattern')
+        elif 'declaration' in v:
+            raise CaseError(f'{where}: declaration belongs to the skill pattern')
+        elif pattern in ('tool', 'mcp') and v.get('instruction', 'off') not in RESULT_INSTRUCTIONS:
+            raise CaseError(f'{where}: instruction must be one of {", ".join(RESULT_INSTRUCTIONS)}')
+        elif pattern == 'rag' and 'instruction' in v:
+            raise CaseError(f'{where}: the rag pattern has no instruction line')
         contexts = tuple(v.get('contexts', ()))
         unknown = set(contexts) - set(HARNESSES)
         if unknown:

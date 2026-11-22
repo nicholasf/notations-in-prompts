@@ -512,7 +512,7 @@ def resolver_results(context: Context, case: casebook.Case, calls: list[dict]) -
     messages, made = [], []
     for call in calls:
         notation = call_notation(call)
-        result = RESOLVERS[context.pattern](notation, case.database_path)
+        result = RESOLVERS[context.pattern](notation, case.database_path, context.provenance.get('instruction', 'off'))
         messages.append({'role': 'tool', 'content': result.text, 'tool_name': context.resolver_tool})
         made.append({'notation': notation, 'ok': result.ok})
     return messages, made

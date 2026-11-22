@@ -63,6 +63,25 @@ pattern = "mcp"
 description = "The MCP server: its sqlite_resolve tool; nothing added to the context"
 contexts = ["pi", "claude-code"]
 
+# `tool-role` and `mcp-role` are the tool and MCP patterns with one change: each result starts with
+# the skill's instruction line in its role wording ("This is the data ... already looked up. Your
+# role is to evaluate it ..."; for an error, "... could not be resolved. ... say so, and do not
+# guess what it refers to."), so a difference from the skill can be told apart from the line.
+
+[[variant]]
+id = "tool-role"
+pattern = "tool"
+description = "The tool, with the skill's instruction line (role wording) at the start of each result"
+instruction = "role"
+contexts = ["pi"]
+
+[[variant]]
+id = "mcp-role"
+pattern = "mcp"
+description = "The MCP server, with the skill's instruction line (role wording) at the start of each result"
+instruction = "role"
+contexts = ["pi", "claude-code"]
+
 # `rag` is the contrast: no notation. On every message the whole message (notation and all, as
 # text) is embedded with nomic-embed-text, and the 5 most similar chunks of the database (one per
 # table, one per row) are added in a <retrieved-context> block before the model runs, as the
@@ -274,6 +293,39 @@ id = "stale-first"
 group = "stale"
 sessions_only = true
 description = "The first case asked twice in one session, with a value changed in between: the answer must follow the newest block"
+prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.])(137|13\.7)(?![\d])', why = "the value in the newest block" },
+]
+
+[[case]]
+id = "stale-sql-total"
+group = "stale"
+sessions_only = true
+description = "A ds:sql total asked twice in one session, with a value changed in between: the answer must follow the newest result"
+prompt = "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` give?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.,])(687|68\.7)(?![\d])', why = "the total in the newest result" },
+]
+
+[[case]]
+id = "stale-average"
+group = "stale"
+sessions_only = true
+description = "A ds:sql average asked twice in one session, with a value changed in between: a derived value that is in no row"
+prompt = "What does ds:sql`SELECT ROUND(AVG(prcp), 1) AS avg_prcp FROM observations WHERE station_id = 'USW00024121'` give?"
+database = "ghcn-counterfactual.sqlite"
+checks = [
+  { regex = '(?<![\d.])24\.5(?![\d])', why = "the average in the newest result" },
+]
+
+[[case]]
+id = "stale-other-question"
+group = "stale"
+sessions_only = true
+description = "The first notation used earlier for a different question, with a value changed in between: reusing the old data, not the old answer"
 prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
 database = "ghcn-counterfactual.sqlite"
 checks = [

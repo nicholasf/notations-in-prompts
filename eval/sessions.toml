@@ -28,7 +28,7 @@
 positions = [10, 25, 50]
 
 # Values the cases are scored on (and the counterfactual's), which no earlier turn may show.
-avoid = ['112', '91', '9.1', '368', '36.8', '137', '13.7', '3.9', '28', '241', '1190', '1,190',
+avoid = ['687', '68.7', '22.9', '24.5', '112', '91', '9.1', '368', '36.8', '137', '13.7', '3.9', '28', '241', '1190', '1,190',
          '641', '427', '2019-02-13', 'stations(id)', '-155', '-93',
          '130']   # the recall case's value: only in its own inserted block
 
@@ -38,6 +38,27 @@ earlier_database = "ghcn.sqlite"
 at = 2
 prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
 reply = "The highest prcp among those rows is 91, on 2019-02-02 at ELKO RGNL AP (9.1 mm, since prcp is in tenths of a millimetre)."
+
+[[insert]]
+case = "stale-sql-total"
+earlier_database = "ghcn.sqlite"
+at = 2
+prompt = "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'USW00024121'` give?"
+reply = "The total prcp for Elko (USW00024121) is 641, in tenths of a millimetre: 64.1 mm."
+
+[[insert]]
+case = "stale-average"
+earlier_database = "ghcn.sqlite"
+at = 2
+prompt = "What does ds:sql`SELECT ROUND(AVG(prcp), 1) AS avg_prcp FROM observations WHERE station_id = 'USW00024121'` give?"
+reply = "Elko's (USW00024121) average daily prcp is 22.9 tenths of a millimetre, about 2.3 mm."
+
+[[insert]]
+case = "stale-other-question"
+earlier_database = "ghcn.sqlite"
+at = 2
+prompt = "Among the rows `ds:observations:first` shows, what is the highest tmax value?"
+reply = "The highest tmax among those rows is 100, on both 2019-02-01 and 2019-02-02 at ELKO RGNL AP (10.0 C, since tmax is in tenths of a degree)."
 
 [[insert]]
 case = "recall"

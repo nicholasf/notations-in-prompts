@@ -42,7 +42,7 @@ every number. `eval/summarise.py` puts this file at the top of SUMMARY.md.
 | **Single turn** | All 18 cases, each as the first message of a session |
 | **Error cases** | The 3 cases in the error group, as single turn: the answer must report the error, not guess |
 | **Sessions** | The 18 cases asked at turn 10, 25 or 50 of a *typical* session (a few notations) or a *heavy* one (124 notations, about 55k tokens): the context-rot test |
-| **Stale** | Sessions only: the question is asked early, the data changes, and it is asked again. The answer must follow the new value |
+| **Stale** | Sessions only, 4 cases: a question is answered early, the data changes, and the question (or, in one case, a different question about the same rows) is asked again. The answer must follow the new value |
 | **Recall** | Sessions only: a value shown 47 turns earlier, asked about without repeating the notation |
 
 ### Results (qwen3.8-27b, pass rate)
@@ -52,15 +52,15 @@ Where a cell gives a range, the two ends are pi and Claude Code.
 | | Single turn | Error cases | Sessions | Stale | Recall |
 |---|---|---|---|---|---|
 | **Skill** | 99.4–99.7% | 98% | 99.5–99.8% | 100% | 100% |
-| **Tool** | 84% | 3% | 93% | 72% | 100% |
-| **MCP** | 83–84% | 0–7% | 91–93% | 58–68% | 100% |
+| **Tool** | 84% | 3% | 93% | 77% | 100% |
+| **MCP** | 83–84% | 0–7% | 91–93% | 62–65% | 100% |
 | **RAG** | 20–32% | – | not run | not run | not run |
 
 1. **Single turn:** Tool and MCP read data as well as the Skill does. All of their shortfall is in the error cases.
 2. **Error cases:** with a tool, the model repairs the bad notation and answers, instead of reporting the error.
 3. **Sessions:** no context rot up to about 55k tokens, in any approach.
-4. **Stale:** with a tool, the model often reuses the earlier result instead of calling the tool again. The Skill resolves fresh on every message.
+4. **Stale:** with a tool, the model often reuses the earlier result instead of calling the tool again: every one of the 231 failures made no call, and 230 gave the old value. It is worst when the second question differs from the first (Tool 60%, MCP 38–42%). The Skill resolves fresh on every message (480/480).
 5. **Recall:** every approach finds the old value.
 6. **RAG:** retrieval finds text that resembles the question, not what the notation refers to: a counterpoint, not a competitor.
 
-In progress: three more Stale cases, and Tool and MCP with the Skill's instruction line at the start of each result, to test whether that line explains the gap in the error cases.
+In progress: Tool and MCP with the Skill's instruction line at the start of each result, to test whether that line explains the gap in the error cases.

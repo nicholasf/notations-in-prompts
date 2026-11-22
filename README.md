@@ -101,6 +101,11 @@ not run in sessions (see below).
   tool, the model often does not call it again: 61 of 180 tool and MCP samples answered 91, the
   value from the earlier turn, against the current 137 (typical sessions 45/90 passed, heavy
   74/90).
+- Three more stale cases (22 November, 900 samples) asked the stale question through a `ds:sql`
+  total, an average, and a different question about the same rows. Across all four the skill
+  passed 480/480; the tool pattern 77% (184/240); MCP 65% (157/240) in pi and 62% (148/240) in
+  Claude Code. Every one of the 231 failures made no tool call, and 230 gave the earlier value.
+  A different question about the same rows was the worst case: tool 60%, MCP 38-42%.
 - The error group, the tool patterns' weak point in single turn (3-7%), does better in sessions:
   27-37% at typical turn 10, 73-97% in heavy sessions. The earlier turns hold error results with
   replies that report them, and the model follows that example more than it repairs the notation.

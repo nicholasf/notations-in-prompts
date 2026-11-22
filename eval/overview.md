@@ -1,3 +1,36 @@
+## The dataset
+
+Every case points at one small SQLite database, `data/ghcn.sqlite`: a public-domain slice of NOAA's
+Global Historical Climatology Network – Daily (GHCN-Daily). It covers four US weather stations over
+February 2019. `data/README.md` has the provenance, the cleaning rules and the licence.
+
+| Table | Rows | Columns |
+|---|---|---|
+| `stations` | 4 | `id`, `name`, `state`, `latitude`, `longitude`, `elevation` |
+| `observations` | 112 (4 stations × 28 days) | `station_id` (→ `stations.id`), `date`, `tmax`, `tmin`, `prcp`, `snow` |
+
+The stations are Elko and Winnemucca (NV), Indianapolis (IN) and Williston (ND).
+
+- **The values are stored as GHCN-Daily stores them:** temperatures in tenths of a degree Celsius,
+  precipitation in tenths of a millimetre, and snowfall in whole millimetres. The units appear only
+  as comments in the schema, so a model has to read the schema to get them right.
+- **Williston doesn't report snowfall,** so its `snow` is NULL.
+- **A second database, `data/ghcn-counterfactual.sqlite`,** differs from the first in one value:
+  Elko's precipitation on 2019-02-02 is 137 instead of 91. The provenance and stale cases use it to
+  check that the answer follows the data shown, not what the model remembers or expects.
+
+The notation forms (the `ds` key) that address it:
+
+| Form | Expands to |
+|---|---|
+| `ds:{table}` | row count, columns, foreign keys |
+| `ds:{table}:schema` | each column's type, nullability and primary key, and its comment (where the units are) |
+| `ds:{table}:first` | the first 5 rows |
+| `ds:{table}:first:{n}` | the first n rows (n from 1 to 20) |
+| ``ds:sql`{select}` `` | the query as run, and the rows it returns (at most 20) |
+
+The data is real but small and fixed, so every answer can be checked exactly.
+
 ## Overview
 
 Written by hand (22 November 2026) from the generated tables below, which are the source for

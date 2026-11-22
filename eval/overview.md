@@ -3,13 +3,14 @@
 Written by hand (22 November 2026) from the generated tables below, which are the source for
 every number. `eval/summarise.py` puts this file at the top of SUMMARY.md.
 
-### The four approaches
+### The four approaches, and one variant
 
 | Name | How the notation is handled | Harnesses |
 |---|---|---|
 | **Skill** | A hook resolves the notation before the model runs and adds a `<notation>` block holding the expanded form; a `<notation-key>` declaration at session start lists the forms | pi, Claude Code |
 | **Tool** | The model sees `ds:…` and calls a native `sqlite_resolve` tool itself | pi |
 | **MCP** | The same as Tool, but the tool comes from an MCP server | pi, Claude Code |
+| **Tool + line**, **MCP + line** | Tool and MCP with the Skill's instruction line at the start of every tool result ("…Your role is to evaluate it…"). A test of whether the line explains the Skill's lead on errors | pi; MCP also Claude Code |
 | **RAG** | No resolution at all: the 5 database chunks most similar to the message are added. The counterpoint | pi, Claude Code |
 
 ### The 18 cases
@@ -54,13 +55,14 @@ Where a cell gives a range, the two ends are pi and Claude Code.
 | **Skill** | 99.4–99.7% | 98% | 99.5–99.8% | 100% | 100% |
 | **Tool** | 84% | 3% | 93% | 77% | 100% |
 | **MCP** | 83–84% | 0–7% | 91–93% | 62–65% | 100% |
+| **Tool + line** | 94% | 62% | not run | not run | not run |
+| **MCP + line** | 89–93% | 32–60% | not run | not run | not run |
 | **RAG** | 20–32% | – | not run | not run | not run |
 
 1. **Single turn:** Tool and MCP read data as well as the Skill does. All of their shortfall is in the error cases.
-2. **Error cases:** with a tool, the model repairs the bad notation and answers, instead of reporting the error.
+2. **Error cases:** with a tool, the model repairs the bad notation and answers, instead of reporting the error. The Skill's instruction line on each tool result lifts error reporting from 0–7% to 62% (Tool) and 60% (MCP) in pi, but only to 32% for MCP in Claude Code. When it still fails, the model calls the tool again with a corrected notation. The line explains part of the gap; the rest seems to come from the model making the call itself. The 15 other cases stayed at 100%.
 3. **Sessions:** no context rot up to about 55k tokens, in any approach.
 4. **Stale:** with a tool, the model often reuses the earlier result instead of calling the tool again: every one of the 231 failures made no call, and 230 gave the old value. It is worst when the second question differs from the first (Tool 60%, MCP 38–42%). The Skill resolves fresh on every message (480/480).
 5. **Recall:** every approach finds the old value.
 6. **RAG:** retrieval finds text that resembles the question, not what the notation refers to: a counterpoint, not a competitor.
 
-In progress: Tool and MCP with the Skill's instruction line at the start of each result, to test whether that line explains the gap in the error cases.

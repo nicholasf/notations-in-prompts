@@ -115,6 +115,18 @@ not run in sessions (see below).
   check that wanted the station ID; the stored scores were rescored (232 samples).
 - Claude Code's MCP run lost 118 samples to a dropped connection to the model; they were rerun.
 
+**Single turn, tool results with the skill's instruction line** (`qwen3.8-27b`, 22 November
+2026, 1,080 samples; variants `tool-role` and `mcp-role`). Each tool result starts with the line
+the skill's `<notation>` block carries ("…Your role is to evaluate it…"), to test whether that
+line explains the skill's lead in the error group.
+
+- The error group rose from 3% to 62% (37/60) for the tool pattern, and from 7% to 60% (36/60)
+  for MCP in pi, but only from 0% to 32% (19/60) for MCP in Claude Code. `sql-error` (a misspelt
+  column) gained least: 3-7 of 20.
+- Most remaining failures called the tool again with a corrected notation and answered from it.
+  The line explains part of the gap; the rest seems to come from the model having made the call.
+- The other 15 cases passed 900/900.
+
 **Single turn, `:first` with a count** (`qwen3.8-27b`, 15 November 2026, 720 samples): 715
 passed (pi 360/360, Claude Code 355/360). The form `ds:{table}:sample` became `ds:{table}:first`,
 with an optional count (`ds:{table}:first:{n}`), to show a notation taking a parameter; that

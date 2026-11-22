@@ -1,4 +1,4 @@
-# skill-notation-example
+# notations-in-prompts
 
 A working example of a *skill notation*, and a record of whether LLMs actually use it.
 

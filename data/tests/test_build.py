@@ -4,6 +4,7 @@ import csv
 import importlib.util
 import io
 import sqlite3
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ import pytest
 DATA = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('build', DATA / 'build.py')
 build = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = build   # dataclasses look the module up while it loads
 spec.loader.exec_module(build)
 
 STATION = 'USW00000001'
@@ -74,53 +76,74 @@ def test_duplicate_is_rejected():
         build.cut_station(STATION, rows(f'{STATION},20190201,TMAX,10,,,W,'))
 
 
-# ── Building the fixture ─────────────────────────────────────────────────────
+# ── Building the fixtures ────────────────────────────────────────────────────
 
-def test_committed_raw_slice_matches_sources():
-    build.verify_raw()
+DATASETS = pytest.mark.parametrize('ds', list(build.DATASETS.values()), ids=list(build.DATASETS))
 
 
-def test_build_is_deterministic_and_matches_committed_databases(tmp_path):
-    stations, observations = build.read_rows()
-    first = build.write_db(tmp_path / 'a.sqlite', stations, observations)
-    second = build.write_db(tmp_path / 'b.sqlite', stations, observations)
+@DATASETS
+def test_committed_raw_slice_matches_sources(ds):
+    build.verify_raw(ds)
+
+
+@DATASETS
+def test_build_is_deterministic_and_matches_committed_databases(ds, tmp_path):
+    stations, observations = build.read_rows(ds)
+    first = build.write_db(tmp_path / 'a.sqlite', stations, observations, ds.schema)
+    second = build.write_db(tmp_path / 'b.sqlite', stations, observations, ds.schema)
     assert first == second
-    with sqlite3.connect(DATA / 'ghcn.sqlite') as con:
+    with sqlite3.connect(DATA / ds.database) as con:
         assert build.content_hash(con) == first
 
 
-def test_counterfactual_changes_exactly_one_value():
-    with sqlite3.connect(DATA / 'ghcn.sqlite') as a, sqlite3.connect(DATA / 'ghcn-counterfactual.sqlite') as b:
+def test_us_names_are_unchanged():
+    us = build.DATASETS['us']
+    assert (us.database, us.counterfactual_database) == ('ghcn.sqlite', 'ghcn-counterfactual.sqlite')
+    assert (build.RAW, build.SOURCES, build.COUNTERFACTUAL) == (us.raw, us.sources, us.counterfactual)
+
+
+@DATASETS
+def test_counterfactual_changes_exactly_one_value(ds):
+    with sqlite3.connect(DATA / ds.database) as a, sqlite3.connect(DATA / ds.counterfactual_database) as b:
         real = a.execute('SELECT * FROM observations ORDER BY station_id, date').fetchall()
         changed = b.execute('SELECT * FROM observations ORDER BY station_id, date').fetchall()
         assert a.execute('SELECT * FROM stations').fetchall() == b.execute('SELECT * FROM stations').fetchall()
     diffs = [(x, y) for x, y in zip(real, changed) if x != y]
     assert len(diffs) == 1
     (before, after), = diffs
-    change = build.COUNTERFACTUAL
+    change = ds.counterfactual
     column = ['station_id', 'date', 'tmax', 'tmin', 'prcp', 'snow'].index(change['column'])
     assert (after[0], after[1], after[column]) == (change['station_id'], change['date'], change['value'])
     assert change['value'] not in [r[column] for r in real]
 
 
-def test_counterfactual_is_visible_in_the_sample():
-    with sqlite3.connect(DATA / 'ghcn-counterfactual.sqlite') as con:
+@DATASETS
+def test_counterfactual_is_visible_in_the_sample(ds):
+    with sqlite3.connect(DATA / ds.counterfactual_database) as con:
         shown = con.execute('SELECT station_id, date, prcp FROM observations ORDER BY rowid LIMIT 5').fetchall()
-    change = build.COUNTERFACTUAL
+    change = ds.counterfactual
     assert (change['station_id'], change['date'], change['value']) in shown
     assert max(r[2] for r in shown) == change['value']
 
 
-def test_schema_states_units_in_comments():
-    with sqlite3.connect(DATA / 'ghcn.sqlite') as con:
+@DATASETS
+def test_schema_states_units_in_comments(ds):
+    with sqlite3.connect(DATA / ds.database) as con:
         sql = con.execute("SELECT sql FROM sqlite_master WHERE name = 'observations'").fetchone()[0]
     assert 'tenths of a degree Celsius' in sql
     assert 'tenths of a millimetre' in sql
 
 
-def test_shape_of_the_fixture():
-    with sqlite3.connect(DATA / 'ghcn.sqlite') as con:
+@pytest.mark.parametrize('ds, null_snow', [(build.DATASETS['us'], 28), (build.DATASETS['au'], 112)], ids=['us', 'au'])
+def test_shape_of_the_fixture(ds, null_snow):
+    with sqlite3.connect(DATA / ds.database) as con:
         assert con.execute('SELECT COUNT(*) FROM stations').fetchone() == (4,)
         assert con.execute('SELECT COUNT(*) FROM observations').fetchone() == (112,)
-        assert con.execute("SELECT COUNT(*) FROM observations WHERE snow IS NULL").fetchone() == (28,)
+        assert con.execute("SELECT COUNT(*) FROM observations WHERE snow IS NULL").fetchone() == (null_snow,)
         assert con.execute('PRAGMA foreign_key_check').fetchall() == []
+
+
+def test_the_fixtures_share_a_schema_apart_from_the_state_comment():
+    with sqlite3.connect(DATA / 'ghcn.sqlite') as us, sqlite3.connect(DATA / 'ghcn-au.sqlite') as au:
+        for table in ('stations', 'observations'):
+            assert us.execute(f'PRAGMA table_info({table})').fetchall() == au.execute(f'PRAGMA table_info({table})').fetchall()

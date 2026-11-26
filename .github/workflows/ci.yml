@@ -27,5 +27,9 @@ jobs:
         run: python eval/rescore.py --check
       - name: SUMMARY.md matches results/
         run: python eval/summarise.py --check
+      - name: Stored Australian scores match the checks in eval/au/cases.toml
+        run: python eval/rescore.py --check --dataset au
+      - name: SUMMARY-au.md matches results-au/
+        run: python eval/summarise.py --check --dataset au
       - name: No personal details in anything committed
         run: python eval/harness/scan_personal.py $(git ls-files)

@@ -1,0 +1,179 @@
+{
+  "provenance": {
+    "context": "pi",
+    "case": "first-scope",
+    "variant": "rag",
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-26",
+    "prompt": "What is the highest prcp value in `ds:observations:first`?",
+    "pattern": "rag",
+    "retrieval": {
+      "index": "ghcn-au.rag-index.json",
+      "model": "nomic-embed-text",
+      "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "chunks": 118,
+      "top_k": 5
+    },
+    "declaration": "off",
+    "instruction": "off",
+    "database": "ghcn-au.sqlite",
+    "database_content_sha256": "dda812674d2e5f26d38aaf06c3c89ab8aea2b55c9d0b8e2ddbfbf9f51b97291e",
+    "world_placeholder": "/tmp/world",
+    "home_placeholder": "/home/user",
+    "body_sha256": "c2a3b72b501288491bce255ed22b3711fee13e37a207162d1a59f1a75a78608d"
+  },
+  "request": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "stub-model",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/tmp/world/work\n</cwd>"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is the highest prcp value in `ds:observations:first`?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.688)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[2] (similarity 0.669)\nobservations row 60: station_id ASN00066037, date 2026-02-04, tmax 282, tmin 180, prcp 2, snow null\n\n[3] (similarity 0.666)\nobservations row 92: station_id ASN00086282, date 2026-02-08, tmax 330, tmin 169, prcp 0, snow null\n\n[4] (similarity 0.666)\nobservations row 1: station_id ASN00015590, date 2026-02-01, tmax 401, tmin 279, prcp 0, snow null\n\n[5] (similarity 0.664)\nobservations row 61: station_id ASN00066037, date 2026-02-05, tmax 374, tmin 204, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "store": false,
+      "max_completion_tokens": 16384,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "edits"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to edit (relative or absolute)"
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ],
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Replacement text for this targeted edit."
+                      }
+                    }
+                  },
+                  "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

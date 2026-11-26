@@ -62,6 +62,7 @@ REPO = EVAL.parent
 sys.path.insert(0, str(EVAL))
 
 import casebook  # noqa: E402
+import datasets  # noqa: E402
 from provenance import body_sha256  # noqa: E402
 for _src in ('dataset/skill/src', 'dataset/tool/src', 'dataset/mcp/src'):
     sys.path.insert(0, str(REPO / _src))
@@ -613,7 +614,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--max-requests', type=int, default=0, help='stop after this many requests')
     parser.add_argument('--dry-run', action='store_true', help='list what would run and exit')
     parser.add_argument('--models-file', type=Path, default=MODELS)
+    datasets.add_argument(parser)
     args = parser.parse_args(argv)
+
+    global CONTEXTS, RESULTS
+    ds = datasets.select(args.dataset)
+    if ds is not datasets.DEFAULT:   # the default's paths are the module's own (and tests patch them)
+        CONTEXTS, RESULTS = ds.contexts, ds.results
 
     try:
         runner, models = load_models(args.models_file)

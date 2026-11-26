@@ -22,6 +22,7 @@ REPO = EVAL.parent
 sys.path.insert(0, str(EVAL))
 
 import casebook  # noqa: E402
+import datasets  # noqa: E402
 from score import score  # noqa: E402
 import toolcalls  # noqa: E402
 
@@ -56,9 +57,10 @@ def rescore_file(path: Path, cases: dict) -> tuple[str, int]:
 
 
 def main(argv: list[str]) -> int:
+    ds = datasets.select(argv[argv.index('--dataset') + 1] if '--dataset' in argv else datasets.DEFAULT.id)
     cases = {c.id: c for c in casebook.load().cases}
     total = 0
-    for path in sorted(RESULTS.glob('*/*.jsonl')):
+    for path in sorted(ds.results.glob('*/*.jsonl')):
         text, changed = rescore_file(path, cases)
         total += changed
         if changed:
@@ -66,7 +68,7 @@ def main(argv: list[str]) -> int:
             if '--check' not in argv:
                 path.write_text(text)
     if '--check' in argv and total:
-        print('stored scores do not match cases.toml: run python3 eval/rescore.py')
+        print(f'stored scores do not match {ds.rel(ds.cases)}: run python3 eval/rescore.py' + ('' if ds is datasets.DEFAULT else f' --dataset {ds.id}'))
         return 1
     return 0
 

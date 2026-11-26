@@ -105,8 +105,8 @@ def parse_check(raw: dict, where: str) -> Check:
     return Check(types[0], value, raw['why'])
 
 
-def load(path: Path = CASES) -> Casebook:
-    raw = tomllib.loads(path.read_text())
+def load(path: Path | None = None) -> Casebook:
+    raw = tomllib.loads((path or CASES).read_text())   # CASES at call time: datasets.select sets it
     default_db = raw.get('database', '')
 
     variants = []
@@ -212,7 +212,8 @@ class Sessions:
         return turns[:position - 1], (insert.earlier_database or case.database) if insert else case.database
 
 
-def load_sessions(book: Casebook, path: Path = SESSIONS) -> Sessions:
+def load_sessions(book: Casebook, path: Path | None = None) -> Sessions:
+    path = path or SESSIONS
     raw = tomllib.loads(path.read_text())
     extra = set(raw) - {'positions', 'avoid', 'insert', *KINDS}
     if extra:

@@ -1,6 +1,6 @@
 # notations-in-prompts
 
-A working example of a *skill notation*, and a record of whether LLMs actually use it.
+A working example of a *notation* in a prompt, and a record of whether LLMs actually use it.
 
 A notation is a short reference typed into a prompt, such as `ds:observations`. A prompt
 hook finds it, resolves it, and adds its expanded form to the context after the prompt:
@@ -33,10 +33,10 @@ nothing about the dataset it is pointed at.
 ## Layout
 
 ```
-dataset/              generic ways of giving a model a dataset (here SQLite), each self-contained:
+dataset/              the four approaches to giving a model a dataset (here SQLite), each self-contained:
                       skill/ (SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes),
                       tool/ (a tool the model calls), mcp/ (an MCP server whose tool the model calls),
-                      rag/ (retrieval by similarity, the contrast)
+                      rag/ (retrieval by similarity, the counterpoint)
 data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
 eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, summarise.py, the recording harness
 models.example.toml   copy to models.toml (gitignored) and list your own models
@@ -52,15 +52,27 @@ See `eval/README.md` for the workflow.
 
 The blocks were renamed on 18 November 2026, from `<skill-notation skill=… key=…>` with a
 `<notation>` child to `<notation source=… key=… ref=…>`, and the declaration from
-`<skill-notation-key>` to `<notation-key>`: the notation is used across patterns now, not only
+`<skill-notation-key>` to `<notation-key>`: the notation is used across approaches now, not only
 by the skill. Results before that date were recorded with the old names.
 
-Everything is built: the skill, the fixture, 18 cases, and every case recorded through real pi,
-Claude Code and Hermes Agent (54 contexts). Hermes is deferred for now; the current runs use pi
-and Claude Code.
+Everything is built: the four approaches, the fixture, 23 cases (18 asked as single turn, and 5
+asked only inside sessions: four stale cases and `recall`), and 1,128 contexts recorded through
+real pi (642), Claude Code (468) and Hermes Agent (18). Hermes is deferred for now; the current
+runs use pi and Claude Code.
 
-One approach is tested, the one with the best chance of success, so that it can be proven
-rather than compared with variations of itself. It has three pieces, and nothing else about the
+### The four approaches
+
+The same `ds` notation, resolved to the same expanded form, reaches the model in four ways
+(`dataset/README.md`):
+
+| Approach | How the notation is handled | Harnesses | Variant in `eval/cases.toml` |
+|---|---|---|---|
+| **Skill** | A hook resolves it before the model runs and adds a `<notation>` block | pi, Claude Code | `approach` |
+| **Tool** | The model calls a native `sqlite_resolve` tool itself | pi | `tool`, `tool-role` |
+| **MCP** | The same as Tool, but the tool comes from an MCP server | pi, Claude Code | `mcp`, `mcp-role` |
+| **RAG** | Not resolved: the 5 database chunks most similar to the message are added. The counterpoint | pi, Claude Code | `rag` |
+
+The Skill is the specification being proven. It has three pieces, and nothing else about the
 skill is in the context:
 
 1. once at session start, a `<notation-key>` declaration of the notation key and its forms,
@@ -72,8 +84,32 @@ skill is in the context:
    is the data ds:… in the user's message refers to, already looked up. Your role is to evaluate
    it: answer from it. There is nothing more to fetch."
 
-A tool-call attempt always fails, and lowering their rate is a goal in itself; `SUMMARY.md`
-reports them by motive.
+A tool-call attempt always fails on replay, and lowering their rate is a goal in itself;
+`SUMMARY.md` reports them by motive.
+
+### The evals
+
+| Eval | What it asks |
+|---|---|
+| **Single turn** | All 18 cases, each as the first message of a session |
+| **Error cases** | The 3 cases in the error group, as single turn: the answer must report the error, not guess |
+| **Sessions** | The 18 cases at turn 10, 25 or 50 of a *typical* or a *heavy* session: the context-rot test |
+| **Stale** | Sessions only, 4 cases: the data changes between two askings, and the answer must follow the new value |
+| **Recall** | Sessions only: a value shown 47 turns earlier, asked about without repeating the notation |
+
+### Results so far
+
+`qwen3.8-27b`, pass rate; where a cell gives a range, the two ends are pi and Claude Code.
+`SUMMARY.md` has the full tables and is the source for every number.
+
+| | Single turn | Error cases | Sessions | Stale | Recall |
+|---|---|---|---|---|---|
+| **Skill** | 99.4–99.7% | 98% | 99.5–99.8% | 100% | 100% |
+| **Tool** | 84% | 3% | 93% | 77% | 100% |
+| **MCP** | 83–84% | 0–7% | 91–93% | 62–65% | 100% |
+| **RAG** | 20–32% | – | not run | not run | not run |
+
+### The runs, in detail
 
 **Single turn with `<notation>` blocks** (`qwen3.8-27b`, 18 November 2026, 720 samples): 717
 passed (pi 359/360, Claude Code 358/360), after the rename re-recorded every skill context. No
@@ -88,25 +124,25 @@ Every case asked at turn 10, 25 or 50 of a session, after the earlier turns and 
 every turn (124 in all, mostly 10-20 row query results), up to 51k prompt tokens in pi and 54k in
 Claude Code at turn 50. Two cases exist only in sessions: `stale-first` asks a question at turn 2
 and again later, after the data has changed; `recall` asks about a value shown only in turn 3's
-block. The skill, the tool pattern (pi) and the MCP pattern (pi, Claude Code), N=10 each; RAG was
+block. The Skill, Tool (pi) and MCP (pi, Claude Code) approaches, N=10 each; RAG was
 not run in sessions (see below).
 
 - No context rot at these lengths. The skill passed 99.8% (1198/1200) in pi and 99.5%
   (1194/1200) in Claude Code, with no drop from turn 10 to 50 or from typical to heavy. The tool
-  pattern passed 93% (1121/1200), MCP 93% (1120/1200) in pi and 91% (1096/1200) in Claude Code,
+  approach passed 93% (1121/1200), MCP 93% (1120/1200) in pi and 91% (1096/1200) in Claude Code,
   also with no drop by position or size.
-- `recall` passed 100% in every pattern: the model finds a value 47 turns back.
-- Stale data is where the patterns part. With the skill, `stale-first` passed 120/120: the hook
+- `recall` passed 100% in every approach: the model finds a value 47 turns back.
+- Stale data is where the approaches part. With the skill, `stale-first` passed 120/120: the hook
   resolves the notation again on every message, so the later block holds the new value. With a
   tool, the model often does not call it again: 61 of 180 tool and MCP samples answered 91, the
   value from the earlier turn, against the current 137 (typical sessions 45/90 passed, heavy
   74/90).
 - Three more stale cases (22 November, 900 samples) asked the stale question through a `ds:sql`
   total, an average, and a different question about the same rows. Across all four the skill
-  passed 480/480; the tool pattern 77% (184/240); MCP 65% (157/240) in pi and 62% (148/240) in
+  passed 480/480; Tool 77% (184/240); MCP 65% (157/240) in pi and 62% (148/240) in
   Claude Code. Every one of the 231 failures made no tool call, and 230 gave the earlier value.
   A different question about the same rows was the worst case: tool 60%, MCP 38-42%.
-- The error group, the tool patterns' weak point in single turn (3-7%), does better in sessions:
+- The error group, the weak point of Tool and MCP in single turn (3-7%), does better in sessions:
   27-37% at typical turn 10, 73-97% in heavy sessions. The earlier turns hold error results with
   replies that report them, and the model follows that example more than it repairs the notation.
   The skill passed the error group 100% in sessions in both contexts but one sample.
@@ -120,7 +156,7 @@ not run in sessions (see below).
 the skill's `<notation>` block carries ("…Your role is to evaluate it…"), to test whether that
 line explains the skill's lead in the error group.
 
-- The error group rose from 3% to 62% (37/60) for the tool pattern, and from 7% to 60% (36/60)
+- The error group rose from 3% to 62% (37/60) for Tool, and from 7% to 60% (36/60)
   for MCP in pi, but only from 0% to 32% (19/60) for MCP in Claude Code. `sql-error` (a misspelt
   column) gained least: 3-7 of 20.
 - Most remaining failures called the tool again with a corrected notation and answered from it.
@@ -143,18 +179,18 @@ changed the declaration, so every context was re-recorded and the run repeated.
 - Hermes Agent was not run this time: it is deferred, not dropped. Its contexts are recorded, and
   it is the third context in the archived run.
 
-**The skill beside the tool and MCP patterns** (`qwen3.8-27b`, 17 November 2026, 1,080 samples:
-the tool pattern in pi, the MCP pattern in pi and Claude Code, the same 18 cases and checks; see
+**The Skill beside the Tool and MCP approaches** (`qwen3.8-27b`, 17 November 2026, 1,080 samples:
+Tool in pi, MCP in pi and Claude Code, the same 18 cases and checks; see
 `dataset/README.md`). Pass rates: tool 84% (302/360), MCP 84% (304/360) in pi and 83% (300/360) in
 Claude Code, against the skill's 100% and 99%.
 
-- Every non-error group passed 100% in every pattern: with a tool, the model finds the notation,
+- Every non-error group passed 100% in every approach: with a tool, the model finds the notation,
   calls it, and answers from the result as reliably as it does from a `<notation>` block.
   None of the tool or MCP samples called any other tool.
 - The difference is entirely in the error group: the skill 100% (pi) and 92% (Claude Code), the
   tool 3%, MCP 7% (pi) and 0% (Claude Code). Given a tool, the model does not stop at the error:
   for a misspelt table or a count out of range it corrects the notation, calls the tool with its
-  own fix and answers from that (107 of 120 samples across the patterns); for a misspelt column
+  own fix and answers from that (107 of 120 samples across the approaches); for a misspelt column
   in `ds:sql` it keeps rewriting the query and exploring the schema until the 5-reply limit (52
   of 60). The checks fail both, as they fail an answer the skill's model invents; whether a
   repaired answer should count is an open question for the comparison.
@@ -170,7 +206,7 @@ Claude Code, against the skill's 100% and 99%.
   answered from that: tool 40, MCP 38 in pi and 37 in Claude Code) or was still calling its tool
   at the 5-reply limit. None gave an invented answer.
 
-**RAG as the contrast** (`qwen3.8-27b`, 17 November 2026, 720 samples, pi and Claude Code; see
+**RAG as the counterpoint** (`qwen3.8-27b`, 17 November 2026, 720 samples, pi and Claude Code; see
 `dataset/rag/README.md`). The same 18 prompts, notations and all, with the 5 chunks of the database
 most similar to the message (nomic-embed-text) added before the model runs, and no notation
 handling. Pass rates: 32% (115/360) in pi, 20% (72/360) in Claude Code.

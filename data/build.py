@@ -1,8 +1,8 @@
-"""Build the GHCN-Daily fixtures: four stations over February 2019, one fixture per country.
+"""Build the GHCN-Daily fixtures: four stations over one February, one fixture per country.
 
-    us   four US stations (the default): data/raw/, data/SOURCES.toml,
+    us   four US stations, February 2019 (the default): data/raw/, data/SOURCES.toml,
          data/ghcn.sqlite and data/ghcn-counterfactual.sqlite
-    au   four Australian stations: data/raw/au/, data/SOURCES-au.toml,
+    au   four Australian stations, February 2026: data/raw/au/, data/SOURCES-au.toml,
          data/ghcn-au.sqlite and data/ghcn-au-counterfactual.sqlite
 
 Two steps, because NCEI rewrites every GHCN-Daily file daily, so a download cannot be
@@ -40,14 +40,20 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent
 
 BASE_URL = 'https://www.ncei.noaa.gov/pub/data/ghcn/daily'
-MONTH = '2019-02'
+MONTH = '2019-02'                     # the US fixture's; each dataset names its own
 DAYS = 28
 REQUIRED = ['TMAX', 'TMIN', 'PRCP']   # every station, every day
 OPTIONAL = ['SNOW']                   # every day, or not at all for a station
 TRACE_ELEMENTS = ['PRCP', 'SNOW']     # a trace (M-FLAG T, value 0) is accepted and stored as 0
 
 STATIONS_CSV = 'stations.csv'
-OBSERVATIONS_CSV = f'observations-{MONTH}.csv'
+
+
+def observations_csv(month: str) -> str:
+    return f'observations-{month}.csv'
+
+
+OBSERVATIONS_CSV = observations_csv(MONTH)
 
 # The counterfactual changes exactly one value, in a row that ds:observations:first shows (the
 # first SAMPLE_ROWS rows), so a model can see it. It must not occur anywhere in the real slice, and
@@ -119,7 +125,12 @@ class Dataset:
     counterfactual: dict
     state_comment: str
     licence: str
+    month: str = MONTH                  # YYYY-MM, a 28-day February so every fixture has 112 rows
     states: dict[str, str] = dataclasses.field(default_factory=dict)  # where GHCN-Daily gives none
+
+    @property
+    def observations_csv(self) -> str:
+        return observations_csv(self.month)
 
     @property
     def schema(self) -> str:
@@ -138,14 +149,18 @@ DATASETS = {
     ),
     'au': Dataset(
         id='au',
-        # Darwin, Brisbane, Sydney, Hobart: four climates, and rain at each in February 2019.
-        stations=['ASN00014015', 'ASN00040913', 'ASN00066062', 'ASN00094029'],
+        # Alice Springs, Brisbane, Sydney Airport, Melbourne Airport: desert, subtropical and
+        # temperate, rain at each, and the most recent February whose slice is clean and whose
+        # first rows suit the cases (the highest prcp in the first five rows is not the month's,
+        # and the lowest tmin in the first eight is past row five).
+        stations=['ASN00015590', 'ASN00040842', 'ASN00066037', 'ASN00086282'],
+        month='2026-02',
         raw=DATA / 'raw' / 'au', sources=DATA / 'SOURCES-au.toml',
         database='ghcn-au.sqlite', counterfactual_database='ghcn-au-counterfactual.sqlite',
-        counterfactual={'station_id': 'ASN00014015', 'date': '2019-02-02', 'column': 'prcp', 'value': 617},
+        counterfactual={'station_id': 'ASN00015590', 'date': '2026-02-05', 'column': 'prcp', 'value': 73},
         state_comment='Australian state or territory, abbreviation (GHCN-Daily gives none; added here)',
         licence=AU_LICENCE,
-        states={'ASN00014015': 'NT', 'ASN00040913': 'QLD', 'ASN00066062': 'NSW', 'ASN00094029': 'TAS'},
+        states={'ASN00015590': 'NT', 'ASN00040842': 'QLD', 'ASN00066037': 'NSW', 'ASN00086282': 'VIC'},
     ),
 }
 US = DATASETS['us']
@@ -181,9 +196,9 @@ def parse_station_line(line: str) -> dict[str, str]:
     }
 
 
-def cut_station(station: str, rows: csv.reader) -> list[list[str]]:
+def cut_station(station: str, rows: csv.reader, month: str = MONTH) -> list[list[str]]:
     """The slice's rows for one station, validated. Raises SliceError if anything is unclear."""
-    prefix = MONTH.replace('-', '')
+    prefix = month.replace('-', '')
     kept: dict[tuple[str, str], list[str]] = {}
     for row in rows:
         ident, date, element, value, mflag, qflag, sflag = row[:7]
@@ -228,14 +243,14 @@ def fetch(ds: Dataset = US) -> None:
     observations: list[list[str]] = []
     for station in ds.stations:
         raw = gzip.decompress(fetch_bytes(f'{BASE_URL}/by_station/{station}.csv.gz'))
-        observations += cut_station(station, csv.reader(io.StringIO(raw.decode())))
+        observations += cut_station(station, csv.reader(io.StringIO(raw.decode())), ds.month)
 
     fields = ['id', 'name', 'state', 'latitude', 'longitude', 'elevation']
     with open(ds.raw / STATIONS_CSV, 'w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(fields)
         writer.writerows([meta[s][k] for k in fields] for s in ds.stations)
-    with open(ds.raw / OBSERVATIONS_CSV, 'w', newline='') as f:
+    with open(ds.raw / ds.observations_csv, 'w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['id', 'date', 'element', 'value', 'mflag'])
         writer.writerows(observations)
@@ -254,7 +269,7 @@ def write_sources(version: str, fetched_on: str, ds: Dataset = US) -> None:
         'dataset = "NOAA NCEI GHCN-Daily"',
         f'version = "{version}"',
         f'fetched_on = "{fetched_on}"',
-        f'month = "{MONTH}"',
+        f'month = "{ds.month}"',
         'stations = [' + ', '.join(f'"{s}"' for s in ds.stations) + ']',
         'urls = [',
         *[f'  "{u}",' for u in urls],
@@ -263,7 +278,7 @@ def write_sources(version: str, fetched_on: str, ds: Dataset = US) -> None:
         '',
         '[raw]',
         f'"{STATIONS_CSV}" = "{sha256(ds.raw / STATIONS_CSV)}"',
-        f'"{OBSERVATIONS_CSV}" = "{sha256(ds.raw / OBSERVATIONS_CSV)}"',
+        f'"{ds.observations_csv}" = "{sha256(ds.raw / ds.observations_csv)}"',
         '',
         ds.licence,
     ]
@@ -287,7 +302,7 @@ def read_rows(ds: Dataset = US) -> tuple[list[tuple], list[tuple]]:
                      float(r['elevation'])) for r in csv.DictReader(f)]
 
     by_day: dict[tuple[str, str], dict[str, int]] = {}
-    with open(ds.raw / OBSERVATIONS_CSV, newline='') as f:
+    with open(ds.raw / ds.observations_csv, newline='') as f:
         for r in csv.DictReader(f):
             date = f"{r['date'][:4]}-{r['date'][4:6]}-{r['date'][6:]}"
             by_day.setdefault((r['id'], date), {})[r['element']] = int(r['value'])

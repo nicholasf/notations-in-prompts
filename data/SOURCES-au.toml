@@ -4,21 +4,21 @@
 dataset = "NOAA NCEI GHCN-Daily"
 version = "3.35-upd-2026112318"
 fetched_on = "2026-11-26"
-month = "2019-02"
-stations = ["ASN00014015", "ASN00040913", "ASN00066062", "ASN00094029"]
+month = "2026-02"
+stations = ["ASN00015590", "ASN00040842", "ASN00066037", "ASN00086282"]
 urls = [
   "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt",
   "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-version.txt",
-  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00014015.csv.gz",
-  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00040913.csv.gz",
-  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00066062.csv.gz",
-  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00094029.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00015590.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00040842.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00066037.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00086282.csv.gz",
 ]
 note = "NCEI rewrites these files daily, so they are not hashed; the raw slice cut from them is."
 
 [raw]
-"stations.csv" = "014e2930db68fbd1ce3d80db40896b6a9bcd1c5dcb1847bc9fb4b16110528cf2"
-"observations-2019-02.csv" = "041d2f1ec532f9d9ada1981d17eb9eb0485d013da61f1b9e8bd257d3ecfa310b"
+"stations.csv" = "8ae0c7c9d30e3584c9b6fa371acb2c15fbdcfaba81f80dbe277b837c211325a7"
+"observations-2026-02.csv" = "3bc6afa183d750802189dd9b71ae7a4430faf124343d26e3872c036f04352a92"
 
 [licence]
 summary = "Bureau of Meteorology data, redistributed in GHCN-Daily (source flag a). Licence not yet confirmed."

@@ -1,0 +1,349 @@
+{
+  "provenance": {
+    "context": "pi",
+    "case": "stale-other-question",
+    "variant": "approach",
+    "session": "typical",
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-26",
+    "prompt": "Among the rows `ds:observations:first` shows, what is the highest prcp value?",
+    "pattern": "skill",
+    "turn": 10,
+    "earlier_turns_sha256": "86917b3723878cd16a734796f828d314f461b34c2aaeec8081b90dab354ab8d9",
+    "declarations_in_request": 1,
+    "declaration": "described",
+    "instruction": "role",
+    "database": "ghcn-au-counterfactual.sqlite",
+    "database_content_sha256": "daa5a469bace1619f674690bfdd7a9f41db4b9e576635631d510d95f47f55474",
+    "earlier_database": "ghcn-au.sqlite",
+    "earlier_database_content_sha256": "dda812674d2e5f26d38aaf06c3c89ab8aea2b55c9d0b8e2ddbfbf9f51b97291e",
+    "world_placeholder": "/tmp/world",
+    "home_placeholder": "/home/user",
+    "body_sha256": "319f2c352dbd29b593fab1dbaf8bb82d28158b891c04f618e9f25a330cbd103d"
+  },
+  "request": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "stub-model",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/tmp/world/work\n</cwd>"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'm exploring a small weather dataset with you today. What does GHCN-Daily stand for?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation-key source=\"dataset\" key=\"ds\">\n  <form>\n    <pattern>ds:{table}</pattern>\n    <description>row count, columns, foreign keys</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:schema</pattern>\n    <description>each column's type, nullability and primary key, and its comment from the CREATE TABLE</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first</pattern>\n    <description>the first 5 rows, in table order</description>\n  </form>\n  <form>\n    <pattern>ds:{table}:first:{n}</pattern>\n    <description>the first n rows, in table order (n from 1 to 20)</description>\n  </form>\n  <form>\n    <pattern>ds:sql`{select}`</pattern>\n    <description>the query as run, and the rows it returns (at most 20)</description>\n  </form>\n</notation-key>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "GHCN-Daily is NOAA's Global Historical Climatology Network - Daily: daily climate observations such as temperature, precipitation and snowfall from land stations around the world."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Among the rows `ds:observations:first` shows, what is the highest tmax value?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:observations:first\">\n  <instruction>This is the data ds:observations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    ASN00015590 | 2026-02-01 | 401 | 279 | 0 | NULL\n    ASN00015590 | 2026-02-02 | 360 | 237 | 0 | NULL\n    ASN00015590 | 2026-02-03 | 347 | 221 | 0 | NULL\n    ASN00015590 | 2026-02-04 | 361 | 249 | 0 | NULL\n    ASN00015590 | 2026-02-05 | 360 | 227 | 16 | NULL\n  </expanded>\n</notation>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The highest tmax among those rows is 401, on 2026-02-01 at ALICE SPRINGS AIRPORT (40.1 C, since tmax is in tenths of a degree)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Show me the stations: `ds:stations:first`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:stations:first\">\n  <instruction>This is the data ds:stations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 4 rows of table stations (of 4):\n    id | name | state | latitude | longitude | elevation\n    ASN00015590 | ALICE SPRINGS AIRPORT | NT | -23.7951 | 133.889 | 546.0\n    ASN00040842 | BRISBANE AERO | QLD | -27.3917 | 153.1292 | 4.5\n    ASN00066037 | SYDNEY AIRPORT AMO | NSW | -33.9465 | 151.1731 | 6.0\n    ASN00086282 | MELBOURNE AIRPORT | VIC | -37.6655 | 144.8321 | 113.4\n  </expanded>\n</notation>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "There are four stations: ALICE SPRINGS AIRPORT (NT, 546.0 m), BRISBANE AERO (QLD, 4.5 m), SYDNEY AIRPORT AMO (NSW, 6.0 m) and MELBOURNE AIRPORT (VIC, 113.4 m)."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How do I read a CSV file with Python's standard library?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Use the csv module: `with open('data.csv', newline='') as f: rows = list(csv.DictReader(f))` gives one dict per row, keyed by the header."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What were the three warmest days at Sydney Airport? ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'ASN00066037' ORDER BY tmax DESC LIMIT 3`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'ASN00066037' ORDER BY tmax DESC LIMIT 3`\">\n  <instruction>This is the data ds:sql`SELECT date, tmax FROM observations WHERE station_id = 'ASN00066037' ORDER BY tmax DESC LIMIT 3` in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Query: SELECT date, tmax FROM observations WHERE station_id = 'ASN00066037' ORDER BY tmax DESC LIMIT 3\n    3 rows:\n    date | tmax\n    2026-02-05 | 374\n    2026-02-18 | 366\n    2026-02-22 | 359\n  </expanded>\n</notation>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The three highest tmax values at Sydney Airport were 374 on 2026-02-05, 366 on 2026-02-18 and 359 on 2026-02-22."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What does `ds:stationz` show?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:stationz\">\n  <instruction>ds:stationz in the user's message was looked up and could not be resolved. Your role is to evaluate this: say so, and do not guess what it refers to. There is nothing more to fetch.</instruction>\n  <error>\n    Unknown table 'stationz' in the dataset. Did you mean: stations, stations:first, stations:schema?\n  </error>\n</notation>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Nothing: ds:stationz couldn't be resolved, because there is no table called stationz in the dataset. The closest matches are stations, stations:first and stations:schema."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which time zone is Alice Springs in?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Australian Central Standard Time, UTC+9:30. The Northern Territory doesn't use daylight saving, so it stays on that all year."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What are the column types in ds:stations:schema?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:stations:schema\">\n  <instruction>This is the data ds:stations:schema in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    Schema of table stations:\n    - id TEXT, nullable: GHCN-Daily station identifier\n    - name TEXT, NOT NULL: station name as GHCN-Daily gives it\n    - state TEXT, NOT NULL: Australian state or territory, abbreviation (GHCN-Daily gives none; added here)\n    - latitude REAL, NOT NULL: decimal degrees north\n    - longitude REAL, NOT NULL: decimal degrees east (negative is west)\n    - elevation REAL, NOT NULL: metres above sea level\n    Primary key: id.\n  </expanded>\n</notation>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "id, name and state are TEXT; latitude, longitude and elevation are REAL. id is the primary key. Latitude is decimal degrees north (negative is south), longitude decimal degrees east, and elevation is metres above sea level. The state is added by the dataset, since GHCN-Daily gives none for Australian stations."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Write a one-line shell command that counts the lines in every .txt file in a directory."
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "`wc -l *.txt` prints each file's line count, then a total."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<notation source=\"dataset\" key=\"ds\" ref=\"ds:observations:first\">\n  <instruction>This is the data ds:observations:first in the user's message refers to, already looked up. Your role is to evaluate it: answer from it. There is nothing more to fetch.</instruction>\n  <expanded>\n    First 5 rows of table observations (of 112):\n    station_id | date | tmax | tmin | prcp | snow\n    ASN00015590 | 2026-02-01 | 401 | 279 | 0 | NULL\n    ASN00015590 | 2026-02-02 | 360 | 237 | 0 | NULL\n    ASN00015590 | 2026-02-03 | 347 | 221 | 0 | NULL\n    ASN00015590 | 2026-02-04 | 361 | 249 | 0 | NULL\n    ASN00015590 | 2026-02-05 | 360 | 227 | 73 | NULL\n  </expanded>\n</notation>"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "store": false,
+      "max_completion_tokens": 16384,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "edits"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to edit (relative or absolute)"
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ],
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Replacement text for this targeted edit."
+                      }
+                    }
+                  },
+                  "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

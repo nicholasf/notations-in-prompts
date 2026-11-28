@@ -138,6 +138,7 @@ def hook_command(env: dict[str, str], event: str) -> str:
 
 
 TOOL_FAILURES = HERE.parent / 'tool-failures'
+CONTEXTS = HERE.parent / 'contexts'          # the dataset's; main() sets it from --dataset
 TOOL_PLACEHOLDER = '{tool}'
 SHELL_TOOL = {'claude-code': 'Bash', 'pi': 'bash', 'hermes': 'terminal'}
 UNKNOWN_TOOL = 'zz_no_such_tool'
@@ -656,6 +657,7 @@ def record_sessions(harness: str, only: set[str] | None = None, positions: set[i
     import casebook  # noqa: PLC0415
     book = casebook.load()
     sessions = casebook.load_sessions(book)
+    contexts = CONTEXTS
     failures = 0
     for kind in casebook.KINDS:
         if kinds and kind not in kinds:
@@ -668,7 +670,7 @@ def record_sessions(harness: str, only: set[str] | None = None, positions: set[i
                 if not variant.in_context(harness) or (only and case.id not in only and name not in only
                                                           and variant.id not in only):
                     continue
-                out = HERE.parent / 'contexts' / harness / f'{name}.json'
+                out = contexts / harness / f'{name}.json'
                 turns, earlier_db = sessions.earlier(case, position, kind)
                 final_db = case.database_path if earlier_db != case.database else None
                 try:
@@ -764,7 +766,7 @@ def record_all(harness: str, only: set[str] | None = None) -> int:
         if not variant.in_context(harness) or (only and case.id not in only and name not in only
                                                   and variant.id not in only):
             continue
-        out = HERE.parent / 'contexts' / harness / f'{name}.json'
+        out = CONTEXTS / harness / f'{name}.json'
         try:
             recording = record(harness, case.prompt, case.database_path, variant.declaration, variant.instruction,
                                pattern=variant.pattern)
@@ -796,7 +798,15 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--instruction', choices=('off', 'link', 'role'), default='off')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--keep', action='store_true', help='keep the world directory for inspection')
+    sys.path.insert(0, str(HERE.parent))
+    import datasets  # noqa: PLC0415
+    datasets.add_argument(parser)
     args = parser.parse_args(argv)
+
+    global CONTEXTS
+    ds = datasets.select(args.dataset)
+    if ds is not datasets.DEFAULT:   # the default's path is the module's own (and tests patch it)
+        CONTEXTS = ds.contexts
 
     sys.path.insert(0, str(REPO / 'dataset' / 'skill' / 'src'))
     if args.sessions:

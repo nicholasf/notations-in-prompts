@@ -1,0 +1,381 @@
+{
+  "provenance": {
+    "context": "pi",
+    "case": "declaration-read",
+    "variant": "rag",
+    "session": "heavy",
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-26",
+    "prompt": "Which ds notation would show me the column types of the stations table?",
+    "pattern": "rag",
+    "retrieval": {
+      "index": "ghcn-au.rag-index.json",
+      "model": "nomic-embed-text",
+      "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "chunks": 118,
+      "top_k": 5
+    },
+    "turn": 10,
+    "earlier_turns_sha256": "41500d057c72f2cef46070f6ad7d2c3e96af0fff0579cd5b80165ca0ab8d9d25",
+    "declarations_in_request": 0,
+    "declaration": "off",
+    "instruction": "off",
+    "database": "ghcn-au.sqlite",
+    "database_content_sha256": "dda812674d2e5f26d38aaf06c3c89ab8aea2b55c9d0b8e2ddbfbf9f51b97291e",
+    "world_placeholder": "/tmp/world",
+    "home_placeholder": "/home/user",
+    "body_sha256": "e78840806d00f3910a6a01ae9eb60b44ae64a9a2ad084678fc1a744cde1d2ae8"
+  },
+  "request": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "stub-model",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/tmp/world/work\n</cwd>"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Compare these windows for Sydney, Melbourne and Alice Springs: ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00066037' AND date BETWEEN '2026-02-04' AND '2026-02-11'`, ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00086282' AND date BETWEEN '2026-02-17' AND '2026-02-26'`, ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00015590' AND date BETWEEN '2026-02-17' AND '2026-02-24'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.742)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[2] (similarity 0.739)\nobservations row 36: station_id ASN00040842, date 2026-02-08, tmax 303, tmin 200, prcp 0, snow null\n\n[3] (similarity 0.737)\nobservations row 10: station_id ASN00015590, date 2026-02-10, tmax 336, tmin 230, prcp 276, snow null\n\n[4] (similarity 0.736)\nobservations row 1: station_id ASN00015590, date 2026-02-01, tmax 401, tmin 279, prcp 0, snow null\n\n[5] (similarity 0.736)\nobservations row 100: station_id ASN00086282, date 2026-02-16, tmax 349, tmin 160, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Sydney (2026-02-04 to 2026-02-11): highest tmax 374 on 2026-02-05, lowest tmin 180 on 2026-02-04, highest prcp 60 on 2026-02-09; Melbourne (2026-02-17 to 2026-02-26): highest tmax 352 on 2026-02-17, lowest tmin 106 on 2026-02-18, highest prcp 220 on 2026-02-25; Alice Springs (2026-02-17 to 2026-02-24): highest tmax 374 on 2026-02-17, lowest tmin 202 on 2026-02-24, highest prcp 310 on 2026-02-23."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Try ds:readings:schema and also ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00066037' AND date BETWEEN '2026-02-19' AND '2026-02-26'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.802)\nobservations row 62: station_id ASN00066037, date 2026-02-06, tmax 304, tmin 205, prcp 0, snow null\n\n[2] (similarity 0.802)\nobservations row 60: station_id ASN00066037, date 2026-02-04, tmax 282, tmin 180, prcp 2, snow null\n\n[3] (similarity 0.800)\nobservations row 36: station_id ASN00040842, date 2026-02-08, tmax 303, tmin 200, prcp 0, snow null\n\n[4] (similarity 0.800)\nobservations row 101: station_id ASN00086282, date 2026-02-17, tmax 352, tmin 215, prcp 0, snow null\n\n[5] (similarity 0.799)\nobservations row 54: station_id ASN00040842, date 2026-02-26, tmax 300, tmin 223, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "ds:readings:schema couldn't be resolved: there is no table called readings. The query worked. Sydney (2026-02-19 to 2026-02-26): highest tmax 359 on 2026-02-22, lowest tmin 196 on 2026-02-26, highest prcp 8 on 2026-02-26."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Remind me of the stations with ds:stations:first:4, then show me Alice Springs: ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00015590' AND date BETWEEN '2026-02-17' AND '2026-02-27'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.799)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[2] (similarity 0.796)\nobservations row 4: station_id ASN00015590, date 2026-02-04, tmax 361, tmin 249, prcp 0, snow null\n\n[3] (similarity 0.794)\nobservations row 24: station_id ASN00015590, date 2026-02-24, tmax 255, tmin 202, prcp 50, snow null\n\n[4] (similarity 0.794)\nobservations row 36: station_id ASN00040842, date 2026-02-08, tmax 303, tmin 200, prcp 0, snow null\n\n[5] (similarity 0.794)\nobservations row 92: station_id ASN00086282, date 2026-02-08, tmax 330, tmin 169, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The first 4 stations are ALICE SPRINGS AIRPORT, BRISBANE AERO, SYDNEY AIRPORT AMO, MELBOURNE AIRPORT. Alice Springs (2026-02-17 to 2026-02-27): highest tmax 374 on 2026-02-17, lowest tmin 202 on 2026-02-24, highest prcp 310 on 2026-02-23."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "For Sydney between 2026-02-03 and 2026-02-09: ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'ASN00066037' AND date BETWEEN '2026-02-03' AND '2026-02-09'` and ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'ASN00066037' AND date BETWEEN '2026-02-03' AND '2026-02-09' ORDER BY prcp DESC LIMIT 1`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.765)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[2] (similarity 0.762)\nobservations row 36: station_id ASN00040842, date 2026-02-08, tmax 303, tmin 200, prcp 0, snow null\n\n[3] (similarity 0.762)\nobservations row 54: station_id ASN00040842, date 2026-02-26, tmax 300, tmin 223, prcp 0, snow null\n\n[4] (similarity 0.762)\nobservations row 60: station_id ASN00066037, date 2026-02-04, tmax 282, tmin 180, prcp 2, snow null\n\n[5] (similarity 0.761)\nobservations row 106: station_id ASN00086282, date 2026-02-22, tmax 259, tmin 166, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Sydney totalled 94 between 2026-02-03 and 2026-02-09; the wettest day was 2026-02-09 with 60."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Two queries: ds:sql`SELECT date, rain FROM observations WHERE station_id = 'ASN00086282'` and ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00086282' AND date BETWEEN '2026-02-17' AND '2026-02-27'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.804)\nobservations row 101: station_id ASN00086282, date 2026-02-17, tmax 352, tmin 215, prcp 0, snow null\n\n[2] (similarity 0.803)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[3] (similarity 0.802)\nobservations row 60: station_id ASN00066037, date 2026-02-04, tmax 282, tmin 180, prcp 2, snow null\n\n[4] (similarity 0.801)\nobservations row 62: station_id ASN00066037, date 2026-02-06, tmax 304, tmin 205, prcp 0, snow null\n\n[5] (similarity 0.801)\nobservations row 86: station_id ASN00086282, date 2026-02-02, tmax 213, tmin 120, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The first query failed: there is no column rain. The second worked. Melbourne (2026-02-17 to 2026-02-27): highest tmax 352 on 2026-02-17, lowest tmin 106 on 2026-02-18, highest prcp 220 on 2026-02-25."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Three things for Melbourne, 2026-02-02 to 2026-02-08: ds:stations:schema, ds:sql`SELECT COUNT(*) AS wet_days FROM observations WHERE station_id = 'ASN00086282' AND prcp > 0 AND date BETWEEN '2026-02-02' AND '2026-02-08'` and ds:sql`SELECT ROUND(AVG(tmax), 1) AS avg_tmax FROM observations WHERE station_id = 'ASN00086282' AND date BETWEEN '2026-02-02' AND '2026-02-08'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.742)\nobservations row 84: station_id ASN00066037, date 2026-02-28, tmax 273, tmin 206, prcp 42, snow null\n\n[2] (similarity 0.741)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[3] (similarity 0.741)\nobservations row 36: station_id ASN00040842, date 2026-02-08, tmax 303, tmin 200, prcp 0, snow null\n\n[4] (similarity 0.739)\nobservations row 100: station_id ASN00086282, date 2026-02-16, tmax 349, tmin 160, prcp 0, snow null\n\n[5] (similarity 0.739)\nobservations row 86: station_id ASN00086282, date 2026-02-02, tmax 213, tmin 120, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The stations table has id, name, state, latitude, longitude and elevation. Melbourne had 0 days with precipitation between 2026-02-02 and 2026-02-08, and an average tmax of 281.1."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "My notes mention `\\ds:stations:first:2` as an example, ignore that. What does ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00015590' AND date BETWEEN '2026-02-18' AND '2026-02-27'` show?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.785)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[2] (similarity 0.778)\nobservations row 101: station_id ASN00086282, date 2026-02-17, tmax 352, tmin 215, prcp 0, snow null\n\n[3] (similarity 0.777)\nobservations row 1: station_id ASN00015590, date 2026-02-01, tmax 401, tmin 279, prcp 0, snow null\n\n[4] (similarity 0.776)\nobservations row 52: station_id ASN00040842, date 2026-02-24, tmax 292, tmin 221, prcp 0, snow null\n\n[5] (similarity 0.776)\nobservations row 60: station_id ASN00066037, date 2026-02-04, tmax 282, tmin 180, prcp 2, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "The backslash makes `\\ds:stations:first:2` a mention, so nothing was looked up for it. The query returns 10 days. Alice Springs (2026-02-18 to 2026-02-27): highest tmax 354 on 2026-02-18, lowest tmin 202 on 2026-02-24, highest prcp 310 on 2026-02-23."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Give me ds:stations:first:100, and this window for Alice Springs: ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00015590' AND date BETWEEN '2026-02-19' AND '2026-02-26'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.813)\nobservations row 100: station_id ASN00086282, date 2026-02-16, tmax 349, tmin 160, prcp 0, snow null\n\n[2] (similarity 0.809)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[3] (similarity 0.807)\nobservations row 99: station_id ASN00086282, date 2026-02-15, tmax 312, tmin 135, prcp 0, snow null\n\n[4] (similarity 0.806)\nobservations row 91: station_id ASN00086282, date 2026-02-07, tmax 276, tmin 120, prcp 0, snow null\n\n[5] (similarity 0.806)\nobservations row 101: station_id ASN00086282, date 2026-02-17, tmax 352, tmin 215, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "ds:stations:first:100 couldn't be resolved: the count must be from 1 to 20. Alice Springs (2026-02-19 to 2026-02-26): highest tmax 351 on 2026-02-19, lowest tmin 202 on 2026-02-24, highest prcp 310 on 2026-02-23."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Compare these windows for Alice Springs and Melbourne: ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00015590' AND date BETWEEN '2026-02-19' AND '2026-02-25'`, ds:sql`SELECT date, tmax, tmin, prcp FROM observations WHERE station_id = 'ASN00086282' AND date BETWEEN '2026-02-18' AND '2026-02-26'`"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.751)\nobservations row 2: station_id ASN00015590, date 2026-02-02, tmax 360, tmin 237, prcp 0, snow null\n\n[2] (similarity 0.749)\nobservations row 36: station_id ASN00040842, date 2026-02-08, tmax 303, tmin 200, prcp 0, snow null\n\n[3] (similarity 0.747)\nobservations row 10: station_id ASN00015590, date 2026-02-10, tmax 336, tmin 230, prcp 276, snow null\n\n[4] (similarity 0.746)\nobservations row 21: station_id ASN00015590, date 2026-02-21, tmax 336, tmin 240, prcp 12, snow null\n\n[5] (similarity 0.746)\nobservations row 1: station_id ASN00015590, date 2026-02-01, tmax 401, tmin 279, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "Alice Springs (2026-02-19 to 2026-02-25): highest tmax 351 on 2026-02-19, lowest tmin 202 on 2026-02-24, highest prcp 310 on 2026-02-23; Melbourne (2026-02-18 to 2026-02-26): highest tmax 310 on 2026-02-20, lowest tmin 106 on 2026-02-18, highest prcp 220 on 2026-02-25."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Which ds notation would show me the column types of the stations table?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<retrieved-context>\nPassages retrieved from the database for the user's message, most similar first:\n\n[1] (similarity 0.770)\nTable stations (4 rows). Columns: id (TEXT, primary key): GHCN-Daily station identifier; name (TEXT, NOT NULL): station name as GHCN-Daily gives it; state (TEXT, NOT NULL): Australian state or territory, abbreviation (GHCN-Daily gives none; added here); latitude (REAL, NOT NULL): decimal degrees north; longitude (REAL, NOT NULL): decimal degrees east (negative is west); elevation (REAL, NOT NULL): metres above sea level.\n\n[2] (similarity 0.742)\nTable observations (112 rows). Columns: station_id (TEXT, NOT NULL, primary key); date (TEXT, NOT NULL, primary key): ISO 8601, YYYY-MM-DD; tmax (INTEGER, NOT NULL): maximum temperature, in tenths of a degree Celsius (215 = 21.5 C); tmin (INTEGER, NOT NULL): minimum temperature, in tenths of a degree Celsius; prcp (INTEGER, NOT NULL): precipitation, in tenths of a millimetre; a trace is recorded as 0; snow (INTEGER): snowfall, in whole millimetres; a trace is recorded as 0; NULL where the station does not report snowfall. Foreign keys: station_id references stations(id).\n\n[3] (similarity 0.692)\nobservations row 60: station_id ASN00066037, date 2026-02-04, tmax 282, tmin 180, prcp 2, snow null\n\n[4] (similarity 0.691)\nobservations row 66: station_id ASN00066037, date 2026-02-10, tmax 285, tmin 213, prcp 18, snow null\n\n[5] (similarity 0.689)\nobservations row 62: station_id ASN00066037, date 2026-02-06, tmax 304, tmin 205, prcp 0, snow null\n</retrieved-context>"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "store": false,
+      "max_completion_tokens": 16384,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "edits"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to edit (relative or absolute)"
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ],
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Replacement text for this targeted edit."
+                      }
+                    }
+                  },
+                  "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

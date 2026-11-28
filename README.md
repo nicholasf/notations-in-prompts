@@ -43,6 +43,7 @@ models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
 archive/              earlier test runs, each self-contained (results, contexts, cases, summary)
 SUMMARY.md            pass rates, generated from results/
+SUMMARY-au.md         the same for the Australian dataset (results-au/, eval/au/)
 AGENTS.md             conventions for agents working here (placeholders are written {table})
 ```
 
@@ -108,6 +109,11 @@ A tool-call attempt always fails on replay, and lowering their rate is a goal in
 | **Tool** | 84% | 3% | 93% | 77% | 100% |
 | **MCP** | 83–84% | 0–7% | 91–93% | 62–65% | 100% |
 | **RAG** | 20–32% | – | not run | not run | not run |
+
+**A second dataset.** The same eval on four Australian stations over February 2026
+(`--dataset au`; `data/README.md`, `eval/README.md`), 10,500 samples: every approach lands within
+a few points of its US score in every eval. `SUMMARY-au.md` has the tables, with the US numbers
+beside them in its overview.
 
 ### The runs, in detail
 

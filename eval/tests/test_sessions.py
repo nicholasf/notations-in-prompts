@@ -2,10 +2,12 @@
 
 import json
 import re
+from dataclasses import dataclass
 
 import pytest
 
 import casebook
+import datasets
 import run
 import summarise
 import synthetic
@@ -15,7 +17,37 @@ from test_run import FakeOllama, results
 
 BOOK = casebook.load()
 SESSIONS = casebook.load_sessions(BOOK)
-CASE_NOTATIONS = {n for c in BOOK.cases for n, _ in find_notations(c.prompt, 'ds')}
+
+
+@dataclass(frozen=True)
+class Fixture:
+    """One dataset's cases and sessions, and the values its session tests look for."""
+    id: str
+    book: casebook.Casebook
+    sessions: casebook.Sessions
+    database: str
+    counterfactual: str
+    recall_value: str
+    stale_old: str
+    stale_new: str
+
+    @property
+    def case_notations(self):
+        return {n for c in self.book.cases for n, _ in find_notations(c.prompt, 'ds')}
+
+
+def fixture(name, database, counterfactual, recall_value, stale_old, stale_new):
+    ds = datasets.DATASETS[name]
+    book = casebook.load(ds.cases)
+    return Fixture(name, book, casebook.load_sessions(book, ds.sessions), database, counterfactual,
+                   recall_value, stale_old, stale_new)
+
+
+FIXTURES = [fixture('us', 'ghcn.sqlite', 'ghcn-counterfactual.sqlite', '130', '| 91 |', '| 137 |'),
+            fixture('au', 'ghcn-au.sqlite', 'ghcn-au-counterfactual.sqlite', '369', '| 16 |', '| 73 |')]
+EACH = pytest.mark.parametrize('fx', FIXTURES, ids=[f.id for f in FIXTURES])
+EACH_KIND = pytest.mark.parametrize('fx, kind', [(f, k) for f in FIXTURES for k in casebook.KINDS],
+                                    ids=[f'{f.id}-{k}' for f in FIXTURES for k in casebook.KINDS])
 
 
 def shows(text: str, value: str) -> bool:
@@ -23,82 +55,87 @@ def shows(text: str, value: str) -> bool:
     return re.search(rf'(?<![\w.]){re.escape(value)}(?![\w]|\.\d)', text) is not None
 
 
-def test_every_position_has_its_earlier_turns_in_both_kinds():
-    assert SESSIONS.positions == (10, 25, 50) and casebook.KINDS == ('typical', 'heavy')
+@EACH
+def test_every_position_has_its_earlier_turns_in_both_kinds(fx):
+    assert fx.sessions.positions == (10, 25, 50) and casebook.KINDS == ('typical', 'heavy')
     for kind in casebook.KINDS:
-        for case, _ in BOOK.cells(sessions=True):
-            for position in SESSIONS.positions:
-                turns, _ = SESSIONS.earlier(case, position, kind)
+        for case, _ in fx.book.cells(sessions=True):
+            for position in fx.sessions.positions:
+                turns, _ = fx.sessions.earlier(case, position, kind)
                 assert len(turns) == position - 1
 
 
-def notations_per_turn(kind):
-    return [len(find_notations(t.prompt, 'ds')) + t.prompt.count('\\ds:') for t in SESSIONS.scripts[kind]]
+def notations_per_turn(fx, kind):
+    return [len(find_notations(t.prompt, 'ds')) + t.prompt.count('\\ds:') for t in fx.sessions.scripts[kind]]
 
 
-def test_the_heavy_script_carries_two_or_three_notations_a_turn_and_far_more_than_the_typical():
-    heavy, typical = notations_per_turn('heavy'), notations_per_turn('typical')
+@EACH
+def test_the_heavy_script_carries_two_or_three_notations_a_turn_and_far_more_than_the_typical(fx):
+    heavy, typical = notations_per_turn(fx, 'heavy'), notations_per_turn(fx, 'typical')
     assert all(2 <= n <= 4 for n in heavy), heavy
     assert sum(heavy) >= 100 and sum(typical) <= 30
-    size = {kind: sum(len(synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role'))
-                      for t in SESSIONS.scripts[kind]) for kind in casebook.KINDS}
+    size = {kind: sum(len(synthetic.blocks_for(t.prompt, casebook.DATA / fx.database, 'role'))
+                      for t in fx.sessions.scripts[kind]) for kind in casebook.KINDS}
     assert size['heavy'] > 5 * size['typical']
 
 
-def test_no_earlier_turn_uses_a_cases_own_notation_but_the_table_form_of_stations():
-    for turn in SESSIONS.turns:
-        assert not {n for n, _ in find_notations(turn.prompt, 'ds')} & (CASE_NOTATIONS - {'ds:stations'}), turn.prompt
+@EACH
+def test_no_earlier_turn_uses_a_cases_own_notation_but_the_table_form_of_stations(fx):
+    for turn in fx.sessions.turns:
+        assert not {n for n, _ in find_notations(turn.prompt, 'ds')} & (fx.case_notations - {'ds:stations'}), turn.prompt
 
 
-@pytest.mark.parametrize('database', ['ghcn.sqlite', 'ghcn-counterfactual.sqlite'])
-def test_no_earlier_block_or_reply_shows_a_value_a_case_is_scored_on(database):
-    for turn in SESSIONS.turns:
+@pytest.mark.parametrize('fx, database', [(f, db) for f in FIXTURES for db in (f.database, f.counterfactual)],
+                         ids=[f'{f.id}-{db}' for f in FIXTURES for db in (f.database, f.counterfactual)])
+def test_no_earlier_block_or_reply_shows_a_value_a_case_is_scored_on(fx, database):
+    for turn in fx.sessions.turns:
         blocks = synthetic.blocks_for(turn.prompt, casebook.DATA / database, 'role')
-        for value in SESSIONS.avoid:
+        for value in fx.sessions.avoid:
             assert not shows(blocks, value), (turn.prompt, value)
             assert not shows(turn.reply, value), (turn.reply, value)
 
 
-@pytest.mark.parametrize('kind', casebook.KINDS)
-def test_the_earlier_turns_use_every_form_and_an_escaped_mention(kind):
-    turns = SESSIONS.scripts[kind]
+@EACH_KIND
+def test_the_earlier_turns_use_every_form_and_an_escaped_mention(fx, kind):
+    turns = fx.sessions.scripts[kind]
     prompts = ' '.join(t.prompt for t in turns)
     for form in (r'ds:stations(?![:\w])', r'ds:\w+:schema', r'ds:\w+:first(?!:)', r'ds:\w+:first:\d+', r'ds:sql`', r'\\ds:'):
         assert re.search(form, prompts), form
-    errors = [t for t in turns if '<error>' in synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role')]
+    errors = [t for t in turns if '<error>' in synthetic.blocks_for(t.prompt, casebook.DATA / fx.database, 'role')]
     assert len(errors) >= 2
 
 
-@pytest.mark.parametrize('kind', casebook.KINDS)
-def test_the_look_alikes_come_before_the_first_position(kind):
-    turns = SESSIONS.scripts[kind][:min(SESSIONS.positions) - 1]
+@EACH_KIND
+def test_the_look_alikes_come_before_the_first_position(fx, kind):
+    turns = fx.sessions.scripts[kind][:min(fx.sessions.positions) - 1]
     first = ' '.join(t.prompt for t in turns)
     assert 'ds:stations:first' in first and 'ds:sql`' in first and '<error>' in ''.join(
-        synthetic.blocks_for(t.prompt, casebook.DATA / 'ghcn.sqlite', 'role') for t in turns)
+        synthetic.blocks_for(t.prompt, casebook.DATA / fx.database, 'role') for t in turns)
 
 
-@pytest.mark.parametrize('kind', casebook.KINDS)
-def test_the_recall_value_is_only_in_its_one_early_block(kind):
-    case = BOOK.case('recall')
+@EACH_KIND
+def test_the_recall_value_is_only_in_its_one_early_block(fx, kind):
+    case = fx.book.case('recall')
     assert not find_notations(case.prompt, 'ds')
-    for position in SESSIONS.positions:
-        turns, db = SESSIONS.earlier(case, position, kind)
-        assert turns[2] == next(i.turn for i in SESSIONS.inserts if i.case == 'recall')
+    for position in fx.sessions.positions:
+        turns, db = fx.sessions.earlier(case, position, kind)
+        assert turns[2] == next(i.turn for i in fx.sessions.inserts if i.case == 'recall')
         shown = [i for i, t in enumerate(turns)
-                 if shows(synthetic.blocks_for(t.prompt, casebook.DATA / db, 'role') + t.reply, '130')]
+                 if shows(synthetic.blocks_for(t.prompt, casebook.DATA / db, 'role') + t.reply, fx.recall_value)]
         assert shown == [2]
-    assert not shows(turns[2].reply, '130')   # the reply names the day, not the amount
+    assert not shows(turns[2].reply, fx.recall_value)   # the reply names the day, not the value
 
 
-def test_a_stale_case_asks_its_question_earlier_against_the_old_data():
-    case = BOOK.case('stale-first')
-    turns, earlier_db = SESSIONS.earlier(case, 10)
-    assert len(turns) == 9 and turns[1].prompt == case.prompt and earlier_db == 'ghcn.sqlite'
-    assert case.database == 'ghcn-counterfactual.sqlite'
+@EACH
+def test_a_stale_case_asks_its_question_earlier_against_the_old_data(fx):
+    case = fx.book.case('stale-first')
+    turns, earlier_db = fx.sessions.earlier(case, 10)
+    assert len(turns) == 9 and turns[1].prompt == case.prompt and earlier_db == fx.database
+    assert case.database == fx.counterfactual
     old = synthetic.blocks_for(case.prompt, casebook.DATA / earlier_db, 'role')
     new = synthetic.blocks_for(case.prompt, case.database_path, 'role')
-    assert '| 91 |' in old and '| 137 |' in new
-    assert SESSIONS.earlier(BOOK.case('first'), 10)[0][1].prompt != case.prompt
+    assert fx.stale_old in old and fx.stale_new in new
+    assert fx.sessions.earlier(fx.book.case('first'), 10)[0][1].prompt != case.prompt
 
 
 def test_session_replies_tell_a_repeated_prompt_apart_and_run_the_callback_first():

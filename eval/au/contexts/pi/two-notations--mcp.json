@@ -1,0 +1,252 @@
+{
+  "provenance": {
+    "context": "pi",
+    "case": "two-notations",
+    "variant": "mcp",
+    "harness": "pi",
+    "harness_version": "1.5.0",
+    "recorded_on": "2026-11-26",
+    "prompt": "ds:stations and ds:observations: if every station has the same number of observation rows, how many rows does each station have?",
+    "pattern": "mcp",
+    "resolver_tool": "mcp__sqlite__sqlite_resolve",
+    "declaration": "off",
+    "instruction": "off",
+    "database": "ghcn-au.sqlite",
+    "database_content_sha256": "dda812674d2e5f26d38aaf06c3c89ab8aea2b55c9d0b8e2ddbfbf9f51b97291e",
+    "world_placeholder": "/tmp/world",
+    "home_placeholder": "/home/user",
+    "body_sha256": "5112a95b36e76e0860468081edfe4fab87e43a3d798a2222d1fb0a5d394e4a6f"
+  },
+  "request": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "stub-model",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /home/user/.local/share/pnpm/global/5/.pnpm/@earendil-works+pi-coding-agent@1.5.0_@aws-sdk+credential-provider-node@3.972.86_@smithy+signature-v4@5.7.4_ws@8.22.0/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/tmp/world/work\n</cwd>"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "ds:stations and ds:observations: if every station has the same number of observation rows, how many rows does each station have?"
+            }
+          ]
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "store": false,
+      "max_completion_tokens": 16384,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to 2000 lines or 50KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to read (relative or absolute)"
+                },
+                "offset": {
+                  "type": "number",
+                  "description": "Line number to start reading from (1-indexed)"
+                },
+                "limit": {
+                  "type": "number",
+                  "description": "Maximum number of lines to read"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "description": "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last 2000 lines or 50KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command to execute"
+                },
+                "timeout": {
+                  "type": "number",
+                  "description": "Timeout in seconds (optional, no default timeout)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit a single file using exact text replacement. Every edits[].oldText must match a unique, non-overlapping region of the original file. If two changes affect the same block or nearby lines, merge them into one edit instead of emitting overlapping edits. Do not include large unchanged regions just to connect distant changes.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "edits"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to edit (relative or absolute)"
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ],
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Exact text for one targeted replacement. It must be unique in the original file and must not overlap with any other edits[].oldText in the same call."
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Replacement text for this targeted edit."
+                      }
+                    }
+                  },
+                  "description": "One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits. If two changes touch the same block or nearby lines, merge them into one edit instead."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories.",
+            "parameters": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write (relative or absolute)"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "mcp__sqlite__sqlite_resolve",
+            "description": "Resolve a ds notation in the user's message against the SQLite database, and return what it refers to. A notation is `ds:` followed by a form:\n- ds:{table}: row count, columns, foreign keys\n- ds:{table}:schema: each column's type, nullability and primary key, and its comment from the CREATE TABLE\n- ds:{table}:first: the first 5 rows, in table order\n- ds:{table}:first:{n}: the first n rows, in table order (n from 1 to 20)\n- ds:sql`{select}`: the query as run, and the rows it returns (at most 20)\nCall sqlite_resolve once for each notation the user wrote, passing it exactly as written, and answer from what it returns. Do not call it for a notation escaped with a backslash (\\ds:...): that is a mention of the notation, not a use. If the result is an error, say so and do not guess what the notation refers to.",
+            "parameters": {
+              "properties": {
+                "notation": {
+                  "description": "One notation exactly as the user wrote it, e.g. ds:{table}:first:{n}.",
+                  "title": "Notation",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "notation"
+              ],
+              "type": "object",
+              "title": "sqlite_resolveArguments"
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "list_mcp_resources",
+            "description": "Lists resources provided by MCP servers. Resources allow servers to share data that provides context to language models, such as files, database schemas, or application-specific information. Prefer resources over web search when possible.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "server": {
+                  "type": "string",
+                  "description": "MCP server name. Omit to list every server with resources."
+                },
+                "cursor": {
+                  "type": "string",
+                  "description": "Opaque cursor from a previous call with the same server; omit for the first page."
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "list_mcp_resource_templates",
+            "description": "Lists resource templates provided by MCP servers. Parameterized resource templates allow servers to share data that takes parameters and provides context to language models, such as files, database schemas, or application-specific information. Prefer resource templates over web search when possible.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "server": {
+                  "type": "string",
+                  "description": "MCP server name. Omit to list every server with resources."
+                },
+                "cursor": {
+                  "type": "string",
+                  "description": "Opaque cursor from a previous call with the same server; omit for the first page."
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read_mcp_resource",
+            "description": "Read a specific resource from an MCP server given the server name and resource URI.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "server": {
+                  "type": "string",
+                  "description": "MCP server name exactly as configured. Must match the 'server' field returned by list_mcp_resources."
+                },
+                "uri": {
+                  "type": "string",
+                  "description": "Resource URI to read. Must be one of the URIs returned by list_mcp_resources."
+                }
+              },
+              "required": [
+                "server",
+                "uri"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -116,5 +116,27 @@ pattern needs `dataset/mcp/.venv` to record):
 python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants tool,mcp -n 20
 ```
 
+### The Australian dataset
+
+Everything above runs on the US fixture by default. `--dataset au` runs the same eval on the
+Australian fixture (`data/README.md`) instead, with its own files, so neither touches the other:
+
+| | `us` (default) | `au` |
+|---|---|---|
+| cases, sessions | `eval/cases.toml`, `eval/sessions.toml` | `eval/au/cases.toml`, `eval/au/sessions.toml` |
+| contexts | `eval/contexts/` | `eval/au/contexts/` |
+| results, summary | `results/`, `SUMMARY.md` | `results-au/`, `SUMMARY-au.md` |
+
+The Australian cases are the US cases one for one (same ids, groups and checks, on this fixture's
+values; `eval/tests/test_cases_au.py`). The only change of substance is `recall`, which asks
+about a temperature, since no Australian station reports snowfall.
+
+```
+EVAL_RAG_OLLAMA=http://localhost:11434 python3 eval/harness/record.py --dataset au --harness pi --all
+python3 eval/harness/record.py --dataset au --harness pi --sessions
+python3 eval/run.py --dataset au --model qwen3.8-27b -n 20 --follow-through
+python3 eval/summarise.py --dataset au
+```
+
 Evals run locally: the repository has no self-hosted runners, and public CI only checks formats
 and that `SUMMARY.md` matches `results/`.

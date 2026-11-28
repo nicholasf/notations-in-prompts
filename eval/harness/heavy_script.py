@@ -2,6 +2,7 @@
 """heavy_script.py — generate the heavy session script in eval/sessions.toml.
 
     python3 eval/harness/heavy_script.py > heavy.toml   # then replace the [[heavy]] turns with it
+    python3 eval/harness/heavy_script.py --dataset au   # the same for eval/au/sessions.toml
 
 49 turns, two or three notations each, mostly ds:sql windows of 7-14 days. Every candidate is
 rejected if its blocks (in either database) or its reply show a value on the avoid list in
@@ -18,16 +19,29 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / 'eval'), str(REPO / 'eval' / 'tests'), str(REPO / 'dataset' / 'skill' / 'src')]
 import casebook  # noqa: E402
+import datasets  # noqa: E402
 import synthetic  # noqa: E402
 from dataset_skill.notation import find_notations  # noqa: E402
 
+DATASET = datasets.select(sys.argv[sys.argv.index('--dataset') + 1] if '--dataset' in sys.argv else 'us')
+# Per dataset: the databases, the month, a short name per station, the columns a window may show
+# (no Australian station reports snowfall), and the day the sql-filter case's answer is on.
+FIXTURE = {
+    'us': (['ghcn.sqlite', 'ghcn-counterfactual.sqlite'], '2019-02',
+           {'USW00024121': 'Elko', 'USW00024128': 'Winnemucca', 'USW00093819': 'Indianapolis',
+            'USW00094014': 'Williston'}, ('tmax', 'tmin', 'prcp', 'snow'), '2019-02-13'),
+    'au': (['ghcn-au.sqlite', 'ghcn-au-counterfactual.sqlite'], '2026-02',
+           {'ASN00015590': 'Alice Springs', 'ASN00040842': 'Brisbane', 'ASN00066037': 'Sydney',
+            'ASN00086282': 'Melbourne'}, ('tmax', 'tmin', 'prcp'), '2026-02-12'),
+}[DATASET.id]
+
 BOOK = casebook.load()
-AVOID = tomllib.loads((REPO / 'eval' / 'sessions.toml').read_text())['avoid']
+AVOID = tomllib.loads(DATASET.sessions.read_text())['avoid']
 CASE_NOTATIONS = {n for c in BOOK.cases for n, _ in find_notations(c.prompt, 'ds')} - {'ds:stations'}
-DBS = [casebook.DATA / 'ghcn.sqlite', casebook.DATA / 'ghcn-counterfactual.sqlite']
+DBS = [casebook.DATA / name for name in FIXTURE[0]]
 DB = sqlite3.connect(DBS[0])
-STATIONS = {'USW00024121': 'Elko', 'USW00024128': 'Winnemucca', 'USW00093819': 'Indianapolis',
-            'USW00094014': 'Williston'}
+MONTH = FIXTURE[1]
+STATIONS = FIXTURE[2]
 IDS = list(STATIONS)
 rng = random.Random(20261118)
 
@@ -48,14 +62,14 @@ def ok(prompt, reply):
 
 
 def day(n):
-    return f'2019-02-{n:02d}'
+    return f'{MONTH}-{n:02d}'
 
 
 def q(sql):
     return DB.execute(sql).fetchall()
 
 
-COLUMNS = ('tmax', 'tmin', 'prcp', 'snow')
+COLUMNS = FIXTURE[3]
 
 
 def clean_rows(sql):
@@ -70,12 +84,12 @@ def pick(sid=None, min_len=7):
     """A clean window: a station, 2-4 columns and 7-14 consecutive days, none showing an avoided value."""
     for _ in range(2000):
         s = sid or rng.choice(IDS)
-        cols = rng.sample(COLUMNS, rng.choice([2, 3, 3, 4]))
+        cols = rng.sample(COLUMNS, min(rng.choice([2, 3, 3, 4]), len(COLUMNS)))
         cols.sort(key=COLUMNS.index)
         length = rng.randint(min_len, 14)
         start = rng.choice([rng.randint(1, max(1, 12 - length + 1)), rng.randint(14, 27 - length + 1)])
         d1, d2 = day(start), day(min(start + length - 1, 27))
-        if d1 <= '2019-02-13' <= d2:
+        if d1 <= FIXTURE[4] <= d2:
             continue
         sql = (f"SELECT date, {', '.join(cols)} FROM observations WHERE station_id = '{s}' "
                f"AND date BETWEEN '{d1}' AND '{d2}'")

@@ -1,0 +1,31 @@
+# Written by `python data/build.py --fetch`. Do not edit by hand.
+
+[source]
+dataset = "NOAA NCEI GHCN-Daily"
+version = "3.35-upd-2026112318"
+fetched_on = "2026-11-26"
+month = "2026-02"
+stations = ["ASN00015590", "ASN00040842", "ASN00066037", "ASN00086282"]
+urls = [
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-version.txt",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00015590.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00040842.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00066037.csv.gz",
+  "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00086282.csv.gz",
+]
+note = "NCEI rewrites these files daily, so they are not hashed; the raw slice cut from them is."
+
+[raw]
+"stations.csv" = "8ae0c7c9d30e3584c9b6fa371acb2c15fbdcfaba81f80dbe277b837c211325a7"
+"observations-2026-02.csv" = "3bc6afa183d750802189dd9b71ae7a4430faf124343d26e3872c036f04352a92"
+
+[licence]
+summary = "Bureau of Meteorology data, redistributed in GHCN-Daily (source flag a). Licence not yet confirmed."
+basis = """Observations from Australian Bureau of Meteorology stations (IDs beginning ASN). The Bureau licenses some of its content under CC BY 4.0 and states terms page by page; the terms for these daily observations have not yet been confirmed."""
+attribution = """Bureau of Meteorology, © Commonwealth of Australia. Licensed from the Commonwealth of Australia under a Creative Commons Attribution 4.0 International licence."""
+use_constraints = """NCEI asks that the dataset be cited, and makes no warranty as to the accuracy, reliability or completeness of the data."""
+confirmed_at = "https://www.bom.gov.au/other/copyright.shtml"
+[citation]
+dataset = """Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ"""
+article = """Menne, M.J., I. Durre, R.S. Vose, B.E. Gleason, and T.G. Houston (2012): An overview of the Global Historical Climatology Network-Daily Database. Journal of Atmospheric and Oceanic Technology, 29, 897-910. doi:10.1175/JTECH-D-11-00103.1"""

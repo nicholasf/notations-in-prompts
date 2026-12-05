@@ -124,7 +124,7 @@ def test_rag_needs_its_index_and_an_embedding_server(tmp_path, monkeypatch):
         record.rag_env({'SQLITE_RAG_INDEX': str(tmp_path / 'i.json')})
     monkeypatch.setenv(record.RAG_EMBED_VARIABLE, 'http://embed')
     assert record.rag_env({'SQLITE_RAG_INDEX': str(tmp_path / 'i.json')})['SQLITE_RAG_OLLAMA'] == 'http://embed'
-    assert record.rag_index(record.REPO / 'data' / 'ghcn.sqlite').is_file()
+    assert all(record.rag_index(record.REPO / 'data' / ds / 'ghcn.sqlite').is_file() for ds in ('us', 'au'))
 
 
 def test_patterns_are_recorded_only_where_they_exist(tmp_path):
@@ -194,7 +194,7 @@ def test_hermes_hook_script_expands_a_notation(tmp_path):
     stdin = json.dumps({'hook_event_name': 'pre_llm_call',
                         'extra': {'user_message': 'How many rows in `ds:stations`?', 'is_first_turn': True}})
     env = {'PATH': os.environ['PATH'], 'DATASET_SKILL_HOME': str(REPO / 'dataset' / 'skill'),
-           'DATASET_SKILL_DB': str(REPO / 'data' / 'ghcn.sqlite')}
+           'DATASET_SKILL_DB': str(REPO / 'data' / 'us' / 'ghcn.sqlite')}
     out = subprocess.run([str(hook), 'prompt'], input=stdin, capture_output=True, text=True, env=env, check=True)
     assert 'ref="ds:stations"' in json.loads(out.stdout)['context']
 

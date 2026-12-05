@@ -11,7 +11,7 @@
     "resolver_tool": "sqlite_resolve",
     "declaration": "off",
     "instruction": "role",
-    "database": "ghcn-au-counterfactual.sqlite",
+    "database": "ghcn-counterfactual.sqlite",
     "database_content_sha256": "daa5a469bace1619f674690bfdd7a9f41db4b9e576635631d510d95f47f55474",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",

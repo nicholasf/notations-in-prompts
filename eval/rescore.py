@@ -26,7 +26,7 @@ import datasets  # noqa: E402
 from score import score  # noqa: E402
 import toolcalls  # noqa: E402
 
-RESULTS = REPO / 'results'
+RESULTS = REPO / 'results' / 'us'
 
 
 def rescore_line(line: dict, cases: dict) -> dict:

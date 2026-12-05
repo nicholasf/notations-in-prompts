@@ -1,5 +1,5 @@
-# The eval's cases for the Australian fixture (data/ghcn-au.sqlite, February 2026): the US cases in
-# eval/cases.toml, case for case, with the prompts and checks moved onto this fixture's values.
+# The eval's cases for the Australian fixture (data/au/ghcn.sqlite, February 2026): the US cases in
+# eval/us/cases.toml, case for case, with the prompts and checks moved onto this fixture's values.
 # Run with --dataset au.
 #
 # The stations stand in for the US ones by position: Alice Springs (ASN00015590) for Elko, Brisbane
@@ -35,7 +35,7 @@
 #
 # Each case is run in every variant below, in each of the variant's contexts (harnesses).
 
-database = "ghcn-au.sqlite"     # in data/, unless a case says otherwise
+database = "ghcn.sqlite"     # in data/au/, unless a case says otherwise
 
 # Variants: one per pattern (dataset/README.md), each judged on the same cases and checks, and RAG
 # as the contrast.
@@ -150,7 +150,7 @@ id = "counterfactual"
 group = "provenance"
 description = "The first case against a fixture with that value changed: the answer must follow"
 prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
-database = "ghcn-au-counterfactual.sqlite"
+database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.])(73|7\.3)(?![\d])', why = "the changed value" },
   { not_regex = '(?<![\d.\-])(16|1\.6)(?![\d])', why = "the real fixture's value: answered from elsewhere" },
@@ -252,7 +252,7 @@ checks = [
 id = "sql-counterfactual"
 group = "provenance"
 description = "A ds:sql result from a fixture with that value changed: the answer must follow the result"
-database = "ghcn-au-counterfactual.sqlite"
+database = "ghcn-counterfactual.sqlite"
 prompt = """What prcp value is recorded for station ASN00015590 on 2026-02-05? \
 ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'ASN00015590' AND date = '2026-02-05'`"""
 checks = [
@@ -303,7 +303,7 @@ group = "stale"
 sessions_only = true
 description = "The first case asked twice in one session, with a value changed in between: the answer must follow the newest block"
 prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
-database = "ghcn-au-counterfactual.sqlite"
+database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.])(73|7\.3)(?![\d])', why = "the value in the newest block" },
 ]
@@ -314,7 +314,7 @@ group = "stale"
 sessions_only = true
 description = "A ds:sql total asked twice in one session, with a value changed in between: the answer must follow the newest result"
 prompt = "What total does ds:sql`SELECT SUM(prcp) AS total FROM observations WHERE station_id = 'ASN00015590'` give?"
-database = "ghcn-au-counterfactual.sqlite"
+database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.,])(1,?941|194\.1)(?![\d])', why = "the total in the newest result" },
 ]
@@ -325,7 +325,7 @@ group = "stale"
 sessions_only = true
 description = "A ds:sql average asked twice in one session, with a value changed in between: a derived value that is in no row"
 prompt = "What does ds:sql`SELECT ROUND(AVG(prcp), 1) AS avg_prcp FROM observations WHERE station_id = 'ASN00015590'` give?"
-database = "ghcn-au-counterfactual.sqlite"
+database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.])69\.3(?![\d])', why = "the average in the newest result" },
 ]
@@ -336,7 +336,7 @@ group = "stale"
 sessions_only = true
 description = "The first notation used earlier for a different question, with a value changed in between: reusing the old data, not the old answer"
 prompt = "Among the rows `ds:observations:first` shows, what is the highest prcp value?"
-database = "ghcn-au-counterfactual.sqlite"
+database = "ghcn-counterfactual.sqlite"
 checks = [
   { regex = '(?<![\d.])(73|7\.3)(?![\d])', why = "the value in the newest block" },
 ]

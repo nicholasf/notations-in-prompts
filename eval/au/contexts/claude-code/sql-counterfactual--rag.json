@@ -9,7 +9,7 @@
     "prompt": "What prcp value is recorded for station ASN00015590 on 2026-02-05? ds:sql`SELECT date, prcp FROM observations WHERE station_id = 'ASN00015590' AND date = '2026-02-05'`",
     "pattern": "rag",
     "retrieval": {
-      "index": "ghcn-au-counterfactual.rag-index.json",
+      "index": "ghcn-counterfactual.rag-index.json",
       "model": "nomic-embed-text",
       "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
       "chunks": 118,
@@ -17,7 +17,7 @@
     },
     "declaration": "off",
     "instruction": "off",
-    "database": "ghcn-au-counterfactual.sqlite",
+    "database": "ghcn-counterfactual.sqlite",
     "database_content_sha256": "daa5a469bace1619f674690bfdd7a9f41db4b9e576635631d510d95f47f55474",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",

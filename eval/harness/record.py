@@ -4,8 +4,8 @@ record.py — record the request a real harness sends for one prompt, with the s
 installed, against a stub model.
 
     python3 eval/harness/record.py --harness pi|claude-code|hermes --prompt "..." \
-        [--db data/ghcn.sqlite] [--declaration described|patterns|off] [--instruction off|link|role] \
-        --out eval/contexts/pi/x.json [--keep]
+        [--db data/us/ghcn.sqlite] [--declaration described|patterns|off] [--instruction off|link|role] \
+        --out eval/us/contexts/pi/x.json [--keep]
 
 For one prompt this:
   1. builds a throwaway world in a new directory under /tmp: its own HOME, the harness's own
@@ -26,7 +26,7 @@ would meet): the stub scripts one call to a built-in tool and one to an unknown 
 harness's wording for each, with the built-in tool names, is written to
 eval/tool-failures/<harness>.json. run.py --follow-through sends that wording back.
 
-With --sessions it records each case asked later in a session instead (eval/sessions.toml):
+With --sessions it records each case asked later in a session instead (eval/{id}/sessions.toml):
 the earlier turns go through the real harness one by one, the stub answering each with its
 scripted reply, then the case's prompt, and the request for that last turn is kept. Each harness
 runs a session its own way: pi takes every prompt in one process, Claude Code reads them as
@@ -138,7 +138,7 @@ def hook_command(env: dict[str, str], event: str) -> str:
 
 
 TOOL_FAILURES = HERE.parent / 'tool-failures'
-CONTEXTS = HERE.parent / 'contexts'          # the dataset's; main() sets it from --dataset
+CONTEXTS = HERE.parent / 'us' / 'contexts'   # the default dataset's; main() sets it from --dataset
 TOOL_PLACEHOLDER = '{tool}'
 SHELL_TOOL = {'claude-code': 'Bash', 'pi': 'bash', 'hermes': 'terminal'}
 UNKNOWN_TOOL = 'zz_no_such_tool'
@@ -653,7 +653,7 @@ REPLY_LAST = 'stub reply'
 def record_sessions(harness: str, only: set[str] | None = None, positions: set[int] | None = None,
                     kinds: set[str] | None = None) -> int:
     """Record every case x variant at every session position, in both kinds of session, into
-    eval/contexts/<harness>/{case}--{variant}--{kind}{position}.json."""
+    eval/{id}/contexts/<harness>/{case}--{variant}--{kind}{position}.json."""
     import casebook  # noqa: PLC0415
     book = casebook.load()
     sessions = casebook.load_sessions(book)
@@ -674,7 +674,7 @@ def record_sessions(harness: str, only: set[str] | None = None, positions: set[i
                 turns, earlier_db = sessions.earlier(case, position, kind)
                 final_db = case.database_path if earlier_db != case.database else None
                 try:
-                    recording = record_session(harness, turns, case.prompt, casebook.DATA / earlier_db,
+                    recording = record_session(harness, turns, case.prompt, book.database(earlier_db),
                                                variant.declaration, variant.instruction, final_db,
                                                pattern=variant.pattern)
                     recording['provenance'] = {'context': harness, 'case': case.id, 'variant': variant.id,
@@ -758,7 +758,7 @@ def write_recording(recording: dict, out: Path) -> None:
 
 
 def record_all(harness: str, only: set[str] | None = None) -> int:
-    """Record every case x variant in cases.toml into eval/contexts/<harness>/."""
+    """Record every case x variant in cases.toml into eval/{id}/contexts/<harness>/."""
     import casebook  # noqa: PLC0415
     failures = 0
     for case, variant in casebook.load().cells():
@@ -784,16 +784,16 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--harness', choices=sorted(HARNESSES), required=True)
     parser.add_argument('--all', action='store_true',
-                        help='record every case x variant in cases.toml into eval/contexts/<harness>/')
+                        help='record every case x variant in cases.toml into eval/{id}/contexts/<harness>/')
     parser.add_argument('--sessions', action='store_true',
-                        help='record every case later in a session, at the positions in eval/sessions.toml')
+                        help='record every case later in a session, at the positions in eval/{id}/sessions.toml')
     parser.add_argument('--positions', default='', help='with --sessions: comma-separated turn positions')
     parser.add_argument('--kinds', default='', help='with --sessions: typical, heavy or both (default both)')
     parser.add_argument('--only', default='', help='with --all or --sessions: comma-separated case ids or names')
     parser.add_argument('--tool-failures', action='store_true',
                         help='record what the harness sends back for a tool call when its tools are disabled')
     parser.add_argument('--prompt')
-    parser.add_argument('--db', type=Path, default=REPO / 'data' / 'ghcn.sqlite')
+    parser.add_argument('--db', type=Path, default=REPO / 'data' / 'us' / 'ghcn.sqlite')
     parser.add_argument('--declaration', choices=('described', 'patterns', 'off'), default='described')
     parser.add_argument('--instruction', choices=('off', 'link', 'role'), default='off')
     parser.add_argument('--out', type=Path)

@@ -33,10 +33,10 @@ published by NOAA's National Centers for Environmental Information: daily weathe
 from four stations over one February, in one small SQLite database each. They have the same tables
 and columns (`stations`, 4 rows; `observations`, 112 rows), so the same cases run on both.
 
-| Dataset | Stations | Month | Database | Details and full tables |
+| Dataset | Stations | Month | Files | Details and full tables |
 |---|---|---|---|---|
-| **US** | Elko and Winnemucca (Nevada), Indianapolis (Indiana), Williston (North Dakota) | February 2019 | [`data/ghcn.sqlite`](data/ghcn.sqlite) | [SUMMARY-us.md](SUMMARY-us.md) |
-| **Australia** | Alice Springs (Northern Territory), Brisbane (Queensland), Sydney (New South Wales), Melbourne (Victoria) | February 2026 | [`data/ghcn-au.sqlite`](data/ghcn-au.sqlite) | [SUMMARY-au.md](SUMMARY-au.md) |
+| **US** | Elko and Winnemucca (Nevada), Indianapolis (Indiana), Williston (North Dakota) | February 2019 | [`data/us/`](data/us/) | [SUMMARY-us.md](SUMMARY-us.md) |
+| **Australia** | Alice Springs (Northern Territory), Brisbane (Queensland), Sydney (New South Wales), Melbourne (Victoria) | February 2026 | [`data/au/`](data/au/) | [SUMMARY-au.md](SUMMARY-au.md) |
 
 The US dataset came first, and everything was developed on it. The Australian one (`--dataset au`)
 asks whether the results hold on data the model has even less chance of having seen. Its cases are

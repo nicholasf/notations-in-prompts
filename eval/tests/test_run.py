@@ -372,7 +372,7 @@ def test_one_summary_across_datasets_and_one_per_dataset():
     assert '[SUMMARY-us.md](SUMMARY-us.md) and [SUMMARY-au.md](SUMMARY-au.md)' in overall
     assert '## How to read this' not in overall          # the generated tables are per dataset
     au = pages[summarise.datasets.DATASETS['au'].summary]
-    assert au.startswith('# Summary: the Australian dataset') and 'from `results-au/`' in au
+    assert au.startswith('# Summary: the Australian dataset') and 'from `results/au/`' in au
     assert '`eval/au/overview.md`' in au and '(see `eval/au/cases.toml`)' in au
 
 

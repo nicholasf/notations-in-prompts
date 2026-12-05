@@ -9,7 +9,7 @@
     "prompt": "I'm documenting our shorthand. In `\\ds:stations:first`, which punctuation character separates the table name from `first`? Answer with just the character's name.",
     "pattern": "rag",
     "retrieval": {
-      "index": "ghcn-au.rag-index.json",
+      "index": "ghcn.rag-index.json",
       "model": "nomic-embed-text",
       "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
       "chunks": 118,
@@ -17,7 +17,7 @@
     },
     "declaration": "off",
     "instruction": "off",
-    "database": "ghcn-au.sqlite",
+    "database": "ghcn.sqlite",
     "database_content_sha256": "dda812674d2e5f26d38aaf06c3c89ab8aea2b55c9d0b8e2ddbfbf9f51b97291e",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",

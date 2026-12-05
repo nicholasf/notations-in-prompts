@@ -1,4 +1,4 @@
-"""eval/au/cases.toml: the Australian fixture's cases, checked like the US ones (test_cases.py).
+"""eval/au/cases.toml: the Australian fixture's cases, checked like the US ones (test_cases_us.py).
 
 Each case gets answers a model might give, ones that should pass and ones that should fail, so the
 checks are known to do what their `why` says before any model is run.
@@ -145,7 +145,8 @@ def test_the_prompts_that_use_no_station_or_date_are_the_us_prompts():
 
 
 def test_every_case_reads_the_australian_fixture():
-    assert {c.database for c in BOOK.cases} == {'ghcn-au.sqlite', 'ghcn-au-counterfactual.sqlite'}
+    assert {c.database for c in BOOK.cases} == {'ghcn.sqlite', 'ghcn-counterfactual.sqlite'}
+    assert {c.database_path.parent for c in BOOK.cases} == {datasets.DATASETS['au'].data}
     assert all(c.database_path.is_file() for c in BOOK.cases)
 
 

@@ -115,7 +115,7 @@ whether a model update or format change caused a regression.
      context sent.
 7. **No self-hosted runners.** The repository is public, so running there could let a pull request
    from a fork execute code on private machines. Evals run locally. Results are committed under
-   `results/<runner-name>/` as one JSON line per sample. Public CI only validates formats and
+   `results/{dataset}/<runner-name>/` as one JSON line per sample. Public CI only validates formats and
    recomputes `SUMMARY.md`.
 8. **Tool calls.** Recorded requests contain tool definitions, so a model may call a tool instead
    of answering. Strip tools for the main run, and log tool calls in a side run.
@@ -148,19 +148,24 @@ dataset/skill/               THE SKILL: works on any SQLite file
   harnesses/claude-code/     settings.example.json
   harnesses/pi/              pi extension (expansion only)
   tests/                     synthetic DB only; never reads data/
-data/                        THE DATASET: no skill code
-  SOURCES.toml               pinned URLs, sha256, licence
-  build.py                   stdlib only: download, verify, cut the slice
-  ghcn.sqlite, ghcn-counterfactual.sqlite
+data/                        THE DATASETS: no skill code
+  build.py                   stdlib only: download, verify, cut each slice (--dataset us|au)
   README.md                  provenance, licence, planted values
-eval/                        THE EVAL: points the skill at the dataset
+  {id}/                      one per dataset (us, au), the same files in each:
+    raw/, SOURCES.toml       the slice; pinned URLs, sha256, licence
+    ghcn.sqlite, ghcn-counterfactual.sqlite, and their RAG indexes
+eval/                        THE EVAL: points the approaches at a dataset
+  {id}/                      one per dataset (us, au), the same files in each:
+    cases.toml               prompts, variants, pass checks (contains / not-contains / regex)
+    sessions.toml            the earlier turns of a session
+    contexts/<harness>/      recorded requests (pi, claude-code, hermes) and their provenance
+    overview.md              the dataset section of SUMMARY-{id}.md
   harness/                   stub_model.py, record.py, scan_personal.py
-  contexts/<harness>/        recorded requests (bare, pi, claude-code) and their provenance
-  cases.toml                 prompts, variants, pass checks (contains / not-contains / regex)
+  datasets.py                the datasets and where their files are
   run.py                     replay contexts x models x N, score, append results
-  summarise.py               results/ -> SUMMARY-us.md, results-au/ -> SUMMARY-au.md, overview.md -> SUMMARY.md
+  summarise.py               results/{id}/ -> SUMMARY-{id}.md, overview.md -> SUMMARY.md
   tests/                     scorer and format validation (what public CI runs)
-results/<runner>/            one JSON line per sample: context hash, model digest/ID, settings, answer, pass
+results/{id}/<runner>/       one JSON line per sample: context hash, model digest/ID, settings, answer, pass
 models.example.toml, SUMMARY.md, tasks/, development-log.md
 ```
 

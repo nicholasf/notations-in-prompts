@@ -10,7 +10,7 @@
     "prompt": "Among the rows `ds:observations:first` shows, what is the highest prcp value?",
     "pattern": "rag",
     "retrieval": {
-      "index": "ghcn-au-counterfactual.rag-index.json",
+      "index": "ghcn-counterfactual.rag-index.json",
       "model": "nomic-embed-text",
       "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
       "chunks": 118,
@@ -21,7 +21,7 @@
     "declarations_in_request": 0,
     "declaration": "off",
     "instruction": "off",
-    "database": "ghcn-au-counterfactual.sqlite",
+    "database": "ghcn-counterfactual.sqlite",
     "database_content_sha256": "daa5a469bace1619f674690bfdd7a9f41db4b9e576635631d510d95f47f55474",
     "world_placeholder": "/tmp/world",
     "home_placeholder": "/home/user",

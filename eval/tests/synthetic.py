@@ -64,12 +64,13 @@ def blocks_for(prompt: str, database: Path, instruction: str) -> str:
 
 def session(case: casebook.Case, variant: casebook.Variant, position: int, level: str = 'pi',
             kind: str = 'typical') -> dict:
-    """A session context: the earlier turns of one script of eval/sessions.toml, then the case's prompt
+    """A session context: the earlier turns of one script of the dataset's sessions.toml, then the case's prompt
     at `position`."""
-    sessions = casebook.load_sessions(casebook.load())
+    book = casebook.load()
+    sessions = casebook.load_sessions(book)
     turns, earlier_db = sessions.earlier(case, position, kind)
     messages = []
-    for i, (prompt, reply, db) in enumerate([(t.prompt, t.reply, casebook.DATA / earlier_db) for t in turns]
+    for i, (prompt, reply, db) in enumerate([(t.prompt, t.reply, book.database(earlier_db)) for t in turns]
                                             + [(case.prompt, None, case.database_path)]):
         added = [declaration(variant.declaration == 'described')] if i == 0 and variant.declaration != 'off' else []
         blocks = blocks_for(prompt, db, variant.instruction)

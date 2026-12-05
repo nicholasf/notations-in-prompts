@@ -18,4 +18,4 @@ escape.
 
 This applies everywhere a notation form is written: SKILL.md, READMEs, docstrings, hook and
 error text the model sees, cases and tests. Command-line usage (`--model <name>`) and paths
-(`results/<runner>/`) are not notation forms and keep the usual convention.
+(`results/us/<runner>/`) are not notation forms and keep the usual convention.

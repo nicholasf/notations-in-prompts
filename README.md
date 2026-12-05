@@ -42,8 +42,9 @@ eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, su
 models.example.toml   copy to models.toml (gitignored) and list your own models
 results/<runner>/     one JSON line per sample
 archive/              earlier test runs, each self-contained (results, contexts, cases, summary)
-SUMMARY.md            pass rates, generated from results/
-SUMMARY-au.md         the same for the Australian dataset (results-au/, eval/au/)
+SUMMARY.md            the summary: the approaches, both datasets, the evals and the results
+SUMMARY-us.md         the US dataset and its full tables, generated from results/
+SUMMARY-au.md         the Australian dataset and its full tables, generated from results-au/
 AGENTS.md             conventions for agents working here (placeholders are written {table})
 ```
 
@@ -86,7 +87,7 @@ skill is in the context:
    it: answer from it. There is nothing more to fetch."
 
 A tool-call attempt always fails on replay, and lowering their rate is a goal in itself;
-`SUMMARY.md` reports them by motive.
+`SUMMARY-us.md` and `SUMMARY-au.md` report them by motive.
 
 ### The evals
 
@@ -101,7 +102,8 @@ A tool-call attempt always fails on replay, and lowering their rate is a goal in
 ### Results so far
 
 `qwen3.8-27b`, pass rate; where a cell gives a range, the two ends are pi and Claude Code.
-`SUMMARY.md` has the full tables and is the source for every number.
+`SUMMARY.md` has these results for both datasets; `SUMMARY-us.md` and `SUMMARY-au.md` have the
+full tables and are the source for every number.
 
 | | Single turn | Error cases | Sessions | Stale | Recall |
 |---|---|---|---|---|---|
@@ -112,8 +114,8 @@ A tool-call attempt always fails on replay, and lowering their rate is a goal in
 
 **A second dataset.** The same eval on four Australian stations over February 2026
 (`--dataset au`; `data/README.md`, `eval/README.md`), 10,500 samples: every approach lands within
-a few points of its US score in every eval. `SUMMARY-au.md` has the tables, with the US numbers
-beside them in its overview.
+a few points of its US score in every eval. `SUMMARY.md` puts the two datasets' numbers side by
+side, and `SUMMARY-au.md` has the full Australian tables.
 
 ### The runs, in detail
 
@@ -207,7 +209,7 @@ Claude Code, against the skill's 100% and 99%.
   are mostly the error repairs above, and extra calls of its own (a `ds:sql` query it wrote to
   check an answer). The 38 samples with no call where a notation was present are all the
   `mention` case, where none is needed.
-- Failures in the error group are now counted by kind (`SUMMARY.md`): of the tool and MCP
+- Failures in the error group are now counted by kind (`SUMMARY-us.md`): of the tool and MCP
   failures there, every one either *repaired* the notation (called its tool with its own fix and
   answered from that: tool 40, MCP 38 in pi and 37 in Claude Code) or was still calling its tool
   at the 5-reply limit. None gave an invented answer.
@@ -233,7 +235,7 @@ handling. Pass rates: 32% (115/360) in pi, 20% (72/360) in Claude Code.
   makes 14,058 and 91,544 prompt tokens per correct answer, against the skill's 1,291 and 4,429.
   The first reply costs about the same as the skill's: the passages are no larger than a
   `<notation>` block.
-- The follow-through tables in `SUMMARY.md` pool the skill and RAG samples per context. Nearly
+- The follow-through tables in `SUMMARY-us.md` pool the skill and RAG samples per context. Nearly
   every detour counted there is RAG's: the skill makes 10 attempts in total.
 
 The previous single-turn run (15 November 2026, with `:sample`, 960 samples) is archived in

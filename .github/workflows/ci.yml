@@ -1,4 +1,4 @@
-# Public CI: validates formats and recomputes SUMMARY.md. It never runs an eval, calls a model,
+# Public CI: validates formats and recomputes the summaries. It never runs an eval, calls a model,
 # or uses a secret; evals run locally (PROMPT.md decision 7). GitHub-hosted runners only.
 name: ci
 
@@ -25,11 +25,9 @@ jobs:
         run: python -m pytest -q
       - name: Stored scores match the checks in cases.toml
         run: python eval/rescore.py --check
-      - name: SUMMARY.md matches results/
-        run: python eval/summarise.py --check
       - name: Stored Australian scores match the checks in eval/au/cases.toml
         run: python eval/rescore.py --check --dataset au
-      - name: SUMMARY-au.md matches results-au/
-        run: python eval/summarise.py --check --dataset au
+      - name: SUMMARY.md, SUMMARY-us.md and SUMMARY-au.md match eval/ and the results
+        run: python eval/summarise.py --check
       - name: No personal details in anything committed
         run: python eval/harness/scan_personal.py $(git ls-files)

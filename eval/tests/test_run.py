@@ -365,6 +365,17 @@ def test_summary_with_no_results():
     assert 'No results yet.' in summarise.render([], run.casebook.load())
 
 
+def test_one_summary_across_datasets_and_one_per_dataset():
+    pages = summarise.render_all()
+    assert set(pages) == {summarise.SUMMARY, *(ds.summary for ds in summarise.datasets.DATASETS.values())}
+    overall = pages[summarise.SUMMARY]
+    assert '[SUMMARY-us.md](SUMMARY-us.md) and [SUMMARY-au.md](SUMMARY-au.md)' in overall
+    assert '## How to read this' not in overall          # the generated tables are per dataset
+    au = pages[summarise.datasets.DATASETS['au'].summary]
+    assert au.startswith('# Summary: the Australian dataset') and 'from `results-au/`' in au
+    assert '`eval/au/overview.md`' in au and '(see `eval/au/cases.toml`)' in au
+
+
 def test_only_late_system_messages_become_user_messages():
     messages = [{'role': 'system', 'content': 'a'}, {'role': 'system', 'content': 'b'},
                 {'role': 'user', 'content': 'q'}, {'role': 'system', 'content': 'c'}]

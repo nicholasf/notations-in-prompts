@@ -6,6 +6,17 @@ The project tests four ways of giving a model the data a notation such as `ds:ob
 refers to, on two datasets, with one local model (qwen3.8-27b) in two harnesses (pi and Claude
 Code).
 
+## The four notations
+
+| Notation | Gives | Example |
+|---|---|---|
+| `ds:{table}` | Row count, columns, foreign keys | `ds:observations` |
+| `ds:{table}:schema` | Column types and comments (where the units are) | `ds:observations:schema` |
+| `ds:{table}:first:{n}` | The first n rows (n optional, default 5, at most 20) | `ds:observations:first:8` |
+| ``ds:sql`{select}` `` | The rows a SELECT returns (at most 20) | ``ds:sql`SELECT …` `` |
+
+Full descriptions: [`dataset/skill/SKILL.md`](dataset/skill/SKILL.md#notation).
+
 ## The four approaches
 
 | Name | How the notation is handled | Harnesses |

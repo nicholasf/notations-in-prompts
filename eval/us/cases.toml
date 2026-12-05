@@ -1,4 +1,6 @@
-# The eval's cases: prompts that use ds notations, and checks on the model's answer.
+# The eval's cases for the US fixture (data/us/ghcn.sqlite, February 2019), the default dataset:
+# prompts that use ds notations, and checks on the model's answer. eval/au/cases.toml is the same
+# cases for the Australian fixture.
 #
 # Every expected value is a planted value of the fixture (data/README.md): it cannot be guessed,
 # so if it appears in an answer it came from the expanded form.
@@ -21,12 +23,12 @@
 #   stale        the same notation earlier in the session with other data: the newest block must win
 #   recall       a value from one block early in the session, asked about later without the notation
 #
-# Every case is also asked later in a session, at the positions in eval/sessions.toml. A case with
+# Every case is also asked later in a session, at the positions in eval/us/sessions.toml. A case with
 # `sessions_only = true` exists only there.
 #
 # Each case is run in every variant below, in each of the variant's contexts (harnesses).
 
-database = "ghcn.sqlite"        # in data/, unless a case says otherwise
+database = "ghcn.sqlite"        # in data/us/, unless a case says otherwise
 
 # Variants: one per pattern (dataset/README.md), each judged on the same cases and checks, and RAG
 # as the contrast.

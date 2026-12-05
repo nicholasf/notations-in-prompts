@@ -4,7 +4,7 @@ scan_personal.py — fail if recordings contain personal details of the machine 
 
 Run on every recording before it is committed (the repository is public):
 
-    python3 eval/harness/scan_personal.py eval/contexts/**/*.json
+    python3 eval/harness/scan_personal.py eval/*/contexts/**/*.json
 
 It looks for:
   - the current user's home directory and username

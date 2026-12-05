@@ -1,4 +1,4 @@
-"""Loading eval/cases.toml: cases, variants (one per pattern) and their checks, validated."""
+"""Loading a dataset's cases.toml (eval/{id}/cases.toml): cases, variants (one per pattern) and their checks, validated."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 EVAL = Path(__file__).resolve().parent
 REPO = EVAL.parent
-CASES = EVAL / 'cases.toml'
-DATA = REPO / 'data'
+CASES = EVAL / 'us' / 'cases.toml'      # the default dataset's; datasets.select sets CASES, SESSIONS and DATA
+DATA = REPO / 'data' / 'us'
 CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
 INSTRUCTIONS = ('off', 'link', 'role')
@@ -56,17 +56,23 @@ class Case:
     group: str
     checks: tuple[Check, ...] = field(default_factory=tuple)
     variants: tuple[str, ...] = ()      # empty: every variant
-    sessions_only: bool = False         # asked only later in a session (eval/sessions.toml)
+    sessions_only: bool = False         # asked only later in a session (eval/{id}/sessions.toml)
+    data: Path | None = None            # the dataset's data directory (load sets it)
 
     @property
     def database_path(self) -> Path:
-        return DATA / self.database
+        return (self.data or DATA) / self.database
 
 
 @dataclass(frozen=True)
 class Casebook:
     cases: tuple[Case, ...]
     variants: tuple[Variant, ...]
+    data: Path = DATA                   # the dataset's data directory, where its databases are
+
+    def database(self, name: str) -> Path:
+        """A database of this casebook's dataset, by file name."""
+        return self.data / name
 
     def cells(self, sessions: bool = False):
         """Every (case, variant) pair, in file order; a case that lists variants gets only those.
@@ -105,8 +111,20 @@ def parse_check(raw: dict, where: str) -> Check:
     return Check(types[0], value, raw['why'])
 
 
+def data_dir(cases: Path) -> Path:
+    """The data directory a cases file reads: eval/{id}/cases.toml reads data/{id}/, so a dataset's
+    cases never open another's databases (every dataset's are named the same). A cases file
+    anywhere else (a test's) reads DATA."""
+    cases = cases.resolve()
+    if cases.parent.parent == EVAL:
+        return REPO / 'data' / cases.parent.name
+    return DATA
+
+
 def load(path: Path | None = None) -> Casebook:
-    raw = tomllib.loads((path or CASES).read_text())   # CASES at call time: datasets.select sets it
+    path = path or CASES                                # CASES at call time: datasets.select sets it
+    data = data_dir(path)
+    raw = tomllib.loads(path.read_text())
     default_db = raw.get('database', '')
 
     variants = []
@@ -147,7 +165,8 @@ def load(path: Path | None = None) -> Casebook:
         if not checks:
             raise CaseError(f'{where}: no checks')
         cases.append(Case(c['id'], c.get('description', ''), c['prompt'], c.get('database', default_db),
-                          c['group'], checks, tuple(c.get('variants', ())), bool(c.get('sessions_only', False))))
+                          c['group'], checks, tuple(c.get('variants', ())), bool(c.get('sessions_only', False)),
+                          data))
 
     for kind, items in (('case', cases), ('variant', variants)):
         ids = [i.id for i in items]
@@ -166,12 +185,12 @@ def load(path: Path | None = None) -> Casebook:
             raise CaseError(f'case {case.id}: unknown variants {sorted(unknown)}')
         if not case.database_path.is_file():
             raise CaseError(f'case {case.id}: no database {case.database_path.relative_to(REPO)}')
-    return Casebook(tuple(cases), tuple(variants))
+    return Casebook(tuple(cases), tuple(variants), data)
 
 
-# ── Sessions (eval/sessions.toml) ────────────────────────────────────────────
+# ── Sessions (eval/{id}/sessions.toml) ────────────────────────────────────────────
 
-SESSIONS = EVAL / 'sessions.toml'
+SESSIONS = EVAL / 'us' / 'sessions.toml'
 KINDS = ('typical', 'heavy')   # the two scripts of earlier turns
 
 
@@ -240,7 +259,7 @@ def load_sessions(book: Casebook, path: Path | None = None) -> Sessions:
             raise CaseError(f'{path.name}: an [[insert]] needs case, at, prompt and reply (and may have earlier_database)')
         if s['case'] not in {c.id for c in book.cases}:
             raise CaseError(f"{path.name}: insert case {s['case']} is not in cases.toml")
-        if s.get('earlier_database') and not (DATA / s['earlier_database']).is_file():
+        if s.get('earlier_database') and not book.database(s['earlier_database']).is_file():
             raise CaseError(f"{path.name}: no database {s['earlier_database']}")
         if not 1 <= s['at'] < min(positions):
             raise CaseError(f"{path.name}: insert turn {s['at']} must come before every position")

@@ -37,14 +37,16 @@ dataset/              the four approaches to giving a model a dataset (here SQLi
                       skill/ (SKILL.md, a generic SQLite resolver, hooks for Claude Code, pi and Hermes),
                       tool/ (a tool the model calls), mcp/ (an MCP server whose tool the model calls),
                       rag/ (retrieval by similarity, the counterpoint)
-data/                 a public-domain GHCN-Daily slice (four US stations, February 2019), built by data/build.py
-eval/                 cases.toml, contexts (pi, claude-code, hermes), run.py, summarise.py, the recording harness
+data/us/, data/au/    the two GHCN-Daily fixtures (four US stations, February 2019; four Australian
+                      stations, February 2026), the same files in each, built by data/build.py
+eval/us/, eval/au/    each dataset's cases.toml, sessions.toml and recorded contexts (pi, claude-code, hermes)
+eval/                 run.py, summarise.py and the recording harness, shared by both (--dataset us|au)
 models.example.toml   copy to models.toml (gitignored) and list your own models
-results/<runner>/     one JSON line per sample
+results/us/, results/au/   one JSON line per sample, under results/{id}/<runner>/
 archive/              earlier test runs, each self-contained (results, contexts, cases, summary)
 SUMMARY.md            the summary: the approaches, both datasets, the evals and the results
-SUMMARY-us.md         the US dataset and its full tables, generated from results/
-SUMMARY-au.md         the Australian dataset and its full tables, generated from results-au/
+SUMMARY-us.md         the US dataset and its full tables, generated from results/us/
+SUMMARY-au.md         the Australian dataset and its full tables, generated from results/au/
 AGENTS.md             conventions for agents working here (placeholders are written {table})
 ```
 
@@ -67,7 +69,7 @@ runs use pi and Claude Code.
 The same `ds` notation, resolved to the same expanded form, reaches the model in four ways
 (`dataset/README.md`):
 
-| Approach | How the notation is handled | Harnesses | Variant in `eval/cases.toml` |
+| Approach | How the notation is handled | Harnesses | Variant in `eval/{id}/cases.toml` |
 |---|---|---|---|
 | **Skill** | A hook resolves it before the model runs and adds a `<notation>` block | pi, Claude Code | `approach` |
 | **Tool** | The model calls a native `sqlite_resolve` tool itself | pi | `tool`, `tool-role` |
@@ -126,7 +128,7 @@ sample tried a tool. Of the 3 failures, one is a check miss (pi on `error` said 
 Claude Code reaching the output cap on `first-count-error` as before, and one is Claude Code on
 `sql-aggregate` saying it had no tools to run the query, beside a block that held the total.
 
-**Multi-turn sessions** (`qwen3.8-27b`, 18 November 2026, 6,000 samples; `eval/sessions.toml`).
+**Multi-turn sessions** (`qwen3.8-27b`, 18 November 2026, 6,000 samples; `eval/us/sessions.toml`).
 Every case asked at turn 10, 25 or 50 of a session, after the earlier turns and their replies: a
 *typical* session with a notation every two or three turns, and a *heavy* one with two to four in
 every turn (124 in all, mostly 10-20 row query results), up to 51k prompt tokens in pi and 54k in

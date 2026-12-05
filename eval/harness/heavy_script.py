@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""heavy_script.py — generate the heavy session script in eval/sessions.toml.
+"""heavy_script.py — generate the heavy session script in a dataset's eval/{id}/sessions.toml.
 
     python3 eval/harness/heavy_script.py > heavy.toml   # then replace the [[heavy]] turns with it
-    python3 eval/harness/heavy_script.py --dataset au   # the same for eval/au/sessions.toml
+    python3 eval/harness/heavy_script.py --dataset au   # the same for eval/au/sessions.toml (default us)
 
 49 turns, two or three notations each, mostly ds:sql windows of 7-14 days. Every candidate is
 rejected if its blocks (in either database) or its reply show a value on the avoid list in
@@ -30,7 +30,7 @@ FIXTURE = {
     'us': (['ghcn.sqlite', 'ghcn-counterfactual.sqlite'], '2019-02',
            {'USW00024121': 'Elko', 'USW00024128': 'Winnemucca', 'USW00093819': 'Indianapolis',
             'USW00094014': 'Williston'}, ('tmax', 'tmin', 'prcp', 'snow'), '2019-02-13'),
-    'au': (['ghcn-au.sqlite', 'ghcn-au-counterfactual.sqlite'], '2026-02',
+    'au': (['ghcn.sqlite', 'ghcn-counterfactual.sqlite'], '2026-02',
            {'ASN00015590': 'Alice Springs', 'ASN00040842': 'Brisbane', 'ASN00066037': 'Sydney',
             'ASN00086282': 'Melbourne'}, ('tmax', 'tmin', 'prcp'), '2026-02-12'),
 }[DATASET.id]
@@ -38,7 +38,7 @@ FIXTURE = {
 BOOK = casebook.load()
 AVOID = tomllib.loads(DATASET.sessions.read_text())['avoid']
 CASE_NOTATIONS = {n for c in BOOK.cases for n, _ in find_notations(c.prompt, 'ds')} - {'ds:stations'}
-DBS = [casebook.DATA / name for name in FIXTURE[0]]
+DBS = [BOOK.database(name) for name in FIXTURE[0]]
 DB = sqlite3.connect(DBS[0])
 MONTH = FIXTURE[1]
 STATIONS = FIXTURE[2]

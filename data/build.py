@@ -1,9 +1,10 @@
 """Build the GHCN-Daily fixtures: four stations over one February, one fixture per country.
 
-    us   four US stations, February 2019 (the default): data/raw/, data/SOURCES.toml,
-         data/ghcn.sqlite and data/ghcn-counterfactual.sqlite
-    au   four Australian stations, February 2026: data/raw/au/, data/SOURCES-au.toml,
-         data/ghcn-au.sqlite and data/ghcn-au-counterfactual.sqlite
+    us   four US stations, February 2019 (the default)
+    au   four Australian stations, February 2026
+
+Each fixture has the same files, in data/{id}/: raw/ (the slice), SOURCES.toml (its
+provenance), ghcn.sqlite and ghcn-counterfactual.sqlite.
 
 Two steps, because NCEI rewrites every GHCN-Daily file daily, so a download cannot be
 pinned by hash:
@@ -118,15 +119,27 @@ class Dataset:
     """One country's fixture: which stations, where its files live, and its counterfactual."""
     id: str
     stations: list[str]
-    raw: Path
-    sources: Path
-    database: str                       # file name in data/
-    counterfactual_database: str
     counterfactual: dict
     state_comment: str
     licence: str
     month: str = MONTH                  # YYYY-MM, a 28-day February so every fixture has 112 rows
     states: dict[str, str] = dataclasses.field(default_factory=dict)  # where GHCN-Daily gives none
+
+    # Every fixture has the same files, in data/{id}/.
+    database = 'ghcn.sqlite'
+    counterfactual_database = 'ghcn-counterfactual.sqlite'
+
+    @property
+    def dir(self) -> Path:
+        return DATA / self.id
+
+    @property
+    def raw(self) -> Path:
+        return self.dir / 'raw'
+
+    @property
+    def sources(self) -> Path:
+        return self.dir / 'SOURCES.toml'
 
     @property
     def observations_csv(self) -> str:
@@ -141,8 +154,6 @@ DATASETS = {
     'us': Dataset(
         id='us',
         stations=['USW00024121', 'USW00024128', 'USW00093819', 'USW00094014'],
-        raw=DATA / 'raw', sources=DATA / 'SOURCES.toml',
-        database='ghcn.sqlite', counterfactual_database='ghcn-counterfactual.sqlite',
         counterfactual={'station_id': 'USW00024121', 'date': '2019-02-02', 'column': 'prcp', 'value': 137},
         state_comment='US state, two-letter postal code',
         licence=US_LICENCE,
@@ -155,18 +166,13 @@ DATASETS = {
         # and the lowest tmin in the first eight is past row five).
         stations=['ASN00015590', 'ASN00040842', 'ASN00066037', 'ASN00086282'],
         month='2026-02',
-        raw=DATA / 'raw' / 'au', sources=DATA / 'SOURCES-au.toml',
-        database='ghcn-au.sqlite', counterfactual_database='ghcn-au-counterfactual.sqlite',
         counterfactual={'station_id': 'ASN00015590', 'date': '2026-02-05', 'column': 'prcp', 'value': 73},
         state_comment='Australian state or territory, abbreviation (GHCN-Daily gives none; added here)',
         licence=AU_LICENCE,
         states={'ASN00015590': 'NT', 'ASN00040842': 'QLD', 'ASN00066037': 'NSW', 'ASN00086282': 'VIC'},
     ),
 }
-US = DATASETS['us']
-
-# The US fixture's names, kept for the tests and anything else that reads them.
-STATIONS, RAW, SOURCES, COUNTERFACTUAL, SCHEMA = US.stations, US.raw, US.sources, US.counterfactual, US.schema
+US = DATASETS['us']   # the default for --dataset
 
 
 class SliceError(Exception):
@@ -333,7 +339,7 @@ def apply_counterfactual(observations: list[tuple], ds: Dataset = US) -> list[tu
     return out
 
 
-def write_db(path: Path, stations: list[tuple], observations: list[tuple], schema: str = SCHEMA) -> str:
+def write_db(path: Path, stations: list[tuple], observations: list[tuple], schema: str) -> str:
     """Write a fresh database and return its content hash."""
     tmp = path.with_suffix('.tmp')
     tmp.unlink(missing_ok=True)
@@ -359,8 +365,8 @@ def build(ds: Dataset = US) -> dict[str, str]:
     verify_raw(ds)
     stations, observations = read_rows(ds)
     return {
-        ds.database: write_db(DATA / ds.database, stations, observations, ds.schema),
-        ds.counterfactual_database: write_db(DATA / ds.counterfactual_database, stations,
+        ds.database: write_db(ds.dir / ds.database, stations, observations, ds.schema),
+        ds.counterfactual_database: write_db(ds.dir / ds.counterfactual_database, stations,
                                              apply_counterfactual(observations, ds), ds.schema),
     }
 

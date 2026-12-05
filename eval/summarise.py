@@ -7,7 +7,7 @@ summarise.py — regenerate the summaries: SUMMARY.md, SUMMARY-us.md and SUMMARY
 
 SUMMARY.md is the hand-written summary across both datasets (eval/overview.md). Each dataset
 (eval/datasets.py) has its own file, generated from its results: its hand-written dataset section
-(eval/overview-us.md, eval/au/overview.md), how to read the tables, then its runs.
+(eval/{id}/overview.md), how to read the tables, then its runs.
 
 Pass rates are counted over samples that got an answer; samples that ended in an error (endpoint
 down, context too long) are counted separately and never as failures. A model is identified by
@@ -58,7 +58,7 @@ import casebook  # noqa: E402
 import datasets  # noqa: E402
 import toolcalls  # noqa: E402
 
-RESULTS = REPO / 'results'
+RESULTS = REPO / 'results' / 'us'
 SUMMARY = REPO / 'SUMMARY.md'
 LEVELS = ('pi', 'claude-code', 'hermes')
 LABELS = {'pi': 'pi (recorded context)', 'claude-code': 'claude-code (recorded context)',
@@ -75,7 +75,7 @@ READING = '''## How to read this
   `<notation-key>` declaration at session start, and the `<instruction>` line in every
   `<notation>` block.
 - **Context cost**: the mean prompt tokens the model reported for a sample's first reply.
-- **Case**: one prompt and its checks, in `eval/cases.toml` (Australian: `eval/au/cases.toml`). The "by case" tables break each
+- **Case**: one prompt and its checks, in the dataset's `eval/{id}/cases.toml`. The "by case" tables break each
   context down by case.
 - **Cell**: one context × case. **Sample**: one call to the model, scored pass or fail.
 - **Pass rate**: passed samples over samples that got an answer; errors (endpoint down, context

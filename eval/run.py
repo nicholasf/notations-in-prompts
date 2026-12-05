@@ -72,8 +72,8 @@ from sqlite_tool.resolve import resolve as tool_resolve  # noqa: E402
 from score import score  # noqa: E402
 import toolcalls  # noqa: E402
 
-CONTEXTS = EVAL / 'contexts'
-RESULTS = REPO / 'results'
+CONTEXTS = EVAL / 'us' / 'contexts'   # the default dataset's; --dataset sets both
+RESULTS = REPO / 'results' / 'us'
 MODELS = REPO / 'models.toml'
 TOOL_FAILURES = EVAL / 'tool-failures'
 MAX_STEPS = 5

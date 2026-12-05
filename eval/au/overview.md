@@ -1,42 +1,30 @@
-## Overview
+## The dataset
 
-Written by hand (28 November 2026) from the generated tables below, which are the source for
-every Australian number. `eval/summarise.py --dataset au` puts this file at the top of
-SUMMARY-au.md. The US numbers are from `SUMMARY.md`.
+Written by hand. `eval/summarise.py` puts this file at the top of SUMMARY-au.md, above the
+generated tables for the Australian dataset. [SUMMARY.md](SUMMARY.md) has the approaches, the
+evals and the results across both datasets, with the US numbers beside these.
 
-The same eval as `SUMMARY.md`, run again on a second dataset: four Australian weather stations
-over February 2026 (Alice Springs, Brisbane, Sydney Airport and Melbourne Airport; see
-`data/README.md`) instead of four US stations over February 2019. The cases, the four approaches,
-the harnesses, the model (qwen3.8-27b, the same digest) and the settings are the same. The
-cases are the US cases one for one, on this fixture's values (`eval/au/cases.toml`). It asks
-whether the US results hold on data the model has even less chance of having seen.
+The Australian fixture, [`data/ghcn-au.sqlite`](data/ghcn-au.sqlite), is cut from the same
+GHCN-Daily files by the same rules (`python data/build.py --dataset au`): four Australian stations
+over February 2026, version 3.35-upd-2026112318. It has the same tables and columns, so the two
+can be compared or combined, and the same row counts (112, 28 per station).
 
-### Results (qwen3.8-27b, pass rate)
+| Station | ID | State | Official file |
+|---|---|---|---|
+| Alice Springs Airport | `ASN00015590` | Northern Territory (NT) | [ASN00015590.csv.gz](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00015590.csv.gz) |
+| Brisbane Aero | `ASN00040842` | Queensland (QLD) | [ASN00040842.csv.gz](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00040842.csv.gz) |
+| Sydney Airport AMO | `ASN00066037` | New South Wales (NSW) | [ASN00066037.csv.gz](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00066037.csv.gz) |
+| Melbourne Airport | `ASN00086282` | Victoria (VIC) | [ASN00086282.csv.gz](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/ASN00086282.csv.gz) |
 
-Where a cell gives a range, the two ends are pi and Claude Code. Each cell is Australia, then
-the US in brackets.
+- **`stations.state`** is added by `build.py`, since GHCN-Daily gives no state for non-US stations.
+- **No station reports snowfall,** so `snow` is NULL on every row, and the `recall` case asks
+  about a temperature instead.
+- **The observations are the Bureau of Meteorology's;** the licence terms for them are not yet
+  confirmed ([`data/SOURCES-au.toml`](data/SOURCES-au.toml)).
 
-| | Single turn | Error cases | Sessions | Stale | Recall |
-|---|---|---|---|---|---|
-| **Skill** | 99.2–99.4% (99.4–99.7%) | 97–98% (98%) | 99.5–99.6% (99.5–99.8%) | 100% (100%) | 100% (100%) |
-| **Tool** | 86% (84%) | 15% (3%) | 93% (93%) | 77% (77%) | 100% (100%) |
-| **MCP** | 85% (83–84%) | 12% (0–7%) | 93–94% (91–93%) | 68–70% (62–65%) | 100% (100%) |
-| **RAG** | 22–29% (20–32%) | – | not run | not run | not run |
+[`data/README.md`](data/README.md) has why these stations and this month, and the files.
 
-With the Skill's instruction line on each tool result, the error cases rise to 67% for Tool
-(US 62%) and 65% for MCP in pi (US 60%), but only 40% for MCP in Claude Code (US 32%).
-
-1. **The US results hold.** Every approach lands within a few points of its US score, in every
-   eval, and the order of the approaches is the same.
-2. **Single turn:** Tool and MCP pass the non-error cases (300/300 each in pi, 298/300 for MCP
-   in Claude Code); all of their shortfall is again in the error cases, where the model repairs
-   the bad notation instead of reporting it. The Skill reports the error (97–98%).
-3. **Sessions:** no context rot up to turn 50 of a heavy session, in any approach.
-4. **Stale:** with a tool, the model again reuses the earlier result instead of calling the tool
-   again. Every one of the 206 failures made no tool call. A different question about the same
-   rows is again the worst case. The Skill resolves fresh on every message (480/480).
-5. **Recall:** every approach finds the value 47 turns back.
-6. **RAG** is again a counterpoint, not a competitor.
-
-The error cases are the one place the two datasets differ by more than a few points: Tool and
-MCP report the error a little more often here (12–15% against 0–7%), still far below the Skill.
+**The counterfactual,** [`data/ghcn-au-counterfactual.sqlite`](data/ghcn-au-counterfactual.sqlite),
+differs from the fixture in one value: Alice Springs' precipitation on 2026-02-05 is 73 instead of
+16, in the fifth of the rows `ds:observations:first` shows. The provenance and stale cases use it
+as the US cases use theirs.

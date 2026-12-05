@@ -158,7 +158,7 @@ eval/                        THE EVAL: points the skill at the dataset
   contexts/<harness>/        recorded requests (bare, pi, claude-code) and their provenance
   cases.toml                 prompts, variants, pass checks (contains / not-contains / regex)
   run.py                     replay contexts x models x N, score, append results
-  summarise.py               results/ -> SUMMARY.md
+  summarise.py               results/ -> SUMMARY-us.md, results-au/ -> SUMMARY-au.md, overview.md -> SUMMARY.md
   tests/                     scorer and format validation (what public CI runs)
 results/<runner>/            one JSON line per sample: context hash, model digest/ID, settings, answer, pass
 models.example.toml, SUMMARY.md, tasks/, development-log.md

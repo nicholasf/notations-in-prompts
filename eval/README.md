@@ -14,7 +14,7 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
 | `contexts/pi/`, `contexts/claude-code/`, `contexts/hermes/` | real requests recorded through each harness by `harness/record.py`: `{case}--{variant}.json` for a first message, `{case}--{variant}--{kind}{n}.json` for turn n of a typical or heavy session |
 | `run.py` | replays contexts against models from `models.toml`, N times each, and appends results |
 | `rescore.py` | re-scores stored answers after a check in `cases.toml` changes, without calling a model |
-| `summarise.py` | `results/` → `SUMMARY.md` |
+| `summarise.py` | `results/` → `SUMMARY-us.md`, `results-au/` → `SUMMARY-au.md`, `overview.md` → `SUMMARY.md` |
 | `harness/` | the stub model, the recorder and the personal-details scanner |
 
 ## Terms
@@ -36,7 +36,7 @@ notation is resolved by a tool or an MCP server instead (the patterns, `dataset/
   tools only through MCP) and MCP (`mcp`, pi and Claude Code) add nothing to the context and
   give the model one tool, `sqlite_resolve`; on replay that tool is kept, and each call is
   answered by the pattern's own code against the case's database. Calls to it are not tool-call
-  attempts; `SUMMARY.md` reports them apart (calls per sample, one call per notation passed
+  attempts; `SUMMARY-us.md` and `SUMMARY-au.md` report them apart (calls per sample, one call per notation passed
   exactly, calls where none was wanted).
 - **RAG** (`rag`, pi and Claude Code): the contrast, with no notation. On every message the whole
   message is embedded and the 5 most similar chunks of the database are added before the model
@@ -75,7 +75,7 @@ python3 eval/harness/record.py --harness pi --sessions # every cell at every pos
 cp models.example.toml models.toml                     # once; list your models (gitignored)
 python3 eval/run.py --model <name> -n 20               # resumes if interrupted
 python3 eval/rescore.py                                # after changing a check in cases.toml
-python3 eval/summarise.py                              # regenerate SUMMARY.md
+python3 eval/summarise.py                              # regenerate SUMMARY.md, SUMMARY-us.md, SUMMARY-au.md
 python3 eval/harness/scan_personal.py results/*/*.jsonl eval/contexts/*/*.json   # before committing
 ```
 
@@ -125,7 +125,8 @@ Australian fixture (`data/README.md`) instead, with its own files, so neither to
 |---|---|---|
 | cases, sessions | `eval/cases.toml`, `eval/sessions.toml` | `eval/au/cases.toml`, `eval/au/sessions.toml` |
 | contexts | `eval/contexts/` | `eval/au/contexts/` |
-| results, summary | `results/`, `SUMMARY.md` | `results-au/`, `SUMMARY-au.md` |
+| results, summary | `results/`, `SUMMARY-us.md` | `results-au/`, `SUMMARY-au.md` |
+| dataset section (hand-written) | `eval/overview-us.md` | `eval/au/overview.md` |
 
 The Australian cases are the US cases one for one (same ids, groups and checks, on this fixture's
 values; `eval/tests/test_cases_au.py`). The only change of substance is `recall`, which asks
@@ -135,8 +136,8 @@ about a temperature, since no Australian station reports snowfall.
 EVAL_RAG_OLLAMA=http://localhost:11434 python3 eval/harness/record.py --dataset au --harness pi --all
 python3 eval/harness/record.py --dataset au --harness pi --sessions
 python3 eval/run.py --dataset au --model qwen3.8-27b -n 20 --follow-through
-python3 eval/summarise.py --dataset au
+python3 eval/summarise.py
 ```
 
 Evals run locally: the repository has no self-hosted runners, and public CI only checks formats
-and that `SUMMARY.md` matches `results/`.
+and that `SUMMARY-us.md` and `SUMMARY-au.md` match `results/` and `results-au/`.

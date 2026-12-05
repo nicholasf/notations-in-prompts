@@ -1,9 +1,12 @@
 """The eval's datasets: one fixture per country, each with its own cases, sessions, contexts and results.
 
     us   the US fixture (data/ghcn*.sqlite): eval/cases.toml, eval/sessions.toml, eval/contexts/,
-         results/, SUMMARY.md and eval/overview.md. The default, and where everything was first run.
-    au   the Australian fixture (data/ghcn-au*.sqlite): the same files under eval/au/, results-au/
-         and SUMMARY-au.md.
+         results/, and SUMMARY-us.md from eval/overview-us.md. The default, and where everything
+         was first run.
+    au   the Australian fixture (data/ghcn-au*.sqlite): the same files under eval/au/, results-au/,
+         and SUMMARY-au.md from eval/au/overview.md.
+
+SUMMARY.md, from eval/overview.md, covers both (eval/summarise.py).
 
 Every script that reads or writes these takes `--dataset` (default us) and calls `select`, which
 points casebook at the dataset's cases and sessions.
@@ -22,6 +25,7 @@ REPO = EVAL.parent
 @dataclass(frozen=True)
 class EvalDataset:
     id: str
+    name: str
     cases: Path
     sessions: Path
     contexts: Path
@@ -34,10 +38,11 @@ class EvalDataset:
 
 
 DATASETS = {
-    'us': EvalDataset('us', EVAL / 'cases.toml', EVAL / 'sessions.toml', EVAL / 'contexts',
-                      REPO / 'results', REPO / 'SUMMARY.md', EVAL / 'overview.md'),
-    'au': EvalDataset('au', EVAL / 'au' / 'cases.toml', EVAL / 'au' / 'sessions.toml', EVAL / 'au' / 'contexts',
-                      REPO / 'results-au', REPO / 'SUMMARY-au.md', EVAL / 'au' / 'overview.md'),
+    'us': EvalDataset('us', 'US', EVAL / 'cases.toml', EVAL / 'sessions.toml', EVAL / 'contexts',
+                      REPO / 'results', REPO / 'SUMMARY-us.md', EVAL / 'overview-us.md'),
+    'au': EvalDataset('au', 'Australian', EVAL / 'au' / 'cases.toml', EVAL / 'au' / 'sessions.toml',
+                      EVAL / 'au' / 'contexts', REPO / 'results-au', REPO / 'SUMMARY-au.md',
+                      EVAL / 'au' / 'overview.md'),
 }
 DEFAULT = DATASETS['us']
 

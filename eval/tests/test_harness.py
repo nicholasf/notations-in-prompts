@@ -180,7 +180,7 @@ def test_per_run_ids_are_normalised():
 
 def test_hermes_setup_points_at_the_stub_and_runs_both_hooks_on_pre_llm_call(tmp_path):
     (tmp_path / 'w').mkdir()
-    env = record.build_world(tmp_path / 'w', REPO / 'data' / 'ghcn.sqlite', declaration='described', instruction='off')
+    env = record.build_world(tmp_path / 'w', REPO / 'data' / 'us' / 'ghcn.sqlite', declaration='described', instruction='off')
     command, env = record.setup_hermes(tmp_path / 'w', 'http://127.0.0.1:9', env)
     config = (Path(env['HOME']) / '.hermes' / 'config.yaml').read_text()
     assert 'base_url: http://127.0.0.1:9/v1' in config and 'hooks_auto_accept: true' in config

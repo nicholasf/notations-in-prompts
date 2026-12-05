@@ -152,3 +152,10 @@ def test_the_fixtures_share_a_schema_apart_from_the_state_comment():
     with sqlite3.connect(DATA / 'us' / 'ghcn.sqlite') as us, sqlite3.connect(DATA / 'au' / 'ghcn.sqlite') as au:
         for table in ('stations', 'observations'):
             assert us.execute(f'PRAGMA table_info({table})').fetchall() == au.execute(f'PRAGMA table_info({table})').fetchall()
+
+
+def test_data_holds_only_the_shared_files_and_one_directory_per_dataset():
+    """Every fixture file lives in data/{id}/; nothing is left at the top level (an old path
+    opened by sqlite3.connect would quietly come back as an empty database)."""
+    names = {p.name for p in DATA.iterdir() if p.name not in ('__pycache__', '.pytest_cache')}
+    assert names == {'build.py', 'README.md', 'tests', *build.DATASETS}

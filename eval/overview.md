@@ -8,14 +8,24 @@ Code).
 
 ## The four notations
 
-| Notation | Gives | Example |
-|---|---|---|
-| `ds:{table}` | Row count, columns, foreign keys | `ds:observations` |
-| `ds:{table}:schema` | Column types and comments (where the units are) | `ds:observations:schema` |
-| `ds:{table}:first:{n}` | The first n rows (n optional, default 5, at most 20) | `ds:observations:first:8` |
-| ``ds:sql`{select}` `` | The rows a SELECT returns (at most 20) | ``ds:sql`SELECT …` `` |
+A notation is the key `ds`, a colon, then its payload. The parameters are the parts in braces.
 
-Full descriptions: [`dataset/skill/SKILL.md`](dataset/skill/SKILL.md#notation).
+| Notation | Parameters | Gives | Example |
+|---|---|---|---|
+| `ds:{table}` | `{table}`: a table or view name, any case (`stations`, `observations`) | Row count, columns, foreign keys | `ds:observations` |
+| `ds:{table}:schema` | `{table}` | Each column's type, nullability and primary key, and its comment from the `CREATE TABLE` (where the units are) | `ds:observations:schema` |
+| `ds:{table}:first:{n}` | `{table}`; `{n}`: optional, a count from 1 to 20, default 5 | The first n rows, in table order, and the table's row count | `ds:observations:first` (5 rows), `ds:observations:first:7` |
+| ``ds:sql`{select}` `` | `{select}`: one `SELECT` (or `WITH … SELECT`) in backticks, on one line | The query as run and the rows it returns, at most 20; it says when there are more | ``ds:sql`SELECT date, prcp FROM observations WHERE prcp > 100` `` |
+
+- **Errors:** a notation that can't be resolved gives an error, with suggestions written as
+  notations, in place of the expanded form. That covers an unknown table, a count outside 1–20, an
+  aspect other than `schema` or `first`, a query that writes, holds two statements, names an
+  unknown column, or runs longer than 2 seconds. `ds:sql` runs read-only.
+- **Mentions:** a backslash before the key, as in `\ds:observations:first`, makes it a mention:
+  nothing is looked up. A form written with braces, like `ds:{table}`, is never resolved either.
+
+Full descriptions: [`dataset/skill/SKILL.md`](dataset/skill/SKILL.md#notation), and the resolver,
+[`sqlite_backend.py`](dataset/skill/src/dataset_skill/sqlite_backend.py).
 
 ## The four approaches
 

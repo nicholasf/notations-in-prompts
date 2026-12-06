@@ -19,13 +19,13 @@ recorded contexts are replayed against pinned models and the scores are kept.
 
 `dataset/skill/` resolves notations against any SQLite file:
 
-| Notation | Expands to |
-|---|---|
-| `ds:{table}` | row count, columns, foreign keys |
-| `ds:{table}:schema` | column types, nullability, primary key, and comments from the `CREATE TABLE` |
-| `ds:{table}:first` | the first 5 rows, in table order |
-| `ds:{table}:first:{n}` | the first n rows (a count from 1 to 20: a parameter) |
-| ``ds:sql`{select}` `` | the query as run, and the rows it returns (at most 20), read-only |
+| Notation | Parameters | Expands to |
+|---|---|---|
+| `ds:{table}` | `{table}`: a table or view name, any case | row count, columns, foreign keys |
+| `ds:{table}:schema` | `{table}` | column types, nullability, primary key, and comments from the `CREATE TABLE` |
+| `ds:{table}:first` | `{table}` | the first 5 rows, in table order |
+| `ds:{table}:first:{n}` | `{table}`; `{n}`: a count from 1 to 20 | the first n rows, in table order |
+| ``ds:sql`{select}` `` | `{select}`: one `SELECT` or `WITH … SELECT`, in backticks, on one line | the query as run, and the rows it returns (at most 20), read-only, stopped after 2 seconds |
 
 Anything it cannot resolve gets `<error>` with "did you mean" suggestions. The skill knows
 nothing about the dataset it is pointed at.

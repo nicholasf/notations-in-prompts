@@ -1,4 +1,4 @@
-# Written by `python data/build.py --fetch`. Do not edit by hand.
+# Written by `python data/build.py --dataset us --fetch`. Do not edit by hand.
 
 [source]
 dataset = "NOAA NCEI GHCN-Daily"

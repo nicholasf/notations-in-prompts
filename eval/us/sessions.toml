@@ -1,4 +1,4 @@
-# The US fixture's sessions (eval/us/cases.toml), the default dataset. eval/au/sessions.toml is the
+# The US fixture's sessions (eval/us/cases.toml). eval/au/sessions.toml is the
 # same script for the Australian fixture.
 #
 # Multi-turn sessions: each case's prompt asked later in a session, not as the first message.

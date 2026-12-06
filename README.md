@@ -136,13 +136,16 @@ nothing else.
 3. Run the evals on each dataset. Runs resume if interrupted; `--dry-run` lists what would run.
 
    ```
-   python3 eval/run.py --model my-model --contexts pi,claude-code -n 20 --follow-through   # single turn, us
-   python3 eval/run.py --model my-model --contexts pi,claude-code -n 10 --follow-through \
-       --turns 10,25,50 --num-ctx 65536                                                  # sessions, us
+   python3 eval/run.py --dataset us --model my-model --contexts pi,claude-code -n 20 --follow-through
+   python3 eval/run.py --dataset us --model my-model --contexts pi,claude-code -n 10 --follow-through \
+       --turns 10,25,50 --num-ctx 65536
+   python3 eval/run.py --dataset au --model my-model --contexts pi,claude-code -n 20 --follow-through
+   python3 eval/run.py --dataset au --model my-model --contexts pi,claude-code -n 10 --follow-through \
+       --turns 10,25,50 --num-ctx 65536
    ```
 
-   These are the settings behind the published results. `--dataset` defaults to `us`; add
-   `--dataset au` to each for the Australian dataset.
+   These are the settings behind the published results. `--dataset` is required: no dataset is
+   the default.
 
 4. Regenerate the summaries: `python3 eval/summarise.py`.
 

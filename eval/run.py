@@ -2,7 +2,7 @@
 """
 run.py — replay recorded contexts against real models, score the answers, keep every sample.
 
-    python3 eval/run.py --model <name> [--model ...] [--contexts pi,claude-code,hermes]
+    python3 eval/run.py --dataset us|au --model <name> [--model ...] [--contexts pi,claude-code,hermes]
                         [--cases a,b] [--variants a,b] [--turns 1,10,25,50] [--sessions typical,heavy] [-n 20] [--tools]
                         [--follow-through] [--num-ctx N] [--max-requests N] [--dry-run]
 
@@ -72,8 +72,8 @@ from sqlite_tool.resolve import resolve as tool_resolve  # noqa: E402
 from score import score  # noqa: E402
 import toolcalls  # noqa: E402
 
-CONTEXTS = EVAL / 'us' / 'contexts'   # the default dataset's; --dataset sets both
-RESULTS = REPO / 'results' / 'us'
+CONTEXTS: Path | None = None   # main() sets both from --dataset; tests point them at their own
+RESULTS: Path | None = None
 MODELS = REPO / 'models.toml'
 TOOL_FAILURES = EVAL / 'tool-failures'
 MAX_STEPS = 5
@@ -467,7 +467,7 @@ def done_counts(path: Path) -> dict[tuple, int]:
 def load_tool_failures(level: str) -> dict:
     path = TOOL_FAILURES / f'{level}.json'
     if not path.is_file():
-        raise RunError(f'no {shown(path)}: run record.py --harness {level} --tool-failures')
+        raise RunError(f'no {shown(path)}: run record.py --dataset us|au --harness {level} --tool-failures (either dataset: the wording depends only on the harness)')
     return json.loads(path.read_text())
 
 
@@ -619,8 +619,7 @@ def main(argv: list[str]) -> int:
 
     global CONTEXTS, RESULTS
     ds = datasets.select(args.dataset)
-    if ds is not datasets.DEFAULT:   # the default's paths are the module's own (and tests patch them)
-        CONTEXTS, RESULTS = ds.contexts, ds.results
+    CONTEXTS, RESULTS = CONTEXTS or ds.contexts, RESULTS or ds.results
 
     try:
         runner, models = load_models(args.models_file)

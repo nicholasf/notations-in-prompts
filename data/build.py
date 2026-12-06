@@ -1,6 +1,6 @@
 """Build the GHCN-Daily fixtures: four stations over one February, one fixture per country.
 
-    us   four US stations, February 2019 (the default)
+    us   four US stations, February 2019
     au   four Australian stations, February 2026
 
 Each fixture has the same files, in data/{id}/: raw/ (the slice), SOURCES.toml (its
@@ -41,7 +41,6 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent
 
 BASE_URL = 'https://www.ncei.noaa.gov/pub/data/ghcn/daily'
-MONTH = '2019-02'                     # the US fixture's; each dataset names its own
 DAYS = 28
 REQUIRED = ['TMAX', 'TMIN', 'PRCP']   # every station, every day
 OPTIONAL = ['SNOW']                   # every day, or not at all for a station
@@ -53,8 +52,6 @@ STATIONS_CSV = 'stations.csv'
 def observations_csv(month: str) -> str:
     return f'observations-{month}.csv'
 
-
-OBSERVATIONS_CSV = observations_csv(MONTH)
 
 # The counterfactual changes exactly one value, in a row that ds:observations:first shows (the
 # first SAMPLE_ROWS rows), so a model can see it. It must not occur anywhere in the real slice, and
@@ -122,7 +119,7 @@ class Dataset:
     counterfactual: dict
     state_comment: str
     licence: str
-    month: str = MONTH                  # YYYY-MM, a 28-day February so every fixture has 112 rows
+    month: str                          # YYYY-MM, a 28-day February so every fixture has 112 rows
     states: dict[str, str] = dataclasses.field(default_factory=dict)  # where GHCN-Daily gives none
 
     # Every fixture has the same files, in data/{id}/.
@@ -157,6 +154,7 @@ DATASETS = {
         counterfactual={'station_id': 'USW00024121', 'date': '2019-02-02', 'column': 'prcp', 'value': 137},
         state_comment='US state, two-letter postal code',
         licence=US_LICENCE,
+        month='2019-02',
     ),
     'au': Dataset(
         id='au',
@@ -172,7 +170,6 @@ DATASETS = {
         states={'ASN00015590': 'NT', 'ASN00040842': 'QLD', 'ASN00066037': 'NSW', 'ASN00086282': 'VIC'},
     ),
 }
-US = DATASETS['us']   # the default for --dataset
 
 
 class SliceError(Exception):
@@ -202,7 +199,7 @@ def parse_station_line(line: str) -> dict[str, str]:
     }
 
 
-def cut_station(station: str, rows: csv.reader, month: str = MONTH) -> list[list[str]]:
+def cut_station(station: str, rows: csv.reader, month: str) -> list[list[str]]:
     """The slice's rows for one station, validated. Raises SliceError if anything is unclear."""
     prefix = month.replace('-', '')
     kept: dict[tuple[str, str], list[str]] = {}
@@ -228,7 +225,7 @@ def cut_station(station: str, rows: csv.reader, month: str = MONTH) -> list[list
     return [kept[key] for key in sorted(kept)]
 
 
-def fetch(ds: Dataset = US) -> None:
+def fetch(ds: Dataset) -> None:
     """Download, validate and cut the slice into its raw directory, and write its SOURCES file."""
     ds.raw.mkdir(parents=True, exist_ok=True)
     version_text = fetch_bytes(f'{BASE_URL}/ghcnd-version.txt').decode()
@@ -265,11 +262,11 @@ def fetch(ds: Dataset = US) -> None:
     print(f'fetched {len(observations)} observations from GHCN-Daily {version}')
 
 
-def write_sources(version: str, fetched_on: str, ds: Dataset = US) -> None:
+def write_sources(version: str, fetched_on: str, ds: Dataset) -> None:
     urls = [f'{BASE_URL}/ghcnd-stations.txt', f'{BASE_URL}/ghcnd-version.txt']
     urls += [f'{BASE_URL}/by_station/{s}.csv.gz' for s in ds.stations]
     lines = [
-        '# Written by `python data/build.py --fetch`. Do not edit by hand.',
+        f'# Written by `python data/build.py --dataset {ds.id} --fetch`. Do not edit by hand.',
         '',
         '[source]',
         'dataset = "NOAA NCEI GHCN-Daily"',
@@ -293,7 +290,7 @@ def write_sources(version: str, fetched_on: str, ds: Dataset = US) -> None:
 
 # ── Build ────────────────────────────────────────────────────────────────────
 
-def verify_raw(ds: Dataset = US) -> None:
+def verify_raw(ds: Dataset) -> None:
     recorded = tomllib.loads(ds.sources.read_text())['raw']
     for name, digest in recorded.items():
         actual = sha256(ds.raw / name)
@@ -301,7 +298,7 @@ def verify_raw(ds: Dataset = US) -> None:
             raise SliceError(f'{name}: sha256 {actual} does not match SOURCES.toml ({digest})')
 
 
-def read_rows(ds: Dataset = US) -> tuple[list[tuple], list[tuple]]:
+def read_rows(ds: Dataset) -> tuple[list[tuple], list[tuple]]:
     """(stations rows, observations rows) from the raw slice, in insertion order."""
     with open(ds.raw / STATIONS_CSV, newline='') as f:
         stations = [(r['id'], r['name'], r['state'], float(r['latitude']), float(r['longitude']),
@@ -317,7 +314,7 @@ def read_rows(ds: Dataset = US) -> tuple[list[tuple], list[tuple]]:
     return stations, observations
 
 
-def apply_counterfactual(observations: list[tuple], ds: Dataset = US) -> list[tuple]:
+def apply_counterfactual(observations: list[tuple], ds: Dataset) -> list[tuple]:
     change = ds.counterfactual
     column = ['station_id', 'date', 'tmax', 'tmin', 'prcp', 'snow'].index(change['column'])
     values = [row[column] for row in observations]
@@ -361,7 +358,7 @@ def content_hash(con: sqlite3.Connection) -> str:
     return hashlib.sha256('\n'.join(con.iterdump()).encode()).hexdigest()
 
 
-def build(ds: Dataset = US) -> dict[str, str]:
+def build(ds: Dataset) -> dict[str, str]:
     verify_raw(ds)
     stations, observations = read_rows(ds)
     return {
@@ -373,7 +370,8 @@ def build(ds: Dataset = US) -> dict[str, str]:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--dataset', choices=sorted(DATASETS), default='us', help='which fixture (default us)')
+    parser.add_argument('--dataset', choices=sorted(DATASETS), required=True,
+                        help='which fixture: ' + ' or '.join(sorted(DATASETS)) + ' (required: no dataset is the default)')
     parser.add_argument('--fetch', action='store_true', help='download and cut the raw slice first')
     args = parser.parse_args(argv)
     ds = DATASETS[args.dataset]

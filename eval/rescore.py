@@ -2,8 +2,8 @@
 """
 rescore.py — re-score stored answers against the current checks in cases.toml.
 
-    python3 eval/rescore.py           rewrite `passed` and `failed_checks` in results/
-    python3 eval/rescore.py --check   exit 1 if any stored score differs from the current checks (CI)
+    python3 eval/rescore.py --dataset us|au           rewrite `passed` and `failed_checks` in results/{id}/
+    python3 eval/rescore.py --dataset us|au --check   exit 1 if any stored score differs from the current checks (CI)
 
 Every sample keeps the model's full answer, so a corrected check is applied to past results
 without calling a model again. Only `attempted_tool_call`, `passed` and `failed_checks` change; a
@@ -13,6 +13,7 @@ they are. Line order is kept.
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -25,8 +26,6 @@ import casebook  # noqa: E402
 import datasets  # noqa: E402
 from score import score  # noqa: E402
 import toolcalls  # noqa: E402
-
-RESULTS = REPO / 'results' / 'us'
 
 
 def rescore_line(line: dict, cases: dict) -> dict:
@@ -57,7 +56,11 @@ def rescore_file(path: Path, cases: dict) -> tuple[str, int]:
 
 
 def main(argv: list[str]) -> int:
-    ds = datasets.select(argv[argv.index('--dataset') + 1] if '--dataset' in argv else datasets.DEFAULT.id)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--check', action='store_true', help='exit 1 if any stored score differs (CI)')
+    datasets.add_argument(parser)
+    args = parser.parse_args(argv)
+    ds = datasets.select(args.dataset)
     cases = {c.id: c for c in casebook.load().cases}
     total = 0
     for path in sorted(ds.results.glob('*/*.jsonl')):
@@ -65,10 +68,10 @@ def main(argv: list[str]) -> int:
         total += changed
         if changed:
             print(f'{path.relative_to(REPO)}: {changed} sample(s) scored differently')
-            if '--check' not in argv:
+            if not args.check:
                 path.write_text(text)
-    if '--check' in argv and total:
-        print(f'stored scores do not match {ds.rel(ds.cases)}: run python3 eval/rescore.py' + ('' if ds is datasets.DEFAULT else f' --dataset {ds.id}'))
+    if args.check and total:
+        print(f'stored scores do not match {ds.rel(ds.cases)}: run python3 eval/rescore.py --dataset {ds.id}')
         return 1
     return 0
 

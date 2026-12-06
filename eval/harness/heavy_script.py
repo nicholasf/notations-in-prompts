@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """heavy_script.py — generate the heavy session script in a dataset's eval/{id}/sessions.toml.
 
-    python3 eval/harness/heavy_script.py > heavy.toml   # then replace the [[heavy]] turns with it
-    python3 eval/harness/heavy_script.py --dataset au   # the same for eval/au/sessions.toml (default us)
+    python3 eval/harness/heavy_script.py --dataset us|au > heavy.toml   # then replace the [[heavy]] turns
+                                                                        # in eval/{id}/sessions.toml with it
 
 49 turns, two or three notations each, mostly ds:sql windows of 7-14 days. Every candidate is
 rejected if its blocks (in either database) or its reply show a value on the avoid list in
 sessions.toml, or if it uses a case's own notation; each reply is computed from the data, so it
 is correct for the blocks. Seeded, so the output is the same each time.
 """
+import argparse
 import random
 import re
 import sqlite3
@@ -23,7 +24,9 @@ import datasets  # noqa: E402
 import synthetic  # noqa: E402
 from dataset_skill.notation import find_notations  # noqa: E402
 
-DATASET = datasets.select(sys.argv[sys.argv.index('--dataset') + 1] if '--dataset' in sys.argv else 'us')
+_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+datasets.add_argument(_parser)
+DATASET = datasets.select(_parser.parse_args().dataset)
 # Per dataset: the databases, the month, a short name per station, the columns a window may show
 # (no Australian station reports snowfall), and the day the sql-filter case's answer is on.
 FIXTURE = {

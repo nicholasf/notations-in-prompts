@@ -88,7 +88,7 @@ def test_summary_reports_tool_call_attempts_by_motive_and_situation(contexts):
         {**base, 'case': 'lookup', 'context': ctx, 'answer': CALL, 'passed': False, 'attempted_tool_call': True,
          'thinking': 'It says 112 rows, but the actual data file may differ.', 'tool_calls': []},
     ]
-    text = summarise.render(results, BOOK)
+    text = summarise.render(results, BOOK, summarise.datasets.DATASETS['us'])
     assert '### Tool-call attempts' in text
     assert '| pi (recorded context) |' in text and '50% (1/2)' in text
     assert '| looking for the data itself | 1 | 0 |' in text

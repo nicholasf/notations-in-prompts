@@ -5,7 +5,7 @@ built the same way into the same files in its own directory:
 
 | Dataset | Stations | Month | Directory |
 |---|---|---|---|
-| `us` (the default for `--dataset`) | four US weather stations | February 2019 | `data/us/` |
+| `us` | four US weather stations | February 2019 | `data/us/` |
 | `au` | four Australian weather stations | February 2026 | `data/au/` |
 
 They are the datasets the eval points the approaches (`dataset/`) at. Nothing in here is
@@ -31,7 +31,7 @@ python data/build.py --dataset {id}            # rebuild both databases from dat
 python data/build.py --dataset {id} --fetch    # download and cut data/{id}/raw/ again first
 ```
 
-`--dataset` defaults to `us`.
+`--dataset` is required: no dataset is the default.
 
 NCEI rewrites every GHCN-Daily file daily, so the download cannot be pinned by hash.
 Instead the raw slice is committed and hashed, and the databases are built only from it.

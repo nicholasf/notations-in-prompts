@@ -41,7 +41,7 @@ def ollama(tmp_path, monkeypatch, contexts):
 def test_the_failure_goes_back_in_the_harness_words_and_the_model_recovers(ollama):
     make, root = ollama
     fake, argv = make(CALL, 'There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0
     [line] = results(root)
     steps = line['follow_through']['steps']
     assert [s['attempted_tool_call'] for s in steps] == [True, False]
@@ -55,7 +55,7 @@ def test_the_failure_goes_back_in_the_harness_words_and_the_model_recovers(ollam
 def test_claude_code_words_a_disabled_built_in_tool_and_an_unknown_one_differently(ollama):
     make, _ = ollama
     fake, argv = make(CALL.replace('bash', 'Bash') + '\n<function=dataset>', 'There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'claude-code', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'claude-code', '--follow-through']) == 0
     tool_results = [m for m in fake.requests[1]['messages'] if m['role'] == 'tool']
     assert [m['tool_name'] for m in tool_results] == ['Bash', 'dataset']
     assert 'Bash is disabled for this session' in tool_results[0]['content']
@@ -65,7 +65,7 @@ def test_claude_code_words_a_disabled_built_in_tool_and_an_unknown_one_different
 def test_a_model_that_keeps_calling_tools_stops_at_the_limit_and_fails(ollama):
     make, root = ollama
     _, argv = make(CALL)
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0
     [line] = results(root)
     assert len(line['follow_through']['steps']) == run.MAX_STEPS
     assert line['attempted_tool_call'] and not line['passed']
@@ -74,7 +74,7 @@ def test_a_model_that_keeps_calling_tools_stops_at_the_limit_and_fails(ollama):
 def test_an_answer_without_a_tool_call_takes_one_step(ollama):
     make, root = ollama
     fake, argv = make('There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0
     [line] = results(root)
     assert len(line['follow_through']['steps']) == 1 and line['passed'] and len(fake.requests) == 1
 
@@ -82,10 +82,10 @@ def test_an_answer_without_a_tool_call_takes_one_step(ollama):
 def test_follow_through_samples_are_kept_apart_from_single_reply_samples(ollama):
     make, root = ollama
     fake, argv = make('There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
-    assert run.main(argv + ['--contexts', 'pi']) == 0        # not counted as done by the follow-through run
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi']) == 0        # not counted as done by the follow-through run
     assert len(fake.requests) == 2
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0   # resumes: already done
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0   # resumes: already done
     assert len(fake.requests) == 2
 
 
@@ -93,16 +93,16 @@ def test_a_level_without_recorded_tool_failures_is_refused(ollama, capsys, monke
     make, _ = ollama
     _, argv = make('There are 112 rows.')
     monkeypatch.setattr(run, 'TOOL_FAILURES', tmp_path / 'none')
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 1
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 1
     assert '--tool-failures' in capsys.readouterr().err
 
 
 def test_the_summary_reports_recovery_cost_and_persistence(ollama):
     make, root = ollama
     _, argv = make(CALL, 'There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0
     import casebook
-    text = summarise.render(results(root), casebook.load())
+    text = summarise.render(results(root), casebook.load(), summarise.datasets.DATASETS['us'])
     assert '— the skill with follow-through after tool calls' in text and '### After a failed tool call' in text
     assert '| pi (recorded context) | 100% (1/1) | 100% (1/1) | 100% (1/1) | 0 | 2.0 |' in text
     assert '| pi (recorded context) | 1 | 0 | 0 |' in text
@@ -153,9 +153,9 @@ def test_the_stub_plays_a_scripted_tool_call_then_text_in_both_protocols(tmp_pat
 def test_a_recovered_tool_call_still_counts_as_a_tool_call_attempt(ollama):
     make, root = ollama
     _, argv = make(CALL, 'There are 112 rows.')
-    assert run.main(argv + ['--contexts', 'pi', '--follow-through']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--contexts', 'pi', '--follow-through']) == 0
     import casebook
-    text = summarise.render(results(root), casebook.load())
+    text = summarise.render(results(root), casebook.load(), summarise.datasets.DATASETS['us'])
     section = text[text.index('### Tool-call attempts'):]
     assert '| pi (recorded context) | 100% (1/1) |' in section and 'No tool-call attempts.' not in section
     assert '`bash` 1' in section

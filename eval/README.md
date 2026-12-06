@@ -16,7 +16,8 @@ Each dataset (`us`, `au`; `datasets.py`) has the same files in its own directory
 | `{id}/contexts/pi/`, `{id}/contexts/claude-code/`, `{id}/contexts/hermes/` | real requests recorded through each harness by `harness/record.py`: `{case}--{variant}.json` for a first message, `{case}--{variant}--{kind}{n}.json` for turn n of a typical or heavy session |
 | `{id}/overview.md` | the hand-written dataset section at the top of `SUMMARY-{id}.md` |
 
-and the code, shared by every dataset (each script takes `--dataset`, default `us`):
+and the code, shared by every dataset (each script that reads or writes one dataset requires
+`--dataset us` or `--dataset au`: no dataset is the default):
 
 | Path | What it does |
 |---|---|
@@ -78,21 +79,24 @@ and the code, shared by every dataset (each script takes `--dataset`, default `u
 ## Workflow
 
 ```
-python3 eval/harness/record.py --harness pi --all      # record every cell through a harness (pi, claude-code, hermes)
-python3 eval/harness/record.py --harness pi --all --only tool,mcp   # only some variants (or cases)
-python3 eval/harness/record.py --harness pi --sessions # every cell at every position, in both kinds of session
-cp models.example.toml models.toml                     # once; list your models (gitignored)
-python3 eval/run.py --model <name> -n 20               # resumes if interrupted
-python3 eval/rescore.py                                # after changing a check in cases.toml
-python3 eval/summarise.py                              # regenerate SUMMARY.md, SUMMARY-us.md, SUMMARY-au.md
+python3 eval/harness/record.py --dataset <id> --harness pi --all      # record every cell through a harness (pi, claude-code, hermes)
+python3 eval/harness/record.py --dataset <id> --harness pi --all --only tool,mcp   # only some variants (or cases)
+python3 eval/harness/record.py --dataset <id> --harness pi --sessions # every cell at every position, in both kinds of session
+cp models.example.toml models.toml                                    # once; list your models (gitignored)
+python3 eval/run.py --dataset <id> --model <name> -n 20               # resumes if interrupted
+python3 eval/rescore.py --dataset <id>                                # after changing a check in cases.toml
+python3 eval/summarise.py                                             # regenerate SUMMARY.md, SUMMARY-us.md, SUMMARY-au.md (every dataset)
 python3 eval/harness/scan_personal.py results/*/*/*.jsonl eval/*/contexts/*/*.json   # before committing
 ```
+
+The commands below are the runs behind the published results, on the US dataset; each was run
+again with `--dataset au`.
 
 The single-turn run: every case in every context, 20 samples each, with follow-through so a
 tool-call attempt is followed to the end (18 cases × 3 contexts × 20 = 1,080 samples):
 
 ```
-python3 eval/run.py --model qwen3.8-27b -n 20 --follow-through
+python3 eval/run.py --dataset us --model qwen3.8-27b -n 20 --follow-through
 ```
 
 The session run: every case (the 18, plus stale and recall) at turns 10, 25 and 50 of both kinds
@@ -101,9 +105,9 @@ pairs = 840 contexts), with a context window large enough for a heavy turn 50. R
 sessions needs `EVAL_RAG_OLLAMA`, as for a first message:
 
 ```
-python3 eval/harness/record.py --harness pi --sessions
-python3 eval/harness/record.py --harness claude-code --sessions
-python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code -n 10 --follow-through \
+python3 eval/harness/record.py --dataset us --harness pi --sessions
+python3 eval/harness/record.py --dataset us --harness claude-code --sessions
+python3 eval/run.py --dataset us --model qwen3.8-27b --contexts pi,claude-code -n 10 --follow-through \
     --turns 10,25,50 --num-ctx 65536
 ```
 
@@ -114,22 +118,21 @@ RAG, single turn (18 cases × 2 contexts × 20 = 720 samples). Recording it need
 server with `nomic-embed-text` in `EVAL_RAG_OLLAMA`; the run does not:
 
 ```
-EVAL_RAG_OLLAMA=http://localhost:11434 python3 eval/harness/record.py --harness pi --all --only rag
-python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants rag -n 20 --follow-through
+EVAL_RAG_OLLAMA=http://localhost:11434 python3 eval/harness/record.py --dataset us --harness pi --all --only rag
+python3 eval/run.py --dataset us --model qwen3.8-27b --contexts pi,claude-code --variants rag -n 20 --follow-through
 ```
 
 The tool and MCP patterns, single turn (18 cases × 3 contexts × 20 = 1,080 samples; the MCP
 pattern needs `dataset/mcp/.venv` to record):
 
 ```
-python3 eval/run.py --model qwen3.8-27b --contexts pi,claude-code --variants tool,mcp -n 20
+python3 eval/run.py --dataset us --model qwen3.8-27b --contexts pi,claude-code --variants tool,mcp -n 20
 ```
 
 ### The datasets
 
-Everything above runs on the US dataset, the default. `--dataset au` runs the same eval on the
-Australian one (`data/README.md`); each dataset's files are in its own directories, so neither
-touches the other:
+`--dataset` chooses the dataset, and every script that reads or writes one requires it. Each
+dataset's files are in its own directories, so neither touches the other (`data/README.md`):
 
 | | `us` | `au` |
 |---|---|---|

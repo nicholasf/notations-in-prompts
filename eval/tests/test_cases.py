@@ -8,7 +8,7 @@ import pytest
 
 import casebook
 
-BOOK = casebook.load()      # the default dataset's, where a test needs a real casebook
+BOOK = casebook.load()      # the dataset conftest selects, where a test needs a real casebook
 
 
 # ── cases.toml validation ────────────────────────────────────────────────────

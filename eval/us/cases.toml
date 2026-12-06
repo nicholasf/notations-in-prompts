@@ -1,4 +1,4 @@
-# The eval's cases for the US fixture (data/us/ghcn.sqlite, February 2019), the default dataset:
+# The eval's cases for the US fixture (data/us/ghcn.sqlite, February 2019):
 # prompts that use ds notations, and checks on the model's answer. eval/au/cases.toml is the same
 # cases for the Australian fixture.
 #

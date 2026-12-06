@@ -10,8 +10,8 @@ approaches, the evals and the results across both datasets.
 
 Four US weather stations over February 2019, a public-domain slice of NOAA NCEI's
 [Global Historical Climatology Network – Daily (GHCN-Daily)](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00861),
-version 3.35-upd-2026111117, downloaded on 14 November 2026. It is the default dataset
-(`--dataset us`), where everything was first developed. NCEI rewrites these files every day, so a
+version 3.35-upd-2026111117, downloaded on 14 November 2026. It was the first dataset, where
+everything was developed; the scripts select it with `--dataset us`. NCEI rewrites these files every day, so a
 download today may differ slightly from ours.
 
 Its files are in [`data/us/`](data/us/), its cases, sessions and recorded contexts in

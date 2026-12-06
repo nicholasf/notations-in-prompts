@@ -148,7 +148,7 @@ def test_end_to_end_records_scores_and_resumes(world):
     fake, models, root = world
     argv = ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup,first',
             '--variants', 'approach', '-n', '2']
-    assert run.main(argv) == 0
+    assert run.main(['--dataset', 'us'] + argv) == 0
     lines = results(root)
     assert len(lines) == 2 * 2                           # 2 cases x 2 samples
     lookup = [r for r in lines if r['case'] == 'lookup']
@@ -160,23 +160,23 @@ def test_end_to_end_records_scores_and_resumes(world):
     assert 'tools' not in fake.requests[0]
 
     sent = len(fake.requests)
-    assert run.main(argv) == 0                           # resume: nothing left to do
+    assert run.main(['--dataset', 'us'] + argv) == 0                           # resume: nothing left to do
     assert len(fake.requests) == sent
-    assert run.main(argv[:-1] + ['3']) == 0              # raising n runs only the new samples
+    assert run.main(['--dataset', 'us'] + argv[:-1] + ['3']) == 0              # raising n runs only the new samples
     assert len(fake.requests) == sent + 2
 
 
 def test_digest_pin_mismatch_is_refused(world, capsys):
     fake, models, root = world
     models.write_text(models.read_text().replace('num_ctx = 32768', f'num_ctx = 32768\ndigest = "{"0" * 64}"'))
-    assert run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '-n', '1']) == 1
+    assert run.main(['--dataset', 'us'] + ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '-n', '1']) == 1
     assert 'digest on the endpoint' in capsys.readouterr().err
 
 
 def test_context_too_long_for_num_ctx_is_an_error_not_a_truncation(world):
     fake, models, root = world
     models.write_text(models.read_text().replace('num_ctx = 32768', 'num_ctx = 512'))
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup', '-n', '1'])
+    run.main(['--dataset', 'us'] + ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup', '-n', '1'])
     lines = results(root)
     assert lines and all('may not fit' in r['error'] for r in lines) and not fake.requests
 
@@ -188,7 +188,7 @@ def test_a_full_context_window_is_an_error(tmp_path, monkeypatch, contexts):
         models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\nendpoint = "{fake.url}"\n'
                           f'model = "fake:1b"\n')
         monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
-        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+        run.main(['--dataset', 'us'] + ['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
                   '--variants', 'approach', '-n', '1'])
         (line,) = results(tmp_path / 'results')
         assert 'filled num_ctx' in line['error']
@@ -198,7 +198,7 @@ def test_a_full_context_window_is_an_error(tmp_path, monkeypatch, contexts):
 
 def test_max_requests_stops_the_run(world):
     fake, models, root = world
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '-n', '5', '--max-requests', '3'])
+    run.main(['--dataset', 'us'] + ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '-n', '5', '--max-requests', '3'])
     assert len(fake.requests) == 3
 
 
@@ -206,7 +206,7 @@ def test_paid_provider_needs_max_requests(tmp_path, capsys, contexts):
     models = tmp_path / 'models.toml'
     models.write_text('[runner]\nname = "t"\n[[model]]\nname = "c"\nprovider = "anthropic"\n'
                       'endpoint = "https://example.invalid"\nmodel = "claude-x"\n')
-    assert run.main(['--model', 'c', '--models-file', str(models), '--contexts', 'pi']) == 1
+    assert run.main(['--dataset', 'us'] + ['--model', 'c', '--models-file', str(models), '--contexts', 'pi']) == 1
     assert '--max-requests' in capsys.readouterr().err
 
 
@@ -239,7 +239,7 @@ def test_pattern_tool_calls_are_answered_by_the_patterns_own_code(tmp_path, monk
         models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\n'
                           f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
         monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
-        assert run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+        assert run.main(['--dataset', 'us'] + ['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
                          '--variants', variant, '-n', '1']) == 0
         (line,) = results(tmp_path / 'results')
         assert [t['function']['name'] for t in fake.requests[0]['tools']] == [name]   # the harness tool is dropped
@@ -249,7 +249,7 @@ def test_pattern_tool_calls_are_answered_by_the_patterns_own_code(tmp_path, monk
         assert line['resolver'] == {'tool': name, 'calls': [{'notation': 'ds:observations', 'ok': True}],
                                     'notations_in_prompt': ['ds:observations']}
         assert len(line['follow_through']['steps']) == 2
-        text = summarise.render([line], run.casebook.load())
+        text = summarise.render([line], run.casebook.load(), summarise.datasets.DATASETS['us'])
         assert 'follow-through' not in text.split('\n## ')[1].split('\n')[0]   # its steps are not --follow-through
         assert "### Calls to the pattern's tool" in text
         assert f'| pi (recorded context) | `{variant}` | 1 | 1.0 | 100% (1/1) | – | 0% (0/1) | 0% (0/1) |' in text
@@ -266,7 +266,7 @@ def test_a_pattern_that_never_stops_calling_fails(tmp_path, monkeypatch, context
         models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\n'
                           f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
         monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
-        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+        run.main(['--dataset', 'us'] + ['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
                   '--variants', 'tool', '-n', '1'])
         (line,) = results(tmp_path / 'results')
         assert not line['passed'] and len(line['resolver']['calls']) == run.MAX_STEPS
@@ -282,7 +282,7 @@ def test_a_call_to_another_tool_is_an_attempt_in_the_patterns_too(tmp_path, monk
         models.write_text(f'[runner]\nname = "t"\n[[model]]\nname = "f"\nprovider = "ollama"\n'
                           f'endpoint = "{fake.url}"\nmodel = "fake:1b"\nnum_ctx = 32768\n')
         monkeypatch.setattr(run, 'RESULTS', tmp_path / 'results')
-        run.main(['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+        run.main(['--dataset', 'us'] + ['--model', 'f', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
                   '--variants', 'mcp', '-n', '1'])
         (line,) = results(tmp_path / 'results')
         assert line['attempted_tool_call'] and not line['passed'] and line['resolver']['calls'] == []
@@ -295,12 +295,12 @@ def test_a_call_to_another_tool_is_an_attempt_in_the_patterns_too(tmp_path, monk
 
 def test_summary_counts_errors_apart_and_separates_digests(world):
     fake, models, root = world
-    run.main(['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
+    run.main(['--dataset', 'us'] + ['--model', 'fake', '--models-file', str(models), '--contexts', 'pi', '--cases', 'lookup',
               '--variants', 'approach', '-n', '2'])
     lines = results(root)
     lines.append({**lines[0], 'error': 'endpoint down', 'passed': None})
     lines.append({**lines[0], 'model': {**lines[0]['model'], 'digest': 'a' * 64}})
-    text = summarise.render(lines, run.casebook.load())
+    text = summarise.render(lines, run.casebook.load(), summarise.datasets.DATASETS['us'])
     assert '## test / fake `ffffffffffff`' in text and '## test / fake `aaaaaaaaaaaa`' in text
     assert '| context | all samples | errors |' in text and '| pi (recorded context) | 100% (2/2) | 1 |' in text
     assert '| pi (recorded context) | 2 | 0 | 0 | 0 | 0 |' in text   # failures by kind: none
@@ -362,7 +362,7 @@ def test_rescore_applies_current_checks_to_stored_answers():
 
 
 def test_summary_with_no_results():
-    assert 'No results yet.' in summarise.render([], run.casebook.load())
+    assert 'No results yet.' in summarise.render([], run.casebook.load(), summarise.datasets.DATASETS['us'])
 
 
 def test_one_summary_across_datasets_and_one_per_dataset():
@@ -401,7 +401,7 @@ def test_results_from_an_earlier_version_of_a_context_are_kept_apart(contexts):
                                             'body_sha256': current}}
     old = {**line, 'context': {**line['context'], 'body_sha256': '0' * 64}}
     assert summarise.is_current(line) and not summarise.is_current(old)
-    text = summarise.render([line, old], run.casebook.load())
+    text = summarise.render([line, old], run.casebook.load(), summarise.datasets.DATASETS['us'])
     assert text.count('## test / m') == 2 and 'earlier versions of the contexts' in text
 
 

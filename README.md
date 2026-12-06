@@ -101,23 +101,65 @@ A tool-call attempt always fails on replay, and lowering their rate is a goal in
 | **Stale** | Sessions only, 4 cases: the data changes between two askings, and the answer must follow the new value |
 | **Recall** | Sessions only: a value shown 47 turns earlier, asked about without repeating the notation |
 
-### Results so far
+### Test your own model
 
-`qwen3.8-27b`, pass rate; where a cell gives a range, the two ends are pi and Claude Code.
-`SUMMARY.md` has these results for both datasets; `SUMMARY-us.md` and `SUMMARY-au.md` have the
-full tables and are the source for every number.
+The recorded contexts are committed, so testing another model needs neither pi nor Claude Code:
+`eval/run.py` replays them against it and scores the answers. It needs Python 3.11 or later and
+nothing else.
 
-| | Single turn | Error cases | Sessions | Stale | Recall |
-|---|---|---|---|---|---|
-| **Skill** | 99.4–99.7% | 98% | 99.5–99.8% | 100% | 100% |
-| **Tool** | 84% | 3% | 93% | 77% | 100% |
-| **MCP** | 83–84% | 0–7% | 91–93% | 62–65% | 100% |
-| **RAG** | 20–32% | – | not run | not run | not run |
+1. Copy the example models file. `models.toml` is gitignored, and nothing in it (the endpoint, the
+   key variable) is written to the results.
 
-**A second dataset.** The same eval on four Australian stations over February 2026
-(`--dataset au`; `data/README.md`, `eval/README.md`), 10,500 samples: every approach lands within
-a few points of its US score in every eval. `SUMMARY.md` puts the two datasets' numbers side by
-side, and `SUMMARY-au.md` has the full Australian tables.
+   ```
+   cp models.example.toml models.toml
+   ```
+
+2. Add your model to `models.toml`. For any OpenAI-compatible endpoint (`run.py` adds
+   `/v1/chat/completions`):
+
+   ```toml
+   [runner]
+   name = "mine"                         # results go to results/{dataset}/mine/
+
+   [[model]]
+   name = "my-model"                     # used with --model and in the results file name
+   provider = "openai-compatible"        # ollama | openai-compatible | anthropic
+   endpoint = "https://my-host.example.com"
+   model = "exact-model-id"
+   api_key_env = "MY_API_KEY"            # the name of the environment variable holding the key
+   num_predict = 2048
+   temperature = 0.7
+   ```
+
+   For a model served by Ollama, copy the `ollama` entry in `models.example.toml` instead.
+
+3. Run the evals on each dataset. Runs resume if interrupted; `--dry-run` lists what would run.
+
+   ```
+   python3 eval/run.py --dataset us --model my-model --contexts pi,claude-code -n 20 --follow-through
+   python3 eval/run.py --dataset us --model my-model --contexts pi,claude-code -n 10 --follow-through \
+       --turns 10,25,50 --num-ctx 65536
+   python3 eval/run.py --dataset au --model my-model --contexts pi,claude-code -n 20 --follow-through
+   python3 eval/run.py --dataset au --model my-model --contexts pi,claude-code -n 10 --follow-through \
+       --turns 10,25,50 --num-ctx 65536
+   ```
+
+   These are the settings behind the published results. `--dataset` is required: no dataset is
+   the default.
+
+4. Regenerate the summaries: `python3 eval/summarise.py`.
+
+**Tool and MCP replay through Ollama only.** Answering their tool calls is written for Ollama's chat
+format, so with an `openai-compatible` or `anthropic` model `run.py` refuses those approaches.
+`--variants approach,rag` runs the other two (`approach` is the Skill). To test all four, serve
+the model through Ollama.
+
+A hosted provider (`anthropic`) needs an explicit `--max-requests`, so a paid run never starts by
+accident. `eval/README.md` has the full workflow, including recording new contexts.
+
+### Results
+
+See [SUMMARY.md](SUMMARY.md).
 
 ### The runs, in detail
 

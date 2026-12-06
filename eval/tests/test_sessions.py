@@ -171,7 +171,7 @@ def session_world(tmp_path, monkeypatch, contexts):
 
 def test_a_session_context_is_run_with_its_turn_and_the_overridden_num_ctx(session_world, tmp_path):
     fake, argv = session_world
-    assert run.main(argv + ['--turns', '10,50', '--num-ctx', '65536']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--turns', '10,50', '--num-ctx', '65536']) == 0
     lines = results(tmp_path / 'results')
     assert sorted(line['turn'] for line in lines) == [10, 50]
     assert {line['session'] for line in lines} == {'typical'}
@@ -183,14 +183,14 @@ def test_a_session_context_is_run_with_its_turn_and_the_overridden_num_ctx(sessi
 
 def test_first_messages_are_turn_1_and_filtered_apart(session_world, tmp_path):
     _, argv = session_world
-    assert run.main(argv + ['--turns', '1']) == 0
+    assert run.main(['--dataset', 'us'] + argv + ['--turns', '1']) == 0
     assert [line['turn'] for line in results(tmp_path / 'results')] == [1]
 
 
 def test_the_summary_reports_sessions_apart_by_turn(session_world, tmp_path):
     _, argv = session_world
-    assert run.main(argv) == 0
-    text = summarise.render(results(tmp_path / 'results'), BOOK)
+    assert run.main(['--dataset', 'us'] + argv) == 0
+    text = summarise.render(results(tmp_path / 'results'), BOOK, summarise.datasets.DATASETS['us'])
     assert '— later in a session' in text
     section = text[text.index('— later in a session'):]
     assert '| context | variant | typical 10 | typical 50 |' in section
@@ -200,7 +200,7 @@ def test_the_summary_reports_sessions_apart_by_turn(session_world, tmp_path):
 
 
 def test_recorded_sessions_hold_their_history_and_one_declaration():
-    files = sorted(p for p in run.CONTEXTS.glob('*/*.json') if re.search(r'--(typical|heavy)\d+\.json$', p.name))
+    files = sorted(p for p in run.datasets.DATASETS['us'].contexts.glob('*/*.json') if re.search(r'--(typical|heavy)\d+\.json$', p.name))
     for path in files:
         prov = json.loads(path.read_text())['provenance']
         assert prov['turn'] in SESSIONS.positions, path.name

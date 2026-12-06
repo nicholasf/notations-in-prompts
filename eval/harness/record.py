@@ -3,9 +3,9 @@
 record.py — record the request a real harness sends for one prompt, with the skill's hooks
 installed, against a stub model.
 
-    python3 eval/harness/record.py --harness pi|claude-code|hermes --prompt "..." \
-        [--db data/us/ghcn.sqlite] [--declaration described|patterns|off] [--instruction off|link|role] \
-        --out eval/us/contexts/pi/x.json [--keep]
+    python3 eval/harness/record.py --dataset us|au --harness pi|claude-code|hermes --prompt "..." \
+        [--db data/{id}/ghcn.sqlite] [--declaration described|patterns|off] [--instruction off|link|role] \
+        --out eval/{id}/contexts/pi/x.json [--keep]
 
 For one prompt this:
   1. builds a throwaway world in a new directory under /tmp: its own HOME, the harness's own
@@ -138,7 +138,7 @@ def hook_command(env: dict[str, str], event: str) -> str:
 
 
 TOOL_FAILURES = HERE.parent / 'tool-failures'
-CONTEXTS = HERE.parent / 'us' / 'contexts'   # the default dataset's; main() sets it from --dataset
+CONTEXTS: Path | None = None   # main() sets it from --dataset; tests point it at their own
 TOOL_PLACEHOLDER = '{tool}'
 SHELL_TOOL = {'claude-code': 'Bash', 'pi': 'bash', 'hermes': 'terminal'}
 UNKNOWN_TOOL = 'zz_no_such_tool'
@@ -793,7 +793,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--tool-failures', action='store_true',
                         help='record what the harness sends back for a tool call when its tools are disabled')
     parser.add_argument('--prompt')
-    parser.add_argument('--db', type=Path, default=REPO / 'data' / 'us' / 'ghcn.sqlite')
+    parser.add_argument('--db', type=Path, help="with --prompt: the database (default the dataset's ghcn.sqlite)")
     parser.add_argument('--declaration', choices=('described', 'patterns', 'off'), default='described')
     parser.add_argument('--instruction', choices=('off', 'link', 'role'), default='off')
     parser.add_argument('--out', type=Path)
@@ -805,8 +805,8 @@ def main(argv: list[str]) -> int:
 
     global CONTEXTS
     ds = datasets.select(args.dataset)
-    if ds is not datasets.DEFAULT:   # the default's path is the module's own (and tests patch it)
-        CONTEXTS = ds.contexts
+    CONTEXTS = CONTEXTS or ds.contexts
+    args.db = args.db or ds.data / 'ghcn.sqlite'
 
     sys.path.insert(0, str(REPO / 'dataset' / 'skill' / 'src'))
     if args.sessions:

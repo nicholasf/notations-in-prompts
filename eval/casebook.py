@@ -9,8 +9,8 @@ from pathlib import Path
 
 EVAL = Path(__file__).resolve().parent
 REPO = EVAL.parent
-CASES = EVAL / 'us' / 'cases.toml'      # the default dataset's; datasets.select sets CASES, SESSIONS and DATA
-DATA = REPO / 'data' / 'us'
+CASES: Path | None = None               # none until datasets.select sets CASES, SESSIONS and DATA
+DATA: Path | None = None
 CHECK_TYPES = ('contains', 'not_contains', 'regex', 'not_regex')
 DECLARATIONS = ('off', 'patterns', 'described')   # what the session-start hook prints (DATASET_SKILL_DECLARATION)
 INSTRUCTIONS = ('off', 'link', 'role')
@@ -22,6 +22,13 @@ HARNESSES = ('pi', 'claude-code', 'hermes')
 
 class CaseError(Exception):
     pass
+
+
+def selected(name: str, value: Path | None) -> Path:
+    """A path of the selected dataset: no dataset is the default, so none selected is an error."""
+    if value is None:
+        raise CaseError(f'no dataset selected for {name}: pass --dataset (or call datasets.select)')
+    return value
 
 
 @dataclass(frozen=True)
@@ -61,14 +68,14 @@ class Case:
 
     @property
     def database_path(self) -> Path:
-        return (self.data or DATA) / self.database
+        return (self.data or selected('DATA', DATA)) / self.database
 
 
 @dataclass(frozen=True)
 class Casebook:
     cases: tuple[Case, ...]
     variants: tuple[Variant, ...]
-    data: Path = DATA                   # the dataset's data directory, where its databases are
+    data: Path                          # the dataset's data directory, where its databases are
 
     def database(self, name: str) -> Path:
         """A database of this casebook's dataset, by file name."""
@@ -114,15 +121,15 @@ def parse_check(raw: dict, where: str) -> Check:
 def data_dir(cases: Path) -> Path:
     """The data directory a cases file reads: eval/{id}/cases.toml reads data/{id}/, so a dataset's
     cases never open another's databases (every dataset's are named the same). A cases file
-    anywhere else (a test's) reads DATA."""
+    anywhere else (a test's) reads the selected dataset's."""
     cases = cases.resolve()
     if cases.parent.parent == EVAL:
         return REPO / 'data' / cases.parent.name
-    return DATA
+    return selected('DATA', DATA)
 
 
 def load(path: Path | None = None) -> Casebook:
-    path = path or CASES                                # CASES at call time: datasets.select sets it
+    path = path or selected('CASES', CASES)             # CASES at call time: datasets.select sets it
     data = data_dir(path)
     raw = tomllib.loads(path.read_text())
     default_db = raw.get('database', '')
@@ -190,7 +197,7 @@ def load(path: Path | None = None) -> Casebook:
 
 # ── Sessions (eval/{id}/sessions.toml) ────────────────────────────────────────────
 
-SESSIONS = EVAL / 'us' / 'sessions.toml'
+SESSIONS: Path | None = None
 KINDS = ('typical', 'heavy')   # the two scripts of earlier turns
 
 
@@ -232,7 +239,7 @@ class Sessions:
 
 
 def load_sessions(book: Casebook, path: Path | None = None) -> Sessions:
-    path = path or SESSIONS
+    path = path or selected('SESSIONS', SESSIONS)
     raw = tomllib.loads(path.read_text())
     extra = set(raw) - {'positions', 'avoid', 'insert', *KINDS}
     if extra:

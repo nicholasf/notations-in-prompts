@@ -18,6 +18,10 @@ spec.loader.exec_module(build)
 STATION = 'USW00000001'
 
 
+def cut(rows: csv.reader) -> list[list[str]]:
+    return build.cut_station(STATION, rows, '2019-02')
+
+
 def rows(*extra, days=28, elements=('TMAX', 'TMIN', 'PRCP')):
     """A clean month for one station, plus any extra raw rows."""
     lines = [f'{STATION},201902{d:02d},{e},10,,,W,' for d in range(1, days + 1) for e in elements]
@@ -28,11 +32,11 @@ def rows(*extra, days=28, elements=('TMAX', 'TMIN', 'PRCP')):
 # ── Validating the slice ─────────────────────────────────────────────────────
 
 def test_clean_month_is_kept():
-    assert len(build.cut_station(STATION, rows())) == 28 * 3
+    assert len(cut(rows())) == 28 * 3
 
 
 def test_other_months_stations_and_elements_are_ignored():
-    kept = build.cut_station(STATION, rows(f'{STATION},20190301,TMAX,10,,,W,',
+    kept = cut(rows(f'{STATION},20190301,TMAX,10,,,W,',
                                            f'USW00000002,20190201,TMAX,10,,,W,',
                                            f'{STATION},20190201,AWND,10,,,W,'))
     assert len(kept) == 28 * 3
@@ -43,18 +47,18 @@ def test_quality_flag_is_rejected():
     extra = csv.reader(io.StringIO(
         '\n'.join(f'{STATION},20190228,{e},10,,{"I" if e == "TMAX" else ""},W,' for e in ('TMAX', 'TMIN', 'PRCP'))))
     with pytest.raises(build.SliceError, match='quality flag'):
-        build.cut_station(STATION, list(reader) + list(extra))
+        cut(list(reader) + list(extra))
 
 
 def test_missing_day_is_rejected():
     with pytest.raises(build.SliceError, match='27 of 28'):
-        build.cut_station(STATION, rows(days=27))
+        cut(rows(days=27))
 
 
 def test_trace_is_accepted_for_precipitation_and_snow():
     lines = [f'{STATION},201902{d:02d},{e},0,T,,W,' for d in range(1, 29) for e in ('PRCP', 'SNOW')]
     lines += [f'{STATION},201902{d:02d},{e},10,,,W,' for d in range(1, 29) for e in ('TMAX', 'TMIN')]
-    kept = build.cut_station(STATION, csv.reader(io.StringIO('\n'.join(lines))))
+    kept = cut(csv.reader(io.StringIO('\n'.join(lines))))
     assert {r[4] for r in kept if r[2] in ('PRCP', 'SNOW')} == {'T'}
 
 
@@ -62,18 +66,18 @@ def test_other_measurement_flags_are_rejected():
     reader = list(rows(days=27)) + [[STATION, '20190228', e, '10', 'B' if e == 'TMAX' else '', '', 'W', '']
                                      for e in ('TMAX', 'TMIN', 'PRCP')]
     with pytest.raises(build.SliceError, match='measurement flag'):
-        build.cut_station(STATION, reader)
+        cut(reader)
 
 
 def test_optional_element_may_be_absent_but_not_partial():
-    build.cut_station(STATION, rows())
+    cut(rows())
     with pytest.raises(build.SliceError, match='SNOW: 1 of 28'):
-        build.cut_station(STATION, rows(f'{STATION},20190201,SNOW,0,,,W,'))
+        cut(rows(f'{STATION},20190201,SNOW,0,,,W,'))
 
 
 def test_duplicate_is_rejected():
     with pytest.raises(build.SliceError, match='duplicate'):
-        build.cut_station(STATION, rows(f'{STATION},20190201,TMAX,10,,,W,'))
+        cut(rows(f'{STATION},20190201,TMAX,10,,,W,'))
 
 
 # ── Building the fixtures ────────────────────────────────────────────────────

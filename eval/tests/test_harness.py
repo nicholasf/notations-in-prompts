@@ -183,6 +183,15 @@ def test_stub_saves_each_request_exactly_as_it_arrived(tmp_path):
         assert [r['body']['model'] for r in stub.requests()] == ['m', 'm']
 
 
+def test_raw_requests_only_have_the_home_directory_replaced():
+    body = b'{"docs":"/home/someone/.local/pi/README.md","keep":"/home/someoneelse"}'
+    raw = b'POST /v1/x HTTP/1.1\r\ncontent-length: ' + str(len(body)).encode() + b'\r\nx-a:  b\r\n\r\n' + body
+    out = record.redact_raw_home(raw, '/home/someone')
+    head, _, new_body = out.partition(b'\r\n\r\n')
+    assert new_body == body.replace(b'/home/someone/', record.RAW_HOME_PLACEHOLDER.encode() + b'/', 1)
+    assert head == b'POST /v1/x HTTP/1.1\r\ncontent-length: ' + str(len(new_body)).encode() + b'\r\nx-a:  b'
+
+
 def test_stub_without_a_raw_directory_saves_nothing_raw(tmp_path):
     with StubModel(str(tmp_path / 'requests.jsonl')) as stub:
         with pytest.raises(ValueError):

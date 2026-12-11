@@ -20,10 +20,12 @@ For one prompt this:
      writes the request with its provenance,
   6. runs scan_personal.py on the result and deletes it if anything is found.
 
-With --raw-out it also writes the same request exactly as the harness sent it: the HTTP request
-line, headers and body, byte for byte, with none of the above applied (no placeholders, no
-normalised ids, no provenance, no re-encoding). It is scanned too, but kept whatever is found:
-the findings are printed and the exit status is 1, and the file must not be committed as it is.
+With --raw-out it also writes the same request as the harness sent it: the HTTP request line,
+headers and body, byte for byte, with none of the above applied (no world placeholder, no
+normalised ids, no provenance, no re-encoding), except for one visible change: the real home
+directory becomes RAW_HOME_PLACEHOLDER, and Content-Length is corrected to match. It is scanned
+too, but kept whatever is found: the findings are printed and the exit status is 1, and the file
+must not be committed as it is.
 
 With --tool-failures it records instead what the harness sends back when the model calls a tool
 while the harness's tools are disabled (the replay removes tools, so this is the failure the model
@@ -68,6 +70,7 @@ from stub_model import MODEL, StubModel  # noqa: E402
 
 PLACEHOLDER = '/tmp/world'
 HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, under the real HOME
+RAW_HOME_PLACEHOLDER = '/home/REDACTED-HOME-DIRECTORY'   # in raw requests: meant to be seen as a change
 DECLARATION_MARKER = '<notation-key source="dataset" key="ds">'
 BLOCK_MARKER = '<notation source="dataset" key="ds" ref='
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
@@ -330,6 +333,16 @@ def anonymise(value, replacements: list[tuple[str, str]]):
     return json.loads(text)
 
 
+def redact_raw_home(raw: bytes, home: str) -> bytes:
+    """A raw HTTP request with the home directory replaced by RAW_HOME_PLACEHOLDER, and its
+    Content-Length corrected for the new body. Nothing else in it changes."""
+    head, sep, body = raw.partition(b'\r\n\r\n')
+    home_path = re.compile(re.escape(home.encode()) + rb'(?![^/"\\\s])')   # /home/a, not /home/ab
+    head, body = (home_path.sub(RAW_HOME_PLACEHOLDER.encode(), part) for part in (head, body))
+    head = re.sub(rb'(?im)^(content-length:[ \t]*)\d+', lambda m: m.group(1) + str(len(body)).encode(), head)
+    return head + sep + body
+
+
 def harness_version(binary: str, env: dict[str, str]) -> str:
     out = subprocess.run([binary, '--version'], env=env, stdin=subprocess.DEVNULL,
                          capture_output=True, text=True, timeout=60)
@@ -389,7 +402,7 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
         if raw_out:
             index = next(i for i, r in enumerate(requests) if r is request)
             raw_out.parent.mkdir(parents=True, exist_ok=True)
-            raw_out.write_bytes(stub.raw(index))
+            raw_out.write_bytes(redact_raw_home(stub.raw(index), os.path.expanduser('~')))
 
         home = os.path.expanduser('~')
         request = anonymise(request, [(str(root), PLACEHOLDER), (str(REPO), PLACEHOLDER + '/repo'),
@@ -808,7 +821,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--instruction', choices=('off', 'link', 'role'), default='off')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--raw-out', type=Path,
-                        help='with --prompt: also write the request exactly as the harness sent it (HTTP, unmodified)')
+                        help='with --prompt: also write the request as the harness sent it (HTTP; only the home directory replaced)')
     parser.add_argument('--keep', action='store_true', help='keep the world directory for inspection')
     sys.path.insert(0, str(HERE.parent))
     import datasets  # noqa: PLC0415

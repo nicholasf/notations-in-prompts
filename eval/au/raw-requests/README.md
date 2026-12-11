@@ -7,17 +7,17 @@ compact JSON.
 
 | File | Harness | API |
 |---|---|---|
-| `pi/first-7--skill.http` | pi 1.5.0 | OpenAI chat completions |
-| `claude-code/first-7--skill.http` | Claude Code 2.1.346 | Anthropic Messages |
+| `pi/average-precipitation--skill.http` | pi 1.5.0 | OpenAI chat completions |
+| `claude-code/average-precipitation--skill.http` | Claude Code 2.1.346 | Anthropic Messages |
 
 Beside each is a `.pretty.http` copy for reading: the same request line and headers, then the
 body's JSON indented, keys in the order the harness sent them. Strings are unchanged, so a long
 prompt is still one line with `\n` escapes. The copy is not what was sent: its line endings and
 spacing differ, and its `Content-Length` is the raw body's.
 
-Both are one prompt, recorded with the skill on the Australian dataset: "What is the lowest tmin
-in ds:observations:first:7?" It is not one of the eval's cases; it is the example the blog post
-walks through.
+Both are one prompt, recorded with the skill on the Australian dataset: "Give me the average
+precipitation in ds:observations:first:7". It is not one of the eval's cases; it is the example
+the blog post walks through.
 
 ## The one change
 
@@ -36,6 +36,6 @@ request as it arrived.
 
 ```
 python3 eval/harness/record.py --dataset au --harness pi --instruction role \
-    --prompt 'What is the lowest tmin in ds:observations:first:7?' \
-    --out /tmp/pi.json --raw-out eval/au/raw-requests/pi/first-7--skill.http
+    --prompt 'Give me the average precipitation in ds:observations:first:7' \
+    --out /tmp/pi.json --raw-out eval/au/raw-requests/pi/average-precipitation--skill.http
 ```

@@ -174,3 +174,7 @@ happened. Written when there is something to say; never parsed back.
 ## 2026-11-22 — Multi-turn sessions across the patterns: typical and heavy
 
 - All sub-tasks done: 840 session contexts recorded; skill, tool and MCP run in typical and heavy sessions at turns 10/25/50 (RAG dropped after single turn). No context rot; stale data separates the skill from tool and MCP.
+
+## 2026-12-12 — Record raw request examples from pi and Claude Code
+
+- stub_model.py saves each request byte for byte; record.py --raw-out writes it with only the home directory replaced (/home/REDACTED-HOME-DIRECTORY, Content-Length corrected) plus a .pretty.http copy. Raw requests for 'Give me the average precipitation in ds:observations:first:7' (skill, au) committed for pi and Claude Code in eval/au/raw-requests/ (PRs #47, #48).

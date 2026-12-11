@@ -161,6 +161,35 @@ def test_stub_records_and_replies(tmp_path):
         assert stub.requests()[0]['body'] == {'model': 'm', 'messages': []}
 
 
+def test_stub_saves_each_request_exactly_as_it_arrived(tmp_path):
+    """Byte for byte, headers and all, one numbered file per request."""
+    import http.client
+    import socket
+    bodies = [b'{"model":"m",  "messages":[],"note":"spacing and key order kept"}',
+              b'{"messages":[{"role":"user","content":"caf\\u00e9"}],"model":"m"}']
+    with StubModel(str(tmp_path / 'requests.jsonl'), raw_dir=str(tmp_path / 'raw')) as stub:
+        sent = []
+        for body in bodies:
+            request = (b'POST /v1/chat/completions?x=1 HTTP/1.1\r\nHost: stub\r\n'
+                       b'X-Odd-Case:  two spaces\r\nContent-Type: application/json\r\n'
+                       b'Content-Length: ' + str(len(body)).encode() + b'\r\n\r\n' + body)
+            with socket.create_connection(stub.server.server_address) as sock:
+                sock.sendall(request)
+                response = http.client.HTTPResponse(sock)
+                response.begin()
+                response.read()
+            sent.append(request)
+        assert [stub.raw(i) for i in range(2)] == sent
+        assert [r['body']['model'] for r in stub.requests()] == ['m', 'm']
+
+
+def test_stub_without_a_raw_directory_saves_nothing_raw(tmp_path):
+    with StubModel(str(tmp_path / 'requests.jsonl')) as stub:
+        with pytest.raises(ValueError):
+            stub.raw(0)
+    assert sorted(p.name for p in tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize('harness', sorted(record.HARNESSES))
 def test_every_harness_has_a_setup(harness):
     binary, setup = record.HARNESSES[harness]

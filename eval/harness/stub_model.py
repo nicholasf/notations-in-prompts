@@ -14,18 +14,24 @@ model request takes the next one, a text (str) or a tool call
 runs out. A scripted tool call is how a recording captures what the harness
 sends back for it. For a session, a reply function can be given instead: it gets each
 request body and returns the reply text, or None for the fixed reply.
+
+With a raw directory, every request is also saved there exactly as it arrived, one file per
+request numbered in arrival order (0000.http, 0001.http, ...): the request line, the headers and
+the body, byte for byte, before anything here parses them. The Nth line of the record file and
+the Nth raw file are the same request.
 Nothing here is a model: the recorded request bodies are the
 point, because they show exactly what context the harness built, including
 anything a hook added.
 
 Standalone use:
-  python3 eval/harness/stub_model.py --port 8765 --record /tmp/requests.jsonl
+  python3 eval/harness/stub_model.py --port 8765 --record /tmp/requests.jsonl [--raw /tmp/raw]
 """
 
 import argparse
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 REPLY = 'stub reply'
 MODEL = 'stub-model'
@@ -104,7 +110,31 @@ def openai_chunks(model: str, reply=REPLY) -> list[dict]:
     ]
 
 
-def make_handler(record_path: str, lock: threading.Lock, script: list, reply_for=None):
+class Tee:
+    """A request stream that keeps a copy of every byte read from it, so the request can be saved
+    exactly as it arrived: http.server reads the request line and headers through readline, and the
+    body through read."""
+
+    def __init__(self, stream):
+        self.stream, self.seen = stream, bytearray()
+
+    def readline(self, *args) -> bytes:
+        data = self.stream.readline(*args)
+        self.seen += data
+        return data
+
+    def read(self, *args) -> bytes:
+        data = self.stream.read(*args)
+        self.seen += data
+        return data
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+def make_handler(record_path: str, lock: threading.Lock, script: list, reply_for=None,
+                 raw_dir: str | None = None):
+    count = [0]   # requests recorded so far: the next raw file's number
     def next_reply(body):
         with lock:
             if reply_for:
@@ -115,9 +145,23 @@ def make_handler(record_path: str, lock: threading.Lock, script: list, reply_for
         def log_message(self, *args):  # keep test output quiet
             pass
 
+        def setup(self):
+            super().setup()
+            if raw_dir:
+                self.rfile = Tee(self.rfile)
+
+        def handle_one_request(self):
+            if raw_dir:   # a kept-alive connection carries several requests: one raw file each
+                self.rfile.seen.clear()
+            super().handle_one_request()
+
         def _record(self, body) -> None:
-            with lock, open(record_path, 'a') as f:
-                f.write(json.dumps({'path': self.path, 'body': body}) + '\n')
+            with lock:
+                with open(record_path, 'a') as f:
+                    f.write(json.dumps({'path': self.path, 'body': body}) + '\n')
+                if raw_dir:
+                    (Path(raw_dir) / f'{count[0]:04d}.http').write_bytes(bytes(self.rfile.seen))
+                count[0] += 1
 
         def _send_json(self, payload: dict, status: int = 200) -> None:
             data = json.dumps(payload).encode()
@@ -183,9 +227,12 @@ def make_handler(record_path: str, lock: threading.Lock, script: list, reply_for
 class StubModel:
     """Run the stub in a background thread: `with StubModel(path) as stub: stub.url`."""
 
-    def __init__(self, record_path: str, port: int = 0, script: list | None = None, reply_for=None):
-        self.record_path = record_path
-        handler = make_handler(record_path, threading.Lock(), list(script or []), reply_for)
+    def __init__(self, record_path: str, port: int = 0, script: list | None = None, reply_for=None,
+                 raw_dir: str | None = None):
+        self.record_path, self.raw_dir = record_path, raw_dir
+        if raw_dir:
+            Path(raw_dir).mkdir(parents=True, exist_ok=True)
+        handler = make_handler(record_path, threading.Lock(), list(script or []), reply_for, raw_dir)
         self.server = ThreadingHTTPServer(('127.0.0.1', port), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
@@ -201,6 +248,12 @@ class StubModel:
         self.server.shutdown()
         self.server.server_close()
 
+    def raw(self, index: int) -> bytes:
+        """The index-th request (the same as requests()[index]) exactly as it arrived."""
+        if not self.raw_dir:
+            raise ValueError('this stub was started without a raw directory')
+        return (Path(self.raw_dir) / f'{index:04d}.http').read_bytes()
+
     def requests(self) -> list[dict]:
         try:
             with open(self.record_path) as f:
@@ -213,8 +266,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--record', required=True, help='JSON-lines file to append requests to')
+    parser.add_argument('--raw', help='directory to save each request in, exactly as it arrived')
     args = parser.parse_args()
-    stub = StubModel(args.record, args.port)
+    stub = StubModel(args.record, args.port, raw_dir=args.raw)
     print(f'stub model listening on {stub.url}, recording to {args.record}')
     try:
         stub.server.serve_forever()

@@ -23,9 +23,10 @@ For one prompt this:
 With --raw-out it also writes the same request as the harness sent it: the HTTP request line,
 headers and body, byte for byte, with none of the above applied (no world placeholder, no
 normalised ids, no provenance, no re-encoding), except for one visible change: the real home
-directory becomes RAW_HOME_PLACEHOLDER, and Content-Length is corrected to match. It is scanned
-too, but kept whatever is found: the findings are printed and the exit status is 1, and the file
-must not be committed as it is.
+directory becomes RAW_HOME_PLACEHOLDER, and Content-Length is corrected to match. Beside it goes a
+copy for reading, <name>.pretty.http: the same request line and headers, and the body's JSON
+indented, keys in the order sent. Both are scanned, but kept whatever is found: the findings are
+printed and the exit status is 1, and the files must not be committed as they are.
 
 With --tool-failures it records instead what the harness sends back when the model calls a tool
 while the harness's tools are disabled (the replay removes tools, so this is the failure the model
@@ -343,6 +344,18 @@ def redact_raw_home(raw: bytes, home: str) -> bytes:
     return head + sep + body
 
 
+def pretty_raw(raw: bytes) -> str:
+    """A raw request for reading: request line and headers as sent (LF line ends), then the body's
+    JSON indented two spaces, keys in the order sent, non-ASCII kept."""
+    head, _, body = raw.partition(b'\r\n\r\n')
+    text = json.dumps(json.loads(body), indent=2, ensure_ascii=False) if body else ''
+    return head.decode().replace('\r\n', '\n') + '\n\n' + text + '\n'
+
+
+def pretty_path(raw_out: Path) -> Path:
+    return raw_out.with_name(raw_out.stem + '.pretty' + raw_out.suffix)
+
+
 def harness_version(binary: str, env: dict[str, str]) -> str:
     out = subprocess.run([binary, '--version'], env=env, stdin=subprocess.DEVNULL,
                          capture_output=True, text=True, timeout=60)
@@ -402,7 +415,9 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
         if raw_out:
             index = next(i for i, r in enumerate(requests) if r is request)
             raw_out.parent.mkdir(parents=True, exist_ok=True)
-            raw_out.write_bytes(redact_raw_home(stub.raw(index), os.path.expanduser('~')))
+            raw = redact_raw_home(stub.raw(index), os.path.expanduser('~'))
+            raw_out.write_bytes(raw)
+            pretty_path(raw_out).write_text(pretty_raw(raw))
 
         home = os.path.expanduser('~')
         request = anonymise(request, [(str(root), PLACEHOLDER), (str(REPO), PLACEHOLDER + '/repo'),
@@ -861,9 +876,11 @@ def main(argv: list[str]) -> int:
     print(f"{args.out}  body sha256 {recording['provenance']['body_sha256']}")
     if args.raw_out:
         print(args.raw_out)
-        findings = scan_paths([str(args.raw_out)])
+        print(pretty_path(args.raw_out))
+        findings = scan_paths([str(args.raw_out), str(pretty_path(args.raw_out))])
         if findings:
-            print(f'warning: {args.raw_out} holds personal details; do not commit it as it is:', file=sys.stderr)
+            print(f'warning: {args.raw_out} (or its .pretty copy) holds personal details; '
+                  'do not commit them as they are:', file=sys.stderr)
             for finding in findings:
                 print(f'  {finding}', file=sys.stderr)
             return 1

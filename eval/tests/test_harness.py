@@ -192,6 +192,13 @@ def test_raw_requests_only_have_the_home_directory_replaced():
     assert head == b'POST /v1/x HTTP/1.1\r\ncontent-length: ' + str(len(new_body)).encode() + b'\r\nx-a:  b'
 
 
+def test_a_pretty_raw_request_indents_the_body_and_keeps_key_order():
+    raw = b'POST /v1/x HTTP/1.1\r\nB: 2\r\nA: 1\r\n\r\n{"z":1,"a":{"t":"caf\\u00e9\\nnext"}}'
+    assert record.pretty_raw(raw) == ('POST /v1/x HTTP/1.1\nB: 2\nA: 1\n\n'
+                                      '{\n  "z": 1,\n  "a": {\n    "t": "caf\u00e9\\nnext"\n  }\n}\n')
+    assert record.pretty_path(Path('d/x.http')) == Path('d/x.pretty.http')
+
+
 def test_stub_without_a_raw_directory_saves_nothing_raw(tmp_path):
     with StubModel(str(tmp_path / 'requests.jsonl')) as stub:
         with pytest.raises(ValueError):

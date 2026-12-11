@@ -10,6 +10,11 @@ compact JSON.
 | `pi/first-count--approach.http` | pi 1.5.0 | OpenAI chat completions |
 | `claude-code/first-count--approach.http` | Claude Code 2.1.346 | Anthropic Messages |
 
+Beside each is a `.pretty.http` copy for reading: the same request line and headers, then the
+body's JSON indented, keys in the order the harness sent them. Strings are unchanged, so a long
+prompt is still one line with `\n` escapes. The copy is not what was sent: its line endings and
+spacing differ, and its `Content-Length` is the raw body's.
+
 Both are the `first-count` case, recorded with the skill: "Among the rows
 `ds:observations:first:8` shows, what is the lowest tmin value?"
 

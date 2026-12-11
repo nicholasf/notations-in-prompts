@@ -5,7 +5,7 @@ installed, against a stub model.
 
     python3 eval/harness/record.py --dataset us|au --harness pi|claude-code|hermes --prompt "..." \
         [--db data/{id}/ghcn.sqlite] [--declaration described|patterns|off] [--instruction off|link|role] \
-        --out eval/{id}/contexts/pi/x.json [--keep]
+        --out eval/{id}/contexts/pi/x.json [--raw-out x.http] [--keep]
 
 For one prompt this:
   1. builds a throwaway world in a new directory under /tmp: its own HOME, the harness's own
@@ -19,6 +19,14 @@ For one prompt this:
      placeholders, so recordings are the same from run to run and carry no local path, and
      writes the request with its provenance,
   6. runs scan_personal.py on the result and deletes it if anything is found.
+
+With --raw-out it also writes the same request as the harness sent it: the HTTP request line,
+headers and body, byte for byte, with none of the above applied (no world placeholder, no
+normalised ids, no provenance, no re-encoding), except for one visible change: the real home
+directory becomes RAW_HOME_PLACEHOLDER, and Content-Length is corrected to match. Beside it goes a
+copy for reading, <name>.pretty.http: the same request line and headers, and the body's JSON
+indented, keys in the order sent. Both are scanned, but kept whatever is found: the findings are
+printed and the exit status is 1, and the files must not be committed as they are.
 
 With --tool-failures it records instead what the harness sends back when the model calls a tool
 while the harness's tools are disabled (the replay removes tools, so this is the failure the model
@@ -63,6 +71,7 @@ from stub_model import MODEL, StubModel  # noqa: E402
 
 PLACEHOLDER = '/tmp/world'
 HOME_PLACEHOLDER = '/home/user'   # harnesses name their own install paths, under the real HOME
+RAW_HOME_PLACEHOLDER = '/home/REDACTED-HOME-DIRECTORY'   # in raw requests: meant to be seen as a change
 DECLARATION_MARKER = '<notation-key source="dataset" key="ds">'
 BLOCK_MARKER = '<notation source="dataset" key="ds" ref='
 TIMEOUT = int(os.environ.get('RECORD_TIMEOUT', '180'))
@@ -325,6 +334,28 @@ def anonymise(value, replacements: list[tuple[str, str]]):
     return json.loads(text)
 
 
+def redact_raw_home(raw: bytes, home: str) -> bytes:
+    """A raw HTTP request with the home directory replaced by RAW_HOME_PLACEHOLDER, and its
+    Content-Length corrected for the new body. Nothing else in it changes."""
+    head, sep, body = raw.partition(b'\r\n\r\n')
+    home_path = re.compile(re.escape(home.encode()) + rb'(?![^/"\\\s])')   # /home/a, not /home/ab
+    head, body = (home_path.sub(RAW_HOME_PLACEHOLDER.encode(), part) for part in (head, body))
+    head = re.sub(rb'(?im)^(content-length:[ \t]*)\d+', lambda m: m.group(1) + str(len(body)).encode(), head)
+    return head + sep + body
+
+
+def pretty_raw(raw: bytes) -> str:
+    """A raw request for reading: request line and headers as sent (LF line ends), then the body's
+    JSON indented two spaces, keys in the order sent, non-ASCII kept."""
+    head, _, body = raw.partition(b'\r\n\r\n')
+    text = json.dumps(json.loads(body), indent=2, ensure_ascii=False) if body else ''
+    return head.decode().replace('\r\n', '\n') + '\n\n' + text + '\n'
+
+
+def pretty_path(raw_out: Path) -> Path:
+    return raw_out.with_name(raw_out.stem + '.pretty' + raw_out.suffix)
+
+
 def harness_version(binary: str, env: dict[str, str]) -> str:
     out = subprocess.run([binary, '--version'], env=env, stdin=subprocess.DEVNULL,
                          capture_output=True, text=True, timeout=60)
@@ -344,7 +375,7 @@ def rag_provenance(db: Path) -> dict:
 
 
 def record(harness: str, prompt: str, db: Path, declaration: str, instruction: str, keep: bool = False,
-           pattern: str = 'skill') -> dict:
+           pattern: str = 'skill', raw_out: Path | None = None) -> dict:
     binary, setup = HARNESSES[harness]
     if shutil.which(binary) is None:
         raise RecordError(f'{binary} not found on PATH')
@@ -355,7 +386,8 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
     root = Path(tempfile.mkdtemp(prefix='dataset-world-', dir='/tmp'))
     try:
         env = build_world(root, db, declaration, instruction)
-        with StubModel(str(root / 'requests.jsonl')) as stub:
+        raw_dir = str(root / 'raw') if raw_out else None
+        with StubModel(str(root / 'requests.jsonl'), raw_dir=raw_dir) as stub:
             command, env = setup(root, stub.url, env, pattern)
             version = harness_version(binary, env)
             try:
@@ -380,6 +412,12 @@ def record(harness: str, prompt: str, db: Path, declaration: str, instruction: s
             problems.append('the embedding server address is in the request')
         if problems:
             raise RecordError('; '.join(problems))
+        if raw_out:
+            index = next(i for i, r in enumerate(requests) if r is request)
+            raw_out.parent.mkdir(parents=True, exist_ok=True)
+            raw = redact_raw_home(stub.raw(index), os.path.expanduser('~'))
+            raw_out.write_bytes(raw)
+            pretty_path(raw_out).write_text(pretty_raw(raw))
 
         home = os.path.expanduser('~')
         request = anonymise(request, [(str(root), PLACEHOLDER), (str(REPO), PLACEHOLDER + '/repo'),
@@ -797,6 +835,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--declaration', choices=('described', 'patterns', 'off'), default='described')
     parser.add_argument('--instruction', choices=('off', 'link', 'role'), default='off')
     parser.add_argument('--out', type=Path)
+    parser.add_argument('--raw-out', type=Path,
+                        help='with --prompt: also write the request as the harness sent it (HTTP; only the home directory replaced)')
     parser.add_argument('--keep', action='store_true', help='keep the world directory for inspection')
     sys.path.insert(0, str(HERE.parent))
     import datasets  # noqa: PLC0415
@@ -828,12 +868,22 @@ def main(argv: list[str]) -> int:
         parser.error('--prompt and --out are required without --all')
     try:
         recording = record(args.harness, args.prompt, args.db.resolve(), args.declaration,
-                           args.instruction, args.keep)
+                           args.instruction, args.keep, raw_out=args.raw_out)
         write_recording(recording, args.out)
     except RecordError as e:
         print(f'error: {e}', file=sys.stderr)
         return 1
     print(f"{args.out}  body sha256 {recording['provenance']['body_sha256']}")
+    if args.raw_out:
+        print(args.raw_out)
+        print(pretty_path(args.raw_out))
+        findings = scan_paths([str(args.raw_out), str(pretty_path(args.raw_out))])
+        if findings:
+            print(f'warning: {args.raw_out} (or its .pretty copy) holds personal details; '
+                  'do not commit them as they are:', file=sys.stderr)
+            for finding in findings:
+                print(f'  {finding}', file=sys.stderr)
+            return 1
     return 0
 
 

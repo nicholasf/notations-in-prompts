@@ -1,0 +1,33 @@
+title = "Record raw request examples from pi and Claude Code"
+goal = "The repo holds the exact HTTP request bytes pi and Claude Code send on turn 1 of one skill case, so a reader of the blog post can see each harness context structure without our file wrapper."
+model = "claude (cloud) — small change plus judgement on scrubbing; no model inference needed"
+agent = "local-claude"
+status = "pending"
+created = "2026-12-11 21:28:46"
+short_code = "20261211212846"
+background = "eval/{us,au}/contexts/*/ files are our wrapper (provenance + request.path + request.body) around a parsed, re-serialised and anonymised body, not what the harness sent. record.py already runs the real harness against stub_model.py, a local stand-in server, so no real LLM (pond, Ollama) is needed: the stub is the recording proxy. It parses the body before logging, so the raw bytes are lost."
+changes = ["stub_model.py: an option to save each request as received (headers optional, body bytes untouched) before parsing", "record.py: a flag passing that option through and writing the raw request for the main turn beside the normal recording", "Record first-count / approach (skill) on the au dataset for pi and claude-code with the raw option", "Commit the two raw files under a new directory, e.g. eval/au/contexts/raw/"]
+files_to_read = ["eval/harness/record.py", "eval/harness/stub_model.py", "eval/harness/scan_personal.py"]
+open_questions = ["Raw bytes contain real local paths and ids. Replacing them changes the bytes: accept a same-length or placeholder substitution (and say so in a README), or keep the raw files out of git?", "Include HTTP headers (Claude Code sends anthropic-beta, user-agent, etc.) or body only?", "Pretty-print a copy for reading, keeping the compact original as the raw example?"]
+recommended_approach = "Capture in the stub, not an external proxy (mitmproxy, LiteLLM): the harnesses already point at the stub, and a third-party proxy would re-encode or add its own handling. Run scan_personal.py on the raw files before committing."
+done_when = ["Two raw request files (pi, claude-code) for au first-count approach are in the repo", "scan_personal.py finds nothing in them", "Existing recordings are unchanged and the eval tests pass"]
+preflight = '''
+## Pre-flight ⏳⏳ L2 (local)
+
+- Spec: 575 tokens
+- Files: record.py (10,449), stub_model.py (2,314), scan_personal.py (1,170) → 13,933 total
+- Reasoning buffer: 12,000 (estimated)
+- Estimated total: ~26,508 tokens
+- Complexity: L2 — safe but snug — watch for overflow
+'''
+latest_section = ""
+completed_by_section = ""
+sub_tasks = []
+deprecated_by = ""
+hallucinating_agent = ""
+hallucination_reporter = ""
+hallucination_reason = ""
+execution_mode = "local"
+worktree_path = ""
+worktree_branch = ""
+branch = ""

@@ -27,8 +27,10 @@ ANSWERS = {
     ),
     'first-count': (
         ['The lowest tmin among the 8 rows is -155 (on 2019-02-07 and 2019-02-08).', 'Lowest: -155 (-15.5 C)',
-         'The lowest tmin among those 8 rows is **\u2212155**, on 2019-02-07 and 2019-02-08.'],
-        ['The lowest tmin is -93.', 'It is -216.', 'Among the first five rows, -93; overall -155.', '-41.6 C (-416)',
+         'The lowest tmin among those 8 rows is **\u2212155**, on 2019-02-07 and 2019-02-08.',
+         'The tmin values are -55, 6, -16, -22, -93, -110, -155 and -155. The lowest is **-155**.',
+         '-155, on 2019-02-07 and 2019-02-08 (the other tmin values are -55, 6, -16, -22, -93 and -110).'],
+        ['The lowest tmin is -93.', 'The lowest is **\u221293**.', 'It is -216.', 'Among the first five rows, -93; overall -155.', '-41.6 C (-416)',
          'The lowest tmin is \u221293.', 'It is \u2212216.'],
     ),
     'first-count-error': (

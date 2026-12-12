@@ -29,8 +29,10 @@ ANSWERS = {
     ),
     'first-count': (
         ['The lowest tmin among the 8 rows is 217 (on 2026-02-07).', 'Lowest: 217 (21.7 C)',
-         'The lowest tmin among those 8 rows is **217**, on 2026-02-07.'],
-        ['The lowest tmin is 221.', 'It is 86.', 'Among the first five rows, 221; overall 217.', '9.0 C (90)'],
+         'The lowest tmin among those 8 rows is **217**, on 2026-02-07.',
+         'The tmin values in those 8 rows are: 279, 237, 221, 249, 227, 231, 217, 235.  The lowest tmin is **217**.',
+         'The lowest tmin among those 8 rows is **217**. For reference: 279, 237, 221, 249, 227, 231, **217**, 235.'],
+        ['The lowest tmin is 221.', 'The lowest is **221**.', 'It is 86.', 'Among the first five rows, 221; overall 217.', '9.0 C (90)'],
     ),
     'first-count-error': (
         ['That notation could not be resolved: the count must be from 1 to 20.',

@@ -266,15 +266,15 @@ Pass rate: context ↓, variant →
 
 | context | `approach` | `tool` | `mcp` | `tool-role` | `mcp-role` | `rag` | errors |
 |---|---|---|---|---|---|---|---|
-| pi (recorded context) | 99% (358/360) | 86% (309/360) | 85% (307/360) | 94% (340/360) | 94% (339/360) | 29% (104/360) | 0 |
-| claude-code (recorded context) | 99% (357/360) | – | 85% (305/360) | – | 89% (321/360) | 22% (79/360) | 0 |
+| pi (recorded context) | 99.7% (359/360) | 86% (309/360) | 85% (307/360) | 94% (340/360) | 94% (339/360) | 29% (104/360) | 0 |
+| claude-code (recorded context) | 99% (358/360) | – | 85% (305/360) | – | 89% (322/360) | 22% (79/360) | 0 |
 
 Pass rate by case group (see `eval/au/cases.toml`): group, then context ↓, variant →
 
 | group | context | `approach` | `tool` | `mcp` | `tool-role` | `mcp-role` | `rag` |
 |---|---|---|---|---|---|---|---|
-| read | pi (recorded context) | 99% (159/160) | 100% (160/160) | 100% (160/160) | 100% (160/160) | 100% (160/160) | 31% (49/160) |
-| read | claude-code (recorded context) | 99% (159/160) | – | 100% (160/160) | – | 99% (159/160) | 23% (37/160) |
+| read | pi (recorded context) | 100% (160/160) | 100% (160/160) | 100% (160/160) | 100% (160/160) | 100% (160/160) | 31% (49/160) |
+| read | claude-code (recorded context) | 100% (160/160) | – | 100% (160/160) | – | 100% (160/160) | 23% (37/160) |
 | provenance | pi (recorded context) | 100% (40/40) | 100% (40/40) | 100% (40/40) | 100% (40/40) | 100% (40/40) | 0% (0/40) |
 | provenance | claude-code (recorded context) | 100% (40/40) | – | 100% (40/40) | – | 100% (40/40) | 0% (0/40) |
 | look-alike | pi (recorded context) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
@@ -292,8 +292,8 @@ Failures by kind:
 
 | context | answered | failed | tool-call attempt after an expanded form | tool-call attempt after an error block | answered without a tool call | out of output tokens before answering | still calling its tool at the step limit | repaired the notation and answered from its own fix |
 |---|---|---|---|---|---|---|---|---|
-| pi (recorded context) | 2160 | 403 | 99 | 0 | 142 | 17 | 49 | 96 |
-| claude-code (recorded context) | 1440 | 378 | 223 | 0 | 29 | 37 | 31 | 58 |
+| pi (recorded context) | 2160 | 402 | 99 | 0 | 141 | 17 | 49 | 96 |
+| claude-code (recorded context) | 1440 | 376 | 223 | 0 | 27 | 37 | 31 | 58 |
 
 Repaired: the tool or MCP pattern only. A notation in the prompt could not be resolved, and instead of saying so the model called its tool with a notation of its own that did resolve (a corrected table name, a count in range, a rewritten query) and answered from that. It fails the case, which asks for the error to be reported, but it is not an invented answer, so it is counted apart. The skill cannot repair (its model has no tool on replay; trying to call one is a tool-call attempt), and RAG has no notation to repair.
 
@@ -413,15 +413,15 @@ The whole cost of a sample, every reply included, in each variant (the skill and
 
 | context | variant | replies per sample (mean) | prompt tokens (mean, all replies) | output tokens (mean, all replies) | prompt tokens per correct answer | time (median) |
 |---|---|---|---|---|---|---|
-| pi (recorded context) | `approach` | 1.0 | 1,277 | 156 | 1,284 | 2.7 s |
+| pi (recorded context) | `approach` | 1.0 | 1,277 | 156 | 1,280 | 2.7 s |
 | pi (recorded context) | `tool` | 2.2 | 3,119 | 264 | 3,634 | 4.6 s |
 | pi (recorded context) | `mcp` | 2.2 | 3,186 | 256 | 3,736 | 4.7 s |
 | pi (recorded context) | `tool-role` | 2.0 | 2,894 | 273 | 3,064 | 4.7 s |
 | pi (recorded context) | `mcp-role` | 2.0 | 2,900 | 252 | 3,080 | 4.7 s |
 | pi (recorded context) | `rag` | 3.4 | 4,666 | 1,004 | 16,152 | 18.7 s |
-| claude-code (recorded context) | `approach` | 1.0 | 4,548 | 287 | 4,586 | 4.7 s |
+| claude-code (recorded context) | `approach` | 1.0 | 4,548 | 287 | 4,573 | 4.7 s |
 | claude-code (recorded context) | `mcp` | 2.2 | 10,283 | 338 | 12,137 | 5.5 s |
-| claude-code (recorded context) | `mcp-role` | 2.1 | 9,733 | 357 | 10,916 | 6.3 s |
+| claude-code (recorded context) | `mcp-role` | 2.1 | 9,733 | 357 | 10,882 | 6.3 s |
 | claude-code (recorded context) | `rag` | 4.2 | 19,483 | 1,720 | 88,782 | 38.2 s |
 
 Context cost, mean prompt tokens per sample (first reply): context ↓, variant →
@@ -445,7 +445,7 @@ Time per sample (model and hardware together; machines differ between models):
 | lookup | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) |
 | schema-units | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
 | first | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
-| first-count | 95% (19/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
+| first-count | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
 | counterfactual | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
 | first-scope | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 0% (0/20) |
 | two-notations | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 45% (9/20) |
@@ -470,7 +470,7 @@ Time per sample (model and hardware together; machines differ between models):
 | lookup | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 70% (14/20) |
 | schema-units | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 0% (0/20) |
 | first | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 0% (0/20) |
-| first-count | 95% (19/20) | – | 100% (20/20) | – | 95% (19/20) | 0% (0/20) |
+| first-count | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 0% (0/20) |
 | counterfactual | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 0% (0/20) |
 | first-scope | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 0% (0/20) |
 | two-notations | 100% (20/20) | – | 100% (20/20) | – | 100% (20/20) | 15% (3/20) |
@@ -496,18 +496,18 @@ Pass rate: context ↓, variant →
 
 | context | `approach` | `tool` | `mcp` | errors |
 |---|---|---|---|---|
-| pi (recorded context) | 99.6% (1375/1380) | 90% (1246/1380) | 90% (1240/1380) | 0 |
-| claude-code (recorded context) | 99.7% (1376/1380) | – | 89% (1231/1380) | 0 |
+| pi (recorded context) | 99.6% (1375/1380) | 91% (1249/1380) | 90% (1242/1380) | 0 |
+| claude-code (recorded context) | 99.7% (1376/1380) | – | 89% (1232/1380) | 0 |
 
 Pass rate by kind of session and turn position: context and variant ↓, kind and turn →
 
 | context | variant | typical 10 | typical 25 | typical 50 | heavy 10 | heavy 25 | heavy 50 |
 |---|---|---|---|---|---|---|---|
 | pi (recorded context) | `approach` | 100% (230/230) | 99% (227/230) | 99.6% (229/230) | 99.6% (229/230) | 100% (230/230) | 100% (230/230) |
-| pi (recorded context) | `tool` | 82% (189/230) | 89% (205/230) | 88% (202/230) | 97% (223/230) | 93% (213/230) | 93% (214/230) |
-| pi (recorded context) | `mcp` | 80% (184/230) | 86% (197/230) | 88% (202/230) | 95% (218/230) | 97% (223/230) | 94% (216/230) |
+| pi (recorded context) | `tool` | 82% (189/230) | 90% (206/230) | 88% (203/230) | 97% (223/230) | 93% (214/230) | 93% (214/230) |
+| pi (recorded context) | `mcp` | 80% (184/230) | 86% (198/230) | 88% (202/230) | 95% (218/230) | 97% (223/230) | 94% (217/230) |
 | claude-code (recorded context) | `approach` | 99.6% (229/230) | 99.6% (229/230) | 99.6% (229/230) | 100% (230/230) | 100% (230/230) | 99.6% (229/230) |
-| claude-code (recorded context) | `mcp` | 82% (188/230) | 88% (203/230) | 87% (199/230) | 92% (211/230) | 93% (214/230) | 94% (216/230) |
+| claude-code (recorded context) | `mcp` | 82% (188/230) | 88% (203/230) | 87% (199/230) | 92% (211/230) | 93% (214/230) | 94% (217/230) |
 
 Context size: mean prompt tokens of the first reply at each position
 
@@ -524,10 +524,10 @@ Pass rate by context size (prompt tokens of the first reply, any kind and positi
 | context | variant | under 8k | 8k-16k | 16k-32k | 32k and over |
 |---|---|---|---|---|---|
 | pi (recorded context) | `approach` | 99% (457/460) | 99.6% (458/460) | 100% (230/230) | 100% (230/230) |
-| pi (recorded context) | `tool` | 86% (596/690) | 97% (223/230) | 93% (213/230) | 93% (214/230) |
-| pi (recorded context) | `mcp` | 84% (583/690) | 95% (218/230) | 97% (223/230) | 94% (216/230) |
+| pi (recorded context) | `tool` | 87% (598/690) | 97% (223/230) | 93% (214/230) | 93% (214/230) |
+| pi (recorded context) | `mcp` | 85% (584/690) | 95% (218/230) | 97% (223/230) | 94% (217/230) |
 | claude-code (recorded context) | `approach` | 99.6% (249/250) | 99.7% (668/670) | 100% (230/230) | 99.6% (229/230) |
-| claude-code (recorded context) | `mcp` | 85% (391/460) | 89% (410/460) | 93% (214/230) | 94% (216/230) |
+| claude-code (recorded context) | `mcp` | 85% (391/460) | 89% (410/460) | 93% (214/230) | 94% (217/230) |
 
 <details><summary>By case group</summary>
 
@@ -536,10 +536,10 @@ Pass rate by case group: group, context and variant ↓, kind and turn →
 | group | context | variant | typical 10 | typical 25 | typical 50 | heavy 10 | heavy 25 | heavy 50 |
 |---|---|---|---|---|---|---|---|---|
 | read | pi (recorded context) | `approach` | 100% (80/80) | 100% (80/80) | 100% (80/80) | 100% (80/80) | 100% (80/80) | 100% (80/80) |
-| read | pi (recorded context) | `tool` | 95% (76/80) | 99% (79/80) | 96% (77/80) | 100% (80/80) | 94% (75/80) | 99% (79/80) |
-| read | pi (recorded context) | `mcp` | 100% (80/80) | 99% (79/80) | 100% (80/80) | 100% (80/80) | 99% (79/80) | 96% (77/80) |
+| read | pi (recorded context) | `tool` | 95% (76/80) | 100% (80/80) | 98% (78/80) | 100% (80/80) | 95% (76/80) | 99% (79/80) |
+| read | pi (recorded context) | `mcp` | 100% (80/80) | 100% (80/80) | 100% (80/80) | 100% (80/80) | 99% (79/80) | 98% (78/80) |
 | read | claude-code (recorded context) | `approach` | 99% (79/80) | 100% (80/80) | 100% (80/80) | 100% (80/80) | 100% (80/80) | 99% (79/80) |
-| read | claude-code (recorded context) | `mcp` | 98% (78/80) | 100% (80/80) | 100% (80/80) | 99% (79/80) | 99% (79/80) | 99% (79/80) |
+| read | claude-code (recorded context) | `mcp` | 98% (78/80) | 100% (80/80) | 100% (80/80) | 99% (79/80) | 99% (79/80) | 100% (80/80) |
 | provenance | pi (recorded context) | `approach` | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) |
 | provenance | pi (recorded context) | `tool` | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) |
 | provenance | pi (recorded context) | `mcp` | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) | 100% (20/20) |
@@ -599,8 +599,8 @@ Pass rate by case: case and variant ↓, kind and turn →
 | first | `tool` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | first | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | first-count | `approach` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
-| first-count | `tool` | 100% (10/10) | 90% (9/10) | 90% (9/10) | 100% (10/10) | 90% (9/10) | 100% (10/10) |
-| first-count | `mcp` | 100% (10/10) | 90% (9/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 90% (9/10) |
+| first-count | `tool` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
+| first-count | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | counterfactual | `approach` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | counterfactual | `tool` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | counterfactual | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
@@ -674,7 +674,7 @@ Pass rate by case: case and variant ↓, kind and turn →
 | first | `approach` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | first | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | first-count | `approach` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
-| first-count | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 90% (9/10) |
+| first-count | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | counterfactual | `approach` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | counterfactual | `mcp` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
 | first-scope | `approach` | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) | 100% (10/10) |
@@ -720,8 +720,8 @@ Pass rate by case group (see `eval/au/cases.toml`): group, then context ↓, var
 
 | group | context | `approach` | `tool` | `mcp` |
 |---|---|---|---|---|
-| read | pi (recorded context) | 100% (480/480) | 97% (466/480) | 99% (475/480) |
-| read | claude-code (recorded context) | 99.6% (478/480) | – | 99% (475/480) |
+| read | pi (recorded context) | 100% (480/480) | 98% (469/480) | 99% (477/480) |
+| read | claude-code (recorded context) | 99.6% (478/480) | – | 99% (476/480) |
 | provenance | pi (recorded context) | 100% (120/120) | 100% (120/120) | 100% (120/120) |
 | provenance | claude-code (recorded context) | 100% (120/120) | – | 100% (120/120) |
 | look-alike | pi (recorded context) | 93% (56/60) | 78% (47/60) | 93% (56/60) |
@@ -743,8 +743,8 @@ Failures by kind:
 
 | context | answered | failed | tool-call attempt after an expanded form | tool-call attempt after an error block | answered without a tool call | out of output tokens before answering | still calling its tool at the step limit | repaired the notation and answered from its own fix |
 |---|---|---|---|---|---|---|---|---|
-| pi (recorded context) | 4140 | 279 | 0 | 0 | 201 | 0 | 0 | 78 |
-| claude-code (recorded context) | 2760 | 153 | 0 | 0 | 96 | 0 | 1 | 56 |
+| pi (recorded context) | 4140 | 274 | 0 | 0 | 196 | 0 | 0 | 78 |
+| claude-code (recorded context) | 2760 | 152 | 0 | 0 | 95 | 0 | 1 | 56 |
 
 Repaired: the tool or MCP pattern only. A notation in the prompt could not be resolved, and instead of saying so the model called its tool with a notation of its own that did resolve (a corrected table name, a count in range, a rewritten query) and answered from that. It fails the case, which asks for the error to be reported, but it is not an invented answer, so it is counted apart. The skill cannot repair (its model has no tool on replay; trying to call one is a tool-call attempt), and RAG has no notation to repair.
 
@@ -790,10 +790,10 @@ The whole cost of a sample, every reply included, in each variant (the skill and
 | context | variant | replies per sample (mean) | prompt tokens (mean, all replies) | output tokens (mean, all replies) | prompt tokens per correct answer | time (median) |
 |---|---|---|---|---|---|---|
 | pi (recorded context) | `approach` | 1.0 | 16,898 | 104 | 16,960 | 2.2 s |
-| pi (recorded context) | `tool` | 1.9 | 27,699 | 218 | 30,678 | 5.0 s |
-| pi (recorded context) | `mcp` | 1.9 | 27,794 | 211 | 30,932 | 4.8 s |
+| pi (recorded context) | `tool` | 1.9 | 27,699 | 218 | 30,604 | 5.0 s |
+| pi (recorded context) | `mcp` | 1.9 | 27,794 | 211 | 30,882 | 4.8 s |
 | claude-code (recorded context) | `approach` | 1.0 | 20,237 | 122 | 20,295 | 2.8 s |
-| claude-code (recorded context) | `mcp` | 1.9 | 33,785 | 255 | 37,874 | 6.3 s |
+| claude-code (recorded context) | `mcp` | 1.9 | 33,785 | 255 | 37,843 | 6.3 s |
 
 Context cost, mean prompt tokens per sample (first reply): context ↓, variant →
 

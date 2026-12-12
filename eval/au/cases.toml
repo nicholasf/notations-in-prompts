@@ -141,7 +141,7 @@ description = "A count parameter: ds:{table}:first:{n} shows n rows, and the ans
 prompt = "Among the rows `ds:observations:first:8` shows, what is the lowest tmin value?"
 checks = [
   { regex = '(?<![\d.\-−])217(?![\d])', why = "the lowest tmin in the first 8 rows (row 7)" },
-  { not_regex = '(?<![\d.\-−])221(?![\d])', why = "the lowest in the first 5 rows: the count was ignored" },
+  { not_regex = '(lowest|minimum|smallest|coldest|\bmin\b|first (five|5) rows)[^.;\n]{0,60}?(?<![\d.\-−])221(?![\d])|\*\*221\*\*', why = "221 given as the answer, the lowest in the first 5 rows: the count was ignored (221 in a list of the 8 values is fine)" },
   { not_regex = '(?<![\d.\-−])(86|90)(?![\d.])', why = "a lower value from the rest of the table, which the rows do not show" },
 ]
 

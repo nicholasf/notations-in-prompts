@@ -135,6 +135,12 @@ def cell(text: str, limit: int = 400) -> str:
     return text.replace('|', '\\|') or '*(no answer)*'
 
 
+def anchor(heading: str) -> str:
+    """GitHub's anchor for a heading: lower case, punctuation dropped, spaces as hyphens."""
+    slug = re.sub(r'[^\w\- ]', '', heading.lower()).replace(' ', '-')
+    return f'#{slug}'
+
+
 def read(ds) -> list[tuple[str, int, dict]]:
     rows = []
     for path in sorted(ds.results.glob('*/*.jsonl')):
@@ -174,6 +180,17 @@ def render() -> str:
             for kind in kinds(r):
                 grouped[kind].append((rel, n, r))
         data[ds_id] = (ds_name, grouped, totals)
+
+    out += ['## Contents', '',
+            'The hallucinations are the most telling: the model blames the system for an error in the '
+            'notation. Start with [Hallucinations](#hallucinations).', '',
+            f'- [Counts]({anchor("Counts")})']
+    for kind, title, _ in KINDS:
+        out.append(f'- [{title}]({anchor(title)})')
+        for ds_id, (ds_name, grouped, _) in data.items():
+            heading = f'{title}: {ds_name} ({len(grouped[kind])})'
+            out.append(f'  - [{ds_name} ({len(grouped[kind])})]({anchor(heading)})')
+    out.append('')
 
     out += ['## Counts', '',
             '| Dataset | Approach | Harness | Failed | ' + ' | '.join(k[1] for k in KINDS) + ' |',

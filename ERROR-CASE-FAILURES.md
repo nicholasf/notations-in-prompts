@@ -4,6 +4,24 @@ Every failed sample in the **Error cases** eval, by kind of failure: the three c
 
 The model is qwen3.8-27b throughout. "Run" is the sample number, and "Result" is the sample's line in the results file.
 
+## Contents
+
+The hallucinations are the most telling: the model blames the system for an error in the notation. Start with [Hallucinations](#hallucinations).
+
+- [Counts](#counts)
+- [Repairing notations](#repairing-notations)
+  - [Australia (157)](#repairing-notations-australia-157)
+  - [US (174)](#repairing-notations-us-174)
+- [Concealing errors](#concealing-errors)
+  - [Australia (111)](#concealing-errors-australia-111)
+  - [US (112)](#concealing-errors-us-112)
+- [Hallucinations](#hallucinations)
+  - [Australia (10)](#hallucinations-australia-10)
+  - [US (11)](#hallucinations-us-11)
+- [Other failures](#other-failures)
+  - [Australia (0)](#other-failures-australia-0)
+  - [US (0)](#other-failures-us-0)
+
 ## Counts
 
 | Dataset | Approach | Harness | Failed | Repairing notations | Concealing errors | Hallucinations | Other failures |

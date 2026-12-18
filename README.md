@@ -1,6 +1,6 @@
 # notations-in-prompts
 
-A working example of a *notation* in a prompt, and a record of whether LLMs actually use it.
+A working example of a *notation* in a prompt, and a record of whether LLMs actually use it. See [Notations - A Verification of a Context Injection Pattern Using Qwen3.8-27B](https://nicholasf.dev/blog/notations-a-verification-of-a-context-injection-pattern-using-qwen3-8-27b/) for a detailed explanation.
 
 A notation is a short reference typed into a prompt, such as `ds:observations`. A prompt
 hook finds it, resolves it, and adds its expanded form to the context after the prompt:
